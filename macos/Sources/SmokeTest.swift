@@ -65,7 +65,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
                     input.checked=input.closest('label').textContent.includes('Scale Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.57')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.58')) throw new Error('Displayed version is stale');
                 document.getElementById('game-settings-close').click();
             }
             const text=document.getElementById('game-content').textContent;

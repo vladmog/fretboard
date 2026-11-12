@@ -35,7 +35,8 @@ export function setNoteLevel(value) {
     if (synth) synth.volume.value = params.volume + (noteLevel ? 20 * Math.log10(noteLevel) : -Infinity);
 }
 let synth = null;
-let errorSynth = null;
+let errorPlayer = null;
+let errorLoaded = null;
 let spellingSynth = null;
 let filter = null;
 let reverb = null;
@@ -271,19 +272,17 @@ async function playArpeggio(noteNames) {
  * a tritone apart, dry (no reverb) so it reads as a signal, not music.
  */
 async function playError() {
-    if(nativePlayback({action:'notes',notes:[{midi:46,at:0,duration:0.11},{midi:40,at:0.13,duration:0.22}],volume:0.16*noteLevel,cue:'error',oscillator:'square'}))return;
+    // The file is the original web synth rendered offline at 4x gain for headroom.
+    // Both playback paths compensate by 1/4, preserving the original level.
+    if(nativePlayback({action:'error-buzz',volume:noteLevel/4}))return;
     if (!await preparePlayback()) return;
-    if (!errorSynth) {
-        errorSynth = new Tone.Synth({
-            oscillator: { type: 'square' },
-            envelope: { attack: 0.005, decay: 0.05, sustain: 0.7, release: 0.06 }
-        }).connect(limiter);
-        errorSynth.volume.value = -20;
+    if (!errorPlayer) {
+        errorPlayer = new Tone.Player().toDestination();
+        errorLoaded = errorPlayer.load(new URL('../../audio/error-buzz.wav',import.meta.url).href);
     }
-    errorSynth.volume.value = -16 + (noteLevel ? 20*Math.log10(noteLevel) : -Infinity);
-    const now = Tone.now();
-    errorSynth.triggerAttackRelease('A#2', 0.11, now);
-    errorSynth.triggerAttackRelease('E2', 0.22, now + 0.13);
+    await errorLoaded;
+    errorPlayer.volume.value = noteLevel ? 20*Math.log10(noteLevel/4) : -Infinity;
+    errorPlayer.start();
 }
 
 // A quiet, rounded cue for correct pitch with incorrect notation.

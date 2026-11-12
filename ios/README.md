@@ -104,3 +104,9 @@ sound is enabled. With Bass selected, play D4 (G string, fret 19) to repeat the
 current question. This reserves that exact pitch as a command, including any other
 position producing D4; audio alone cannot identify the string. It does not grade
 or advance the round. Re-pluck after a brief mute to repeat again.
+
+The error buzz now uses `static/audio/error-buzz.wav` in both web and native
+playback. It was rendered from the original Tone.js square-wave error synth;
+`tools/render-error-buzz.js` preserves the source parameters. Playback compensates
+for the asset’s 4x storage gain, so 100% matches the original web level and the
+shared note-volume slider can still boost it.

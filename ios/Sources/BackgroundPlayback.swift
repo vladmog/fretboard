@@ -21,6 +21,14 @@ import AVFoundation
             if utterance.voice == nil { utterance.voice=AVSpeechSynthesisVoice(language:"en-US") }
             utterances[ObjectIdentifier(utterance)]=id
             speech.speak(utterance)
+        case "error-buzz":
+            if let url=Bundle.main.resourceURL?.appendingPathComponent("web/static/audio/error-buzz.wav"),
+               let player=try? AVAudioPlayer(contentsOf:url) {
+                player.volume=Float(max(0,min(1,message["volume"] as? Double ?? 0.25)))
+                players.removeAll{!$0.isPlaying}
+                if players.count>=8 { players.removeFirst().stop() }
+                players.append(player);player.play()
+            }
         case "notes": playNotes(message)
         default: break
         }
@@ -52,14 +60,11 @@ import AVFoundation
                 let index=Int(start*rate)+i
                 guard index<samples.count else { break }
                 let time=Double(i)/rate
-                let envelope=min(1,time/0.005)*(cue == "error" ? 1 : exp(-4*time/length))*min(1,(length-time)/0.025)
+                let envelope=min(1,time/0.005)*exp(-4*time/length)*min(1,(length-time)/0.025)
                 // A rounded tone with an audible upper harmonic, including bass notes.
                 let phase=2 * Double.pi*frequency*time
                 let wave:Double
-                if cue == "error" {
-                    // Band-limited square-like buzz, with a sustained body.
-                    wave=sin(phase)+sin(3*phase)/3+sin(5*phase)/5
-                } else if cue == "bell" {
+                if cue == "bell" {
                     wave=sin(phase)+0.45*sin(2.76*phase)+0.18*sin(5.4*phase)
                 } else { wave=sin(phase)+0.25*sin(2*phase) }
                 samples[index]+=wave*envelope*volume
