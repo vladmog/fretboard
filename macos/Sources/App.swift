@@ -91,12 +91,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func beginInput() {
         starting=false; running=true; startButton.title="Stop audio"
+        host.send(["type":"listening","active":true])
         inputMonitor.start(device:audioDevices[input.indexOfSelectedItem].localizedName,channel:channel.indexOfSelectedItem)
         capture.start(audio:audioDevices[input.indexOfSelectedItem],channel:channel.indexOfSelectedItem,noiseGate:pow(10,gate.doubleValue/20))
         status.stringValue="Listening to clean input."
     }
     func setDeviceControls(_ enabled: Bool) { [input,channel].forEach { $0.isEnabled=enabled } }
     func stop() {
+        host.send(["type":"listening","active":false])
         previewMidi=nil; host.send(["type":"preview-clear"])
         startGeneration += 1; starting=false; running=false; capture.stop(); inputMonitor.stop(); inputLevel.stringValue="Input level: stopped"
         startButton.title="Start audio"; setDeviceControls(true); note.stringValue="—"; status.stringValue="Stopped."
@@ -107,7 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         gateLabel.stringValue="Ignore background noise · adjusts as you slide"
     }
     @objc func instrumentChanged() { updateStrings(); sendInstrument() }
-    func sendInstrument() { previewMidi=nil; host.send(["type":"preview-clear"]); host.send(["type":"configure","instrument":bases.count==4 ? "bass":"guitar"]) }
+    func sendInstrument() { previewMidi=nil; host.send(["type":"preview-clear"]); host.send(["type":"configure","instrument":bases.count==4 ? "bass":"guitar"]); host.send(["type":"listening","active":running]) }
     func updateStrings() { stringLock.removeAllItems(); stringLock.addItem(withTitle:"Auto · only unique pitch positions"); for i in 1...bases.count { stringLock.addItem(withTitle:"String \(i) (1 = highest)") } }
     @objc func lockChanged() {}
     func received(_ pitch: Pitch?, onset: Bool) {

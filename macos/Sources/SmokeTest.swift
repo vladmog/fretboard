@@ -65,7 +65,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
                     input.checked=input.closest('label').textContent.includes('Scale Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.64')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.65')) throw new Error('Displayed version is stale');
                 document.getElementById('game-settings-close').click();
             }
             const text=document.getElementById('game-content').textContent;
@@ -164,6 +164,10 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
         emit({type:'preview',midi:43,instrument:'bass'});
         mode.value='phrase-trail';mode.dispatchEvent(new Event('change',{bubbles:true}));
         const trail=document.getElementById('phrase-trail');
+        emit({type:'listening',active:true});emit({type:'preview-clear'});
+        if(trail.querySelector('.phrase-trail-caption').textContent.includes('Start audio'))throw new Error('Phrase Trail asks to start active audio');
+        emit({type:'listening',active:false});
+        if(!trail.querySelector('.phrase-trail-caption').textContent.includes('Start audio'))throw new Error('Phrase Trail missing stopped-audio guidance');
         const trailRoot=trail.querySelector('select');trailRoot.value='0';trailRoot.dispatchEvent(new Event('change'));
         emit({type:'note',midi:60,instrument:'bass'});
         const cursor=trail.querySelector('.phrase-trail-marker');

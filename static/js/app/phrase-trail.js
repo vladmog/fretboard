@@ -7,7 +7,11 @@ import * as Theory from '../core/music-theory.js';
 const intervals=['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
 const ns='http://www.w3.org/2000/svg';
 let panel,svg,marker,trailLayer,caption,rootSelect,frame=0,lastMidi=null,current=null,back;
-let trail=[],recentNotes=[],chordReadout;
+let trail=[],recentNotes=[],chordReadout,audioListening=false;
+export function setPhraseListening(value){
+    audioListening=value===true;
+    if(caption && lastMidi===null)caption.textContent=audioListening?'':'Start audio in Settings, then play one note at a time.';
+}
 const node=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);for(const [key,value]of Object.entries(attrs))n.setAttribute(key,value);return n;};
 export function phraseTrailVisible(){return !!panel&&!panel.hidden;}
 function draw(){
@@ -77,7 +81,7 @@ export function showPhraseNote(midi){
 export function clearPhraseNote(){
     cancelAnimationFrame(frame);lastMidi=null;current=null;trail=[];recentNotes=[];paintTrail();describeChord();
     if(marker)marker.setAttribute('visibility','hidden');
-    if(caption)caption.textContent='Start audio in Settings, then play one note at a time.';
+    setPhraseListening(audioListening);
 }
 export function showPhraseTrail(onBack){
     if(!panel){

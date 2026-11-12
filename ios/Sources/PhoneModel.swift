@@ -121,6 +121,7 @@ import WebKit
         host.send(["type":"preview-clear"])
         host.send(["type":"configure","instrument":instrument,"platform":"ios"])
         updateBackgroundMode()
+        host.send(["type":"listening","active":running])
     }
     func updateGate() { capture.setThreshold(pow(10,gateDB/20)) }
     func toggle() {
@@ -135,6 +136,7 @@ import WebKit
                     guard let self, self.generation==token else { return }
                     self.starting=false
                     if let error { self.headline="Couldn't start listening"; self.guidance=error; return }
+                    self.host.send(["type":"listening","active":true])
                     self.running=true; self.route=route; self.feedback=InputFeedback(); self.lastNote="—"; self.heardNote="—"; self.recentNotes=[]
                     self.lastBuffer=ProcessInfo.processInfo.systemUptime
                     self.headline="Play a note"; self.guidance="Play one string and let it ring briefly."
@@ -146,6 +148,7 @@ import WebKit
     func stop() {
         backgroundTimer?.invalidate(); backgroundTimer=nil; backgroundToken += 1; playback.stop()
         host.send(["type":"background-running","active":false])
+        host.send(["type":"listening","active":false])
         generation += 1; starting=false; running=false; capture.stop(); previewMidi=nil; level=0
         heardNote="—"; lastNote="—"; recentNotes=[]
         host.send(["type":"preview-clear"])
