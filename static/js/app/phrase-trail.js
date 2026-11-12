@@ -42,13 +42,13 @@ function describeChord(){
     const {recent,matches}=phraseChord(recentNotes,Number(rootSelect.value));
     chordReadout.replaceChildren();
     const notes=document.createElement('div');notes.className='phrase-trail-recent';
-    notes.textContent=recent.length?`Last ${recent.length} notes: ${recent.map(midi=>`${getNoteName(midi%12)}${Math.floor(midi/12)-1}`).join(' → ')}`:'Play four notes to identify a chord.';
+    notes.textContent=recent.length?`Last ${recent.length} notes: ${recent.map(midi=>`${getNoteName(midi%12)}${Math.floor(midi/12)-1}`).join(' → ')}`:'Play at least three notes to identify a chord or shell.';
     chordReadout.append(notes);
-    if(recent.length<4)return;
-    if(!matches.length){const text=document.createElement('div');text.textContent='No exact chord match';chordReadout.append(text);return;}
+    if(recent.length<3)return;
+    if(!matches.length){const text=document.createElement('div');text.textContent='No chord or seventh-shell match';chordReadout.append(text);return;}
     for(const chord of matches){
         const text=document.createElement('div');
-        text.textContent=`${chord.symbol} · ${chord.name} · Root degree ${intervals[chord.degree]} of ${getNoteName(Number(rootSelect.value))}`;
+        text.textContent=`${chord.symbol}${chord.shell?' (shell · fifth omitted)':''} · ${chord.name} · Root degree ${intervals[chord.degree]} of ${getNoteName(Number(rootSelect.value))}`;
         chordReadout.append(text);
     }
 }
