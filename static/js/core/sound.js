@@ -1,3 +1,4 @@
+import {nativePlayback,hasNativePlayback} from './native-playback.js';
 /**
  * Sound Module - Audio playback for chords using Tone.js
  * Exports playChord, playNote, playInterval, playArpeggio, playError,
@@ -164,10 +165,14 @@ function assignOctaves(noteNames, startOctave) {
  * Play a chord given an array of note names
  * @param {string[]} noteNames - Note names from buildChord() (e.g. ['C', 'E', 'G'])
  */
+function sendNativeNotes(notes) {
+    return nativePlayback({action:'notes',notes,volume:Math.pow(10,params.volume/20)*noteLevel,oscillator:params.oscillatorType});
+}
+function namedNativeNotes(notes,delay,duration) {
+    return notes.map((note,i)=>{const match=/^([A-Ga-g][#b]*)(-?\d+)$/.exec(note);return {midi:12*(Number(match[2])+1)+MusicTheory.getNoteIndex(match[1]),at:i*delay,duration};});
+}
 async function playChord(noteNames, startOctave, onPluck) {
     if (!noteNames || noteNames.length === 0) return;
-
-    if (!await preparePlayback()) return;
 
     const hasOctaves = noteNames.some(n => /\d/.test(n));
     let notesWithOctaves;
@@ -184,6 +189,12 @@ async function playChord(noteNames, startOctave, onPluck) {
         notesWithOctaves = assignOctaves(noteNames, startOctave);
     }
 
+    if (hasNativePlayback()) {
+        sendNativeNotes(namedNativeNotes(notesWithOctaves,params.strumDelay,params.noteDuration));
+        if(onPluck)notesWithOctaves.forEach((note,i)=>setTimeout(()=>onPluck(note),i*params.strumDelay*1000));
+        return;
+    }
+    if (!await preparePlayback()) return;
     const now = Tone.now();
     notesWithOctaves.forEach((note, i) => {
         const time = now + i * params.strumDelay;
@@ -201,6 +212,7 @@ async function playChord(noteNames, startOctave, onPluck) {
 async function playNote(noteName, octave, duration) {
     if (octave === undefined) octave = 4;
     if (duration === undefined) duration = params.noteDuration;
+    if (sendNativeNotes([{midi:12*(octave+1)+MusicTheory.getNoteIndex(noteName),at:0,duration}])) return;
 
     if (!await preparePlayback()) return;
 
@@ -219,8 +231,6 @@ async function playNote(noteName, octave, duration) {
 async function playInterval(rootName, targetName, semitone, rootOctave) {
     if (rootOctave === undefined) rootOctave = 3;
 
-    if (!await preparePlayback()) return;
-
     const rootIndex = MusicTheory.getNoteIndex(rootName);
     const targetIndex = MusicTheory.getNoteIndex(targetName);
     const rootSharp = MusicTheory.CHROMATIC_NOTES[rootIndex];
@@ -233,6 +243,8 @@ async function playInterval(rootName, targetName, semitone, rootOctave) {
         targetOctave++;
     }
 
+    if(sendNativeNotes([{midi:12*(rootOctave+1)+rootIndex,at:0,duration:params.noteDuration},{midi:12*(targetOctave+1)+targetIndex,at:params.strumDelay,duration:params.noteDuration}]))return;
+    if (!await preparePlayback()) return;
     const now = Tone.now();
     synth.triggerAttackRelease(rootSharp + rootOctave, params.noteDuration, now);
     synth.triggerAttackRelease(targetSharp + targetOctave, params.noteDuration, now + params.strumDelay);
@@ -245,9 +257,9 @@ async function playInterval(rootName, targetName, semitone, rootOctave) {
 async function playArpeggio(noteNames) {
     if (!noteNames || noteNames.length === 0) return;
 
-    if (!await preparePlayback()) return;
-
     const notesWithOctaves = assignOctaves(noteNames);
+    if(sendNativeNotes(namedNativeNotes(notesWithOctaves,params.arpeggioDelay,params.arpeggioNoteDuration)))return;
+    if (!await preparePlayback()) return;
     const now = Tone.now();
     notesWithOctaves.forEach((note, i) => {
         synth.triggerAttackRelease(note, params.arpeggioNoteDuration, now + i * params.arpeggioDelay);
@@ -259,6 +271,7 @@ async function playArpeggio(noteNames) {
  * a tritone apart, dry (no reverb) so it reads as a signal, not music.
  */
 async function playError() {
+    if(nativePlayback({action:'notes',notes:[{midi:46,at:0,duration:0.11},{midi:40,at:0.13,duration:0.22}],volume:0.1,oscillator:'sine'}))return;
     if (!await preparePlayback()) return;
     if (!errorSynth) {
         errorSynth = new Tone.Synth({
@@ -274,6 +287,7 @@ async function playError() {
 
 // A quiet, rounded cue for correct pitch with incorrect notation.
 async function playSpellingRetry() {
+    if(nativePlayback({action:'notes',notes:[{midi:64,at:0,duration:0.12}],volume:0.06,oscillator:'sine'}))return;
     if (!await preparePlayback()) return;
     if (!spellingSynth) {
         spellingSynth = new Tone.Synth({

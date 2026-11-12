@@ -68,3 +68,14 @@ test('repeated games receive independent configurations and restore normal setti
     app.advance(6000);assert.deepEqual(settings,{mode:'normal'});
     app.start();app.game.cleanup();assert.deepEqual(settings,{mode:'normal'});
 });
+test('opt-in background practice keeps timing and scoring, then pauses when stopped',()=>{
+ const app=setup([{game:'a',seconds:6},{game:'b',seconds:6}]);
+ app.doc.documentElement={dataset:{backgroundPractice:'active'}};app.start();app.visibility(true);
+ app.advance(1000);app.game.handleNoteKey(0);app.advance(1000);
+ app.doc.documentElement.dataset.backgroundPractice='';app.advance(60000);assert.equal(app.starts.length,1);
+ app.doc.documentElement.dataset.backgroundPractice='active';
+ for(let i=0;i<4;i++)app.advance(1000);
+ assert.equal(app.starts.length,2);
+ for(let i=0;i<6;i++)app.advance(1000);
+ assert.equal(app.report()[0].correct,1);assert.equal(app.report()[0].played,6);
+});

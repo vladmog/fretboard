@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+        AA1111111111111111111111 /* BackgroundPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2222222222222222222222; };
 		05880286DA355657CD5B8576 /* Sources/PhoneAudioCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14DF5D00D2E9C24CFA42CA93 /* Sources/PhoneAudioCapture.swift */; };
 		4F7199C774AFB1EBDC0013A1 /* ../macos/Sources/InputGuidance.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA8ACB61D8FFEE6FE0EDBA2F /* ../macos/Sources/InputGuidance.swift */; };
 		5C0DC86264555F85E28052F9 /* ../macos/Sources/PositionInference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90497478264954EF602FDE39 /* ../macos/Sources/PositionInference.swift */; };
@@ -18,6 +19,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+        AA2222222222222222222222 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/BackgroundPlayback.swift; sourceTree = "<group>"; };
 		12AFD04E790338343DD79C54 /* ../macos/Sources/WebHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../macos/Sources/WebHost.swift; sourceTree = "<group>"; };
 		14DF5D00D2E9C24CFA42CA93 /* Sources/PhoneAudioCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/PhoneAudioCapture.swift; sourceTree = "<group>"; };
 		38A007151ABE87CC01A5B6E9 /* Fretboard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Fretboard.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -43,6 +45,7 @@
 		64292B1C2B2E13EAD8788FC8 = {
 			isa = PBXGroup;
 			children = (
+                AA2222222222222222222222,
 				6DC5547C6D3A4C8F18B75A94 /* Sources/FretboardApp.swift */,
 				47DB20FF0F9B21862097C127 /* Sources/PhoneModel.swift */,
 				14DF5D00D2E9C24CFA42CA93 /* Sources/PhoneAudioCapture.swift */,
@@ -133,6 +136,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+                AA1111111111111111111111,
 				D661417DD9BEFFEAF6B20548 /* Sources/FretboardApp.swift in Sources */,
 				98AB9C7612CB6A9D129F24A3 /* Sources/PhoneModel.swift in Sources */,
 				05880286DA355657CD5B8576 /* Sources/PhoneAudioCapture.swift in Sources */,

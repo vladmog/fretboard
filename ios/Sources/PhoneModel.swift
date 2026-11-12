@@ -5,6 +5,40 @@ import WebKit
 @MainActor final class PhoneModel: ObservableObject {
     let host=WebHost(root:Bundle.main.resourceURL!.appendingPathComponent("web"))
     private let capture=PhoneAudioCapture()
+    private let playback=BackgroundPlayback()
+    @Published var backgroundPractice=false
+    private var inBackground=false
+    private var backgroundToken=0
+    private var lastGameReply=0.0
+    private var backgroundTimer: Timer?
+    func updateBackgroundMode() {
+        host.webView.configuration.preferences.inactiveSchedulingPolicy = backgroundPractice ? .none : .suspend
+        host.send(["type":"background-mode","enabled":backgroundPractice])
+        if !backgroundPractice { playback.stop(); if inBackground { stop() } }
+    }
+    func sceneChanged(_ phase:ScenePhase) {
+        guard phase != .inactive else { return }
+        inBackground=phase == .background
+        backgroundTimer?.invalidate(); backgroundTimer=nil
+        backgroundToken += 1
+        host.send(["type":"background-running","active":inBackground && backgroundPractice && running])
+        if !inBackground { return }
+        guard backgroundPractice && running else { stop(); return }
+        lastGameReply=ProcessInfo.processInfo.systemUptime
+        checkBackgroundGame()
+        backgroundTimer=Timer.scheduledTimer(withTimeInterval:0.5,repeats:true) { [weak self] _ in
+            Task { @MainActor in self?.checkBackgroundGame() }
+        }
+    }
+    private func checkBackgroundGame() {
+        guard inBackground && running else { return }
+        if ProcessInfo.processInfo.systemUptime-lastGameReply>2 {
+            stop(); headline="Locked-screen practice paused"
+            guidance="The game stopped responding while locked. Unlock, then start listening again."
+            return
+        }
+        host.send(["type":"background-ping","token":backgroundToken])
+    }
     @Published var showAudio=CommandLine.arguments.contains("--show-audio-controls")
     @Published var running=false
     @Published var starting=false
@@ -31,8 +65,14 @@ import WebKit
     private var timer: Timer?
     var bases: [Int] { instrument=="bass" ? [28,33,38,43] : [40,45,50,55,59,64] }
     init() {
+        playback.onSpeechEnd = { [weak self] id,success in self?.host.send(["type":"native-speech-ended","id":id,"success":success]) }
         host.onMessage = { [weak self] data in
             guard let self else { return }
+            if data["type"] as? String=="native-playback" && self.backgroundPractice && (!self.inBackground || self.running) { self.playback.receive(data) }
+            if data["type"] as? String=="background-pong", data["token"] as? Int == self.backgroundToken, self.inBackground {
+                if data["active"] as? Bool == true { self.lastGameReply=ProcessInfo.processInfo.systemUptime }
+                else { self.stop() }
+            }
             if data["type"] as? String=="ready" {
                 self.ready=true; self.configure()
                 if CommandLine.arguments.contains("--smoke-test") { self.runSmoke() }
@@ -71,6 +111,7 @@ import WebKit
         playedString=0; previewMidi=nil
         host.send(["type":"preview-clear"])
         host.send(["type":"configure","instrument":instrument,"platform":"ios"])
+        updateBackgroundMode()
     }
     func updateGate() { capture.setThreshold(pow(10,gateDB/20)) }
     func toggle() {
@@ -94,6 +135,8 @@ import WebKit
         }
     }
     func stop() {
+        backgroundTimer?.invalidate(); backgroundTimer=nil; backgroundToken += 1; playback.stop()
+        host.send(["type":"background-running","active":false])
         generation += 1; starting=false; running=false; capture.stop(); previewMidi=nil; level=0
         heardNote="—"; lastNote="—"; recentNotes=[]
         host.send(["type":"preview-clear"])
@@ -112,9 +155,9 @@ import WebKit
             lastPreview=now; host.send(["type":"preview","midi":pitch.midi,"instrument":instrument])
         }
         guard sent else { return }
-        host.send(["type":"note","midi":pitch.midi,"instrument":instrument])
+        host.send(["type":"note","midi":pitch.midi,"instrument":instrument,"expiresAt":Date().timeIntervalSince1970*1000+1500])
         let positions=pitchPositions(midi:pitch.midi,bases:bases,string:playedString==0 ? nil:playedString)
-        if positions.count==1 { let p=positions[0]; host.send(["type":"position","midi":pitch.midi,"string":p.string,"fret":p.fret,"instrument":instrument]) }
+        if positions.count==1 { let p=positions[0]; host.send(["type":"position","midi":pitch.midi,"string":p.string,"fret":p.fret,"instrument":instrument,"expiresAt":Date().timeIntervalSince1970*1000+1500]) }
     }
     func send(_ type: String) { host.send(["type":type]) }
     private func runSmoke() {

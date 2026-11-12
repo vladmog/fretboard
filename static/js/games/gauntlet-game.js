@@ -40,18 +40,21 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
         closeEditor?.(); closeEditor=null;
         active=false; clearInterval(timer); timer=null; stopChild(); status?.remove(); status=null;
         document.removeEventListener('visibilitychange', visibility);
+        document.removeEventListener('practice-background-change',visibility);
+        document.removeEventListener('practice-background-tick',tick);
         modalObserver?.disconnect();
     }
     function saveReport() { store.settings.lastReport=rows.map(item=>({...item})); store.settings.lastReportName=runName; store.save(); }
     function finish() {
         cleanup(); saveReport(); renderReport(rows,runName);
     }
+    function hiddenPause() { return document.hidden && document.documentElement?.dataset.backgroundPractice!=='active'; }
     function tick() {
         if (!active) return;
         const now=clock();
         const elapsed=Math.max(0,(now-lastTick)/1000); lastTick=now;
-        if (!document.hidden && !settingsOpen) row().played=Math.min(row().seconds,row().played+elapsed);
-        if (remaining) remaining.textContent=`${document.hidden || settingsOpen ? 'Paused · ' : ''}${durationText(Math.ceil(row().seconds-row().played))}`;
+        if (!hiddenPause() && !settingsOpen) row().played=Math.min(row().seconds,row().played+(document.hidden?Math.min(2,elapsed):elapsed));
+        if (remaining) remaining.textContent=`${hiddenPause() || settingsOpen ? 'Paused · ' : ''}${durationText(Math.ceil(row().seconds-row().played))}`;
         if (row().played>=row().seconds) nextSegment();
     }
     function visibility() { lastTick=clock(); }
@@ -68,7 +71,7 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
         current=games[item.game];
         restoreConfiguration=enterGameConfiguration(current,item.settings);
         observeRounds(event => {
-            if (!active || document.hidden || settingsOpen || row().played+(clock()-lastTick)/1000>=row().seconds) return;
+            if (!active || hiddenPause() || settingsOpen || row().played+(clock()-lastTick)/1000>=row().seconds) return;
             if (event.type==='presented') row().presented++;
             else { row().answered++; if(event.correct) row().correct++; }
         });
@@ -87,6 +90,8 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
         status=el('div','','gauntlet-status');
         document.getElementById('games-panel').append(status);
         document.addEventListener('visibilitychange',visibility);
+        document.addEventListener('practice-background-change',visibility);
+        document.addEventListener('practice-background-tick',tick);
         const modal=document.getElementById('game-settings-modal');
         if(modal) modalObserver?.observe(modal,{attributes:true,attributeFilter:['style','class']});
         nextSegment();
@@ -204,7 +209,7 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
     }
     function renderTitlePage() {
         cleanup();store.load();
-        const root=el('div','','gauntlet-page');root.append(el('h1','Gauntlet'),el('p','Choose the order and minutes for each game. Each entry has its own Settings button; repeated games can use different configurations. The timer switches games automatically and pauses while the app is hidden or game settings are open.'));
+        const root=el('div','','gauntlet-page');root.append(el('h1','Gauntlet'),el('p','Choose the order and minutes for each game. Each entry has its own Settings button; repeated games can use different configurations. The timer switches games automatically and pauses while game settings are open or the app is hidden without locked-screen practice.'));
         editor(root);root.append(button('Start gauntlet',start));
         if(store.settings.lastReport.length) root.append(button('Last results',()=>renderReport(store.settings.lastReport)));
         content().replaceChildren(root);

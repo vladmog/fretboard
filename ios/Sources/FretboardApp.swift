@@ -14,7 +14,7 @@ private let paperColor = UIColor(red: 245/255, green: 244/255, blue: 239/255, al
             .background(Color(uiColor: paperColor).ignoresSafeArea())
             .preferredColorScheme(.light)
             .sheet(isPresented:$model.showAudio) { AudioControls(model:model) }
-            .onChange(of:phase) { _,value in if value == .background { model.stop() } }
+            .onChange(of:phase) { _,value in model.sceneChanged(value) }
         }
     }
 }
@@ -47,6 +47,11 @@ struct AudioControls: View {
                     Button(model.running ? "Stop listening" : model.starting ? "Cancel" : "Start listening",action:model.toggle)
                         .disabled(!model.ready).accessibilityIdentifier("start-listening")
                 } header: { Text("Live input") }
+                Section("Locked-screen practice · experimental") {
+                    Toggle("Keep listening when locked",isOn:$model.backgroundPractice)
+                        .onChange(of:model.backgroundPractice) { _,_ in model.updateBackgroundMode() }
+                    Text("Enable before starting a game. Uses native speech and a simple note tone. Use spoken prompts and headphones. If the game stops responding while locked, listening stops; unlock to resume. Calls and unplugging the interface also stop listening.").font(.caption)
+                }
                 Section("Instrument") {
                     Picker("Instrument",selection:$model.instrument) { Text("Bass").tag("bass"); Text("Guitar").tag("guitar") }
                         .onChange(of:model.instrument) { _,_ in model.configure() }
@@ -75,7 +80,7 @@ struct AudioControls: View {
                 }
                 Section {
                     Text("Fretboard detects clean input; it doesn't amplify or record your instrument. Game sounds follow the iPhone audio route. With iRig connected, use headphones connected to the interface to hear game audio. Headphones also keep game sounds from being detected by the phone microphone.").font(.caption)
-                    Text("Listening stops when the app goes into the background or the audio connection changes.").font(.caption)
+                    Text("Listening normally stops in the background. The experimental option above keeps it active while a game responds.").font(.caption)
                 }
             }
             .navigationTitle("Audio controls").navigationBarTitleDisplayMode(.inline)

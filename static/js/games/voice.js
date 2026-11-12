@@ -1,3 +1,4 @@
+import {hasNativePlayback,nativeSpeech,cancelNativeSpeech} from '../core/native-playback.js';
 /**
  * Voice announcements for game questions (Web Speech API).
  * One global setting shared by every game, persisted under
@@ -75,7 +76,7 @@ let lastText = '';
 let currentToken = 0;
 
 export function isEnabled() {
-    return !!(synth && settings.enabled);
+    return !!((synth || hasNativePlayback()) && settings.enabled);
 }
 
 /**
@@ -90,6 +91,7 @@ export function speak(text, onDone, { force = false } = {}) {
         currentToken++;
         if (onDone) onDone(success);
     };
+    if (text && (force || settings.enabled) && nativeSpeech(text,{rate:settings.rate,volume:voiceVolume(),voiceURI:settings.voiceURI},finish)) { lastText=text; return; }
     if (!text || !synth || (!force && !isEnabled())) {
         if (onDone) onDone(force && !synth ? false : undefined);
         return;
@@ -132,6 +134,7 @@ export function repeat() {
 
 export function cancel() {
     currentToken++;
+    cancelNativeSpeech();
     if (synth) synth.cancel();
 }
 

@@ -59,3 +59,40 @@ Gauntlet routines and steps can be named. New steps default to one minute; exist
 Hear It, Play It shows a reference fretboard note and plays a hidden target within the configured fret and string distances. Answer using clean single-note audio, a fretboard tap, or the chromatic circle. Audio and fretboard taps match the target octave; the circle matches its note name. Replay repeats the target. After a correct answer, the target position becomes the reference for the next round. Use iRig headphones so the phone microphone does not hear the target playback.
 
 Phrase Trail is in the main mode picker. Choose a root to update interval labels and colors without rotating the chromatic circle. Accepted input notes move a highlight straight across the circle to the next pitch, with a briefly visible connecting line. Settings provides Audio controls.
+
+## Experimental locked-screen practice
+
+The working pre-experiment app is committed on `codex/pre-lockscreen-checkpoint`.
+Development is isolated on `codex/locked-screen-practice`; neither branch is pushed.
+To roll back, switch to the checkpoint branch and Run the same app in Xcode without
+uninstalling it. This experiment does not change saved-data formats.
+
+In Settings → Audio controls, enable **Keep listening when locked** before starting
+a game. Start listening, enable spoken prompts in game settings, close settings,
+and use headphones attached to the iRig. Then lock the phone. The toggle defaults
+to off on every launch. Stopping listening, a call, or a device disconnect stops
+capture. This uses the real active input stream, not silent playback to keep alive.
+
+The opt-in path uses native speech and a simple synthesized musical tone; it keeps
+exact pitches, octave, scheduled note spacing, and the global volume balance, but
+not the web synth's pluck/filter/reverb timbre. Existing visual-only prompts are
+not converted to speech. Games requiring a visible diagram still need the screen.
+Gauntlet keeps timing while background practice is active; normal hidden-page
+pausing remains unchanged when the option is off.
+
+The game/scoring engine still runs in WKWebView. Its inactive scheduling policy
+is relaxed only for this experiment, which is **not a guarantee** against iOS
+background suspension. A native heartbeat checks that the game responds; after
+two seconds without a reply, listening stops. Background note events expire
+before they can be applied on a later unlock. This branch is a feasibility test,
+not a finished native background game engine.
+
+Device acceptance test (not yet verified on a physical iPhone):
+1. Start a spoken Interval Training session with iRig and headphones; lock for at
+   least five minutes and answer/advance repeatedly, including wrong answers.
+2. Check that speech, target notes, scoring, and a timed two-step Gauntlet continue.
+3. Unlock and verify there are no delayed answers or extra rounds; compare scores.
+4. Repeat with the switch off; listening should stop on lock. Test interruption
+   and unplugging the iRig, and verify explicit Start listening is required again.
+5. If the heartbeat stops the session, capture that result before attempting a
+   native game-engine migration; do not treat the web scheduling policy as proof.

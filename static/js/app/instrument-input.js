@@ -1,3 +1,4 @@
+import {configureNativePlayback,finishNativeSpeech} from '../core/native-playback.js';
 import { phraseTrailVisible, showPhraseNote, clearPhraseNote } from './phrase-trail.js';
 import { addFindAudioNote, clearFindMarkers } from './find-mode.js';
 import { createPlayedNoteInput } from './played-note-input.js';
@@ -13,6 +14,12 @@ export function initInstrumentInput() {
     const report = data => bridge.postMessage(data);
     document.addEventListener('fretboard-instrument', event => {
         const data = event.detail;
+        if(data?.type==='native-speech-ended'){finishNativeSpeech(data.id,data.success);return;}
+        if(data?.type==='background-mode'){configureNativePlayback(data.enabled);return;}
+        if(data?.type==='background-running'){document.documentElement.dataset.backgroundPractice=data.active?'active':'';document.dispatchEvent(new Event('practice-background-change'));return;}
+        if(data?.type==='background-ping'){document.dispatchEvent(new Event('practice-background-tick'));report({type:'background-pong',token:data.token,active:Games.getState().active});return;}
+        // Never apply an old background answer after WebKit resumes.
+        if(data?.expiresAt && Date.now()>data.expiresAt)return;
         if (data?.type === 'configure' && ['bass','guitar'].includes(data.instrument)) {
             if (data.platform === 'ios') {
                 document.documentElement.classList.add('native-ios');
