@@ -1428,6 +1428,7 @@ function createIntervalTrainingGame(config) {
         voiceInput.announce();
     }
 
+    let instrumentAnswer=false;
     // Keyboard note input (games/note-keyboard.js via the framework)
     function handleNoteKey(noteIndex, spelling) {
         const api = gameState.circleApi;
@@ -1444,7 +1445,8 @@ function createIntervalTrainingGame(config) {
     }
 
     function handleNoteClick(noteIndex, semitone) {
-        voiceInput.answer(noteIndex, () => processNoteClick(noteIndex, semitone));
+        if(instrumentAnswer)processNoteClick(noteIndex,semitone);
+        else voiceInput.answer(noteIndex, () => processNoteClick(noteIndex, semitone));
     }
     function processNoteClick(noteIndex, semitone) {
         if (gameState.answered || gameState.inputLocked) return;
@@ -1492,7 +1494,7 @@ function createIntervalTrainingGame(config) {
 
         // Wrong-answer buzz
         const gamesState = GameSession.getState();
-        if (gamesState && gamesState.soundEnabled && !voiceInput.enabled) Sound.playError();
+        if (gamesState && gamesState.soundEnabled && (!voiceInput.enabled || instrumentAnswer)) Sound.playError();
 
         // Flash red
         const api = gameState.circleApi;
@@ -1692,7 +1694,7 @@ function createIntervalTrainingGame(config) {
         // Wrong-answer buzz; the sequence restarts from the root. Input is
         // locked during the red flash so fast typing can't land mid-reset.
         const gamesState = GameSession.getState();
-        if (gamesState && gamesState.soundEnabled && !voiceInput.enabled) Sound.playError();
+        if (gamesState && gamesState.soundEnabled && (!voiceInput.enabled || instrumentAnswer)) Sound.playError();
         gameState.inputLocked = true;
 
         gameState.hadMistake = true;
@@ -1884,7 +1886,7 @@ function createIntervalTrainingGame(config) {
         // Wrong-answer buzz; the sequence restarts from the root. Input is
         // locked during the red flash so fast typing can't land mid-reset.
         const gamesState = GameSession.getState();
-        if (gamesState && gamesState.soundEnabled && !voiceInput.enabled) Sound.playError();
+        if (gamesState && gamesState.soundEnabled && (!voiceInput.enabled || instrumentAnswer)) Sound.playError();
         gameState.inputLocked = true;
 
         gameState.hadMistake = true;
@@ -2578,6 +2580,13 @@ function createIntervalTrainingGame(config) {
         cleanup,
         pauseVoice: voiceInput.pause,
         advance: nextQuestion,
+        handleInstrument(event) {
+            if(event.type!=='note')return;
+            instrumentAnswer=true;
+            try { handleNoteKey(event.midi%12); }
+            finally { instrumentAnswer=false; }
+            return gameState.answered?'Correct':'Played note submitted.';
+        },
         handleNoteKey,
         repeatQuestion
     };

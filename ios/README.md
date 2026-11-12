@@ -96,3 +96,11 @@ Device acceptance test (not yet verified on a physical iPhone):
    and unplugging the iRig, and verify explicit Start listening is required again.
 5. If the heartbeat stops the session, capture that result before attempting a
    native game-engine migration; do not treat the web scheduling policy as proof.
+
+## Guitar-input feedback and replay
+
+Wrong answers buzz, and completed audio-input answers ring a short bell when game
+sound is enabled. With Bass selected, play D4 (G string, fret 19) to repeat the
+current question. This reserves that exact pitch as a command, including any other
+position producing D4; audio alone cannot identify the string. It does not grade
+or advance the round. Re-pluck after a brief mute to repeat again.

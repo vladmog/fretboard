@@ -1,3 +1,4 @@
+import {playSuccess} from '../core/sound.js';
 import { createGauntletGame } from './gauntlet-game.js';
 import { createRandomGame } from './random-game.js';
 import { versionLabel } from '../app/version.js';
@@ -332,14 +333,24 @@ export const Games = (function() {
             const modal = document.getElementById('game-settings-modal');
             if (modal && getComputedStyle(modal).display !== 'none') return 'Close game settings to answer.';
             const game = getCurrentGame();
-            const navigation = instrumentAdvance(event, () => tryAdvance() || game?.advanceInstrument?.() === true);
+            const navigation = instrumentAdvance(event, () => tryAdvance() || game?.advanceInstrument?.() === true, () => {
+                if(!game?.repeatQuestion)return false;
+                game.repeatQuestion();return true;
+            });
+            if(navigation==='repeated')return 'Question repeated.';
+            if(navigation==='repeat-unavailable')return 'This game has no audio question to repeat.';
             if (navigation === 'advanced') return 'Next question. Play your answer when ready.';
             if (navigation === 'not-ready') return 'Answer the current question first.';
             if (navigation === 'ignored-position') return 'Play a fresh note to answer the new question.';
             if (isAwaitingAdvance()) return 'Answered. Play any note again to continue, or press Next question.';
-            if (game?.handleInstrument) return game.handleInstrument(event) || 'Instrument answer received.';
+            if (game?.handleInstrument) {
+                const response=game.handleInstrument(event);
+                if(gameState.soundEnabled && isAwaitingAdvance())playSuccess();
+                return response || 'Instrument answer received.';
+            }
             if (event.type === 'note' && game?.handleNoteKey) {
                 game.handleNoteKey(event.midi % 12);
+                if(gameState.soundEnabled && isAwaitingAdvance())playSuccess();
                 return 'Played note submitted. Mute briefly before repeating the same note.';
             }
             return 'Play a single note to answer.';

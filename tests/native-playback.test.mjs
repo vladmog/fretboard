@@ -21,6 +21,9 @@ test('native musical cues preserve octave, intervals, chord timing and volume',a
   await Sound.playInterval('B','D',3,3);assert.deepEqual(messages.at(-1).notes.map(n=>n.midi),[59,62]);
   await Sound.playChord(['C2','E2','G2']);assert.deepEqual(messages.at(-1).notes.map(n=>n.midi),[36,40,43]);assert.ok(messages.at(-1).notes[2].at>0);
   await Sound.playArpeggio(['C','E','G']);assert.equal(messages.at(-1).notes.length,3);
+  await Sound.playError();assert.equal(messages.at(-1).cue,'error');assert.equal(messages.at(-1).oscillator,'square');
+  await Sound.playSuccess();assert.equal(messages.at(-1).cue,'bell');assert.equal(messages.at(-1).notes.length,1);
+  const count=messages.length;await Sound.playSuccess(()=>false);assert.equal(messages.length,count);
   Sound.setNoteLevel(0);await Sound.playNote('C',3);assert.equal(messages.at(-1).volume,0);
  }finally{Sound.setNoteLevel(1);configureNativePlayback(false);delete globalThis.webkit;}
 });

@@ -271,7 +271,7 @@ async function playArpeggio(noteNames) {
  * a tritone apart, dry (no reverb) so it reads as a signal, not music.
  */
 async function playError() {
-    if(nativePlayback({action:'notes',notes:[{midi:46,at:0,duration:0.11},{midi:40,at:0.13,duration:0.22}],volume:0.1,oscillator:'sine'}))return;
+    if(nativePlayback({action:'notes',notes:[{midi:46,at:0,duration:0.11},{midi:40,at:0.13,duration:0.22}],volume:0.16*noteLevel,cue:'error',oscillator:'square'}))return;
     if (!await preparePlayback()) return;
     if (!errorSynth) {
         errorSynth = new Tone.Synth({
@@ -280,6 +280,7 @@ async function playError() {
         }).connect(limiter);
         errorSynth.volume.value = -20;
     }
+    errorSynth.volume.value = -16 + (noteLevel ? 20*Math.log10(noteLevel) : -Infinity);
     const now = Tone.now();
     errorSynth.triggerAttackRelease('A#2', 0.11, now);
     errorSynth.triggerAttackRelease('E2', 0.22, now + 0.13);
@@ -300,3 +301,20 @@ async function playSpellingRetry() {
 }
 
 export { playSpellingRetry, playChord, playNote, playInterval, playArpeggio, playError, getParams, getDefaults, setParam };
+
+
+let successSynth = null;
+/** Short, bright desk-bell feedback, separate from musical target notes. */
+export async function playSuccess(isCurrent = () => true) {
+    if (!isCurrent()) return false;
+    if(nativePlayback({action:'notes',cue:'bell',notes:[{midi:84,at:0,duration:0.7}],volume:0.22*noteLevel}))return true;
+    if (!await preparePlayback() || !isCurrent()) return false;
+    if (!successSynth) successSynth = new Tone.PolySynth(Tone.Synth, {
+        oscillator:{type:'sine'},envelope:{attack:0.002,decay:0.55,sustain:0,release:0.1}
+    }).connect(limiter);
+    successSynth.volume.value = -13 + (noteLevel ? 20*Math.log10(noteLevel) : -Infinity);
+    const now=Tone.now();
+    // Inharmonic partials give the single strike a metallic bell character.
+    for(const [ratio,velocity] of [[1,1],[2.76,0.45],[5.4,0.18]])successSynth.triggerAttackRelease(1046.5*ratio,0.6,now,velocity);
+    return true;
+}

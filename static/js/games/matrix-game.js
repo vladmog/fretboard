@@ -1,3 +1,4 @@
+import {repeatMatrixQuestion} from './matrix-repeat.js';
 import { beginObservedRound } from './round-observer.js';
 import { routeNextRound } from './round-routing.js';
 import { refreshMatrixAppearance } from './matrix-appearance.js';
@@ -1045,6 +1046,7 @@ export function createMatrixGame(config) {
         renderSettings,
         cleanup,
         advance: nextQuestion,
+        repeatQuestion:()=>{if(gameState.matrixApi?.svg.isConnected)repeatMatrixQuestion(gameState,settings,isNoteDomain,isCircleInput);},
         handleInstrument(event) {
             if (event.type !== 'note' || !gameState.matrixApi?.svg.isConnected || gameState.answered) return;
             const semitone = event.midi % 12;
@@ -1060,7 +1062,7 @@ export function createMatrixGame(config) {
                         }
                     }
                 }
-                if (!found) gameState.hadMistake = true;
+                if (!found) { gameState.hadMistake = true; if(GameSession.getState().soundEnabled)Sound.playError(); }
             }
             return isNoteDomain ? 'Played pitch class submitted; re-pluck for each matching matrix cell.' : 'Interval matrix: C = unison, C♯ = minor 2nd, … B = major 7th. Re-pluck for matching cells.';
         },

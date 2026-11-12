@@ -1,3 +1,4 @@
+import {playSuccess} from '../core/sound.js';
 /** Resume after speech/microphone audio-session changes; never silently skip a suspended cue. */
 let context;
 function getContext() {
@@ -42,7 +43,7 @@ export async function playVoiceCue(isCurrent = () => true, tones = [[0,880],[.14
     return true;
 }
 
-/** A rising major arpeggio distinguishes success from the two-tone listening cue. */
+/** A single bell strike distinguishes success from the listening cue. */
 export function playPositiveCue(isCurrent) {
-    return playVoiceCue(isCurrent, [[0,523.25],[.13,659.25],[.26,783.99]]);
+    return playSuccess(isCurrent);
 }

@@ -2,8 +2,12 @@
 // A pluck used to advance must never also answer the newly displayed question.
 export function createInstrumentAdvanceGate() {
     let skipPosition = false;
-    return (event, advance) => {
+    return (event, advance, repeat = () => false) => {
         if (event.type === 'note') {
+            if(event.instrument==='bass' && event.midi===62){
+                skipPosition=true;
+                return repeat() ? 'repeated' : 'repeat-unavailable';
+            }
             skipPosition = advance();
             return skipPosition ? 'advanced' : null;
         }

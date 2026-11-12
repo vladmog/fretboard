@@ -27,3 +27,16 @@ test('manual Next also consumes the pending position and cannot skip an unanswer
     assert.equal(route({type:'note'},()=>false),null);
     assert.equal(route({type:'position'},()=>false),null);
 });
+
+test('bass G-string fret 19 repeats before advance and consumes the whole pluck',()=>{
+ const route=createInstrumentAdvanceGate();let repeats=0,advances=0;
+ const advance=()=>{advances++;return true;};
+ assert.equal(route({type:'note',instrument:'bass',midi:62},advance,()=>{repeats++;return true;}),'repeated');
+ assert.equal(repeats,1);assert.equal(advances,0);
+ assert.equal(route({type:'position'},advance),'ignored-position');
+ assert.equal(route({type:'note',instrument:'bass',midi:50},()=>false),null);
+ assert.equal(route({type:'position'},advance),null);
+ assert.equal(route({type:'note',instrument:'guitar',midi:62},()=>false),null);
+ assert.equal(route({type:'note',instrument:'bass',midi:62},advance),'repeat-unavailable');
+ assert.equal(advances,0);
+});

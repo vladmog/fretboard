@@ -37,6 +37,7 @@ import AVFoundation
     }
     private func playNotes(_ message:[String:Any]) {
         guard let notes=message["notes"] as? [[String:Any]], !notes.isEmpty, notes.count<=32 else { return }
+        let cue=message["cue"] as? String
         let rate=24000.0
         let volume=max(0,min(1,message["volume"] as? Double ?? 0.25))
         let events=notes.compactMap { note -> (Double,Double,Double)? in
@@ -51,9 +52,17 @@ import AVFoundation
                 let index=Int(start*rate)+i
                 guard index<samples.count else { break }
                 let time=Double(i)/rate
-                let envelope=min(1,time/0.005)*exp(-4*time/length)*min(1,(length-time)/0.025)
+                let envelope=min(1,time/0.005)*(cue == "error" ? 1 : exp(-4*time/length))*min(1,(length-time)/0.025)
                 // A rounded tone with an audible upper harmonic, including bass notes.
-                samples[index]+=(sin(2 * .pi*frequency*time)+0.25*sin(4 * .pi*frequency*time))*envelope*volume
+                let phase=2 * Double.pi*frequency*time
+                let wave:Double
+                if cue == "error" {
+                    // Band-limited square-like buzz, with a sustained body.
+                    wave=sin(phase)+sin(3*phase)/3+sin(5*phase)/5
+                } else if cue == "bell" {
+                    wave=sin(phase)+0.45*sin(2.76*phase)+0.18*sin(5.4*phase)
+                } else { wave=sin(phase)+0.25*sin(2*phase) }
+                samples[index]+=wave*envelope*volume
             }
         }
         var data=Data()
