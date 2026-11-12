@@ -65,7 +65,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
                     input.checked=input.closest('label').textContent.includes('Scale Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.63')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.64')) throw new Error('Displayed version is stale');
                 document.getElementById('game-settings-close').click();
             }
             const text=document.getElementById('game-content').textContent;
@@ -185,10 +185,16 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
         trailRoot.value='0';trailRoot.dispatchEvent(new Event('change'));
         if(lines().length!==3)throw new Error('Root change erased Phrase Trail history');
         for(const midi of [43,47,50,53])emit({type:'note',midi,instrument:'bass'});
+        const stableCircleBounds=trail.querySelector('svg').getBoundingClientRect();
         const chordReadout=trail.querySelector('.phrase-trail-chord');
         if(!chordReadout.textContent.includes('G7') || !chordReadout.textContent.includes('Root degree 5 of C'))throw new Error('Phrase Trail chord context missing');
         trailRoot.value='7';trailRoot.dispatchEvent(new Event('change'));
         if(!chordReadout.textContent.includes('Root degree 1 of G'))throw new Error('Phrase Trail chord context did not follow root');
+        for(const midi of [48,51,58,60])emit({type:'note',midi,instrument:'bass'});
+        await new Promise(resolve=>setTimeout(resolve,80));
+        const afterChordBounds=trail.querySelector('svg').getBoundingClientRect();
+        if(Math.abs(stableCircleBounds.top-afterChordBounds.top)>0.5 || Math.abs(stableCircleBounds.height-afterChordBounds.height)>0.5)throw new Error('Phrase Trail circle shifts when chord readout changes');
+        if(trail.querySelectorAll('svg > g[data-pitch]').length!==12)throw new Error('Phrase Trail duplicated note markers');
         trail.querySelector('button').click();
         if(!trail.hidden || document.querySelector('.app-container').hidden)throw new Error('Phrase Trail did not restore main mode');
         return {phraseTrailPassed:true,liveFretboardPassed:true,version:APP_VERSION,ready:true,errors,tone:typeof Tone,gameCount:games.length,games,instrument:document.querySelector('input[name="instrument"]:checked').value};
