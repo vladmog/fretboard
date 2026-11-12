@@ -110,3 +110,43 @@ playback. It was rendered from the original Tone.js square-wave error synth;
 `tools/render-error-buzz.js` preserves the source parameters. Playback compensates
 for the asset’s 4x storage gain, so 100% matches the original web level and the
 shared note-volume slider can still boost it.
+
+## Note-detection speed experiment
+
+Development is on `codex/faster-note-detection`; the accepted previous app is on
+local `main`. No remote push was made. The shared detector now uses 1024 samples
+at approximately 12 kHz, with 128-sample hops, replacing 2048/512. Three stable
+readings must agree within 20 cents; silence rearming still needs about 128 ms.
+The iPhone requests 512-frame input callbacks (actual size is device-controlled).
+
+Settings → Audio controls → Live note monitor → Share recent input diagnostics
+exports roughly the last minute of buffer size, sample rate, processing time,
+queue delay, candidate pitch/confidence, gate state, and accepted-note count.
+No waveform or audio recording is included. The displayed processing figures
+are not end-to-end pluck latency. Start listening, play normally until a delay
+or missed note occurs, then share the log. It is not sent automatically.
+
+Run `macos/test-latency.sh` for repeatable synthetic transition and range checks.
+Seven harmonic note transitions measured about 244 ms average / 268 ms maximum
+before the change and about 105 ms average / 108 ms maximum afterward, with no
+spurious accepted pitches in the final version. This measures algorithmic
+acceptance using 128-frame simulated input blocks, not real hardware latency.
+Live iRig confirmation is still needed; low bass notes inherently require
+several vibration cycles, so zero-delay recognition is not a realistic target.
+
+Research informing this experiment:
+- YIN's original paper explicitly discusses real-time latency and the errors
+  introduced by reducing integration time (section V):
+  https://www.ee.columbia.edu/~dpwe/papers/deChevK02-yin.pdf
+- CREPE's reference implementation uses 1024-sample frames at 16 kHz (64 ms),
+  plus inference; its default centered framing is an offline timestamp convention,
+  not evidence of zero real-time delay. Smaller models trade accuracy for compute:
+  https://github.com/marl/crepe/blob/master/crepe/core.py
+  https://github.com/marl/crepe
+
+Engineering decision: retain YIN for this first measured improvement. Computation
+was not the dominant delay in the synthetic baseline. Do not claim CREPE or MPM
+was benchmarked here, or that any algorithm is universally best. Compare further
+changes against real iRig recordings if live diagnostics show accuracy or latency
+problems. Candidate next experiments are pitch-dependent window sizes and attack
+detection, keeping fast display estimates separate from accepted game answers.

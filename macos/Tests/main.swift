@@ -57,7 +57,7 @@ func streamed(_ size: Int) -> (Int,Int,[Int]) {
     return (frames,input.sentCount,notes)
 }
 let small=streamed(256),large=streamed(16384),odd=streamed(1111)
-check(small.0==20 && large.0==20 && odd.0==20,"all analysis windows retained regardless of callback size")
+check(small.0==86 && large.0==86 && odd.0==86,"all analysis windows retained regardless of callback size")
 check(small.1==1 && large.1==1 && odd.1==1 && small.2==[33] && large.2==[33] && odd.2==[33],"chunk-independent single note emission")
 // Modulate a sustained note around the opening threshold. It must not
 // repeatedly close/reopen the gate or resend the same held note.

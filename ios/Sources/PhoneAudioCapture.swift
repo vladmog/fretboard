@@ -57,7 +57,7 @@ final class PhoneAudioCapture {
                 guard format.sampleRate>0, format.channelCount>0, channel<Int(format.channelCount) else { throw self.error("This input does not have that channel. Try channel 1.") }
                 self.threshold=threshold; self.analyzer=InputAnalysis(); self.lastMeter=0
                 let token=self.generation
-                input.installTap(onBus:0,bufferSize:2048,format:format) { [weak self] buffer,_ in
+                input.installTap(onBus:0,bufferSize:512,format:format) { [weak self] buffer,_ in
                     guard let self, self.slots.wait(timeout:.now()) == .success else { return }
                     guard let data=buffer.floatChannelData, buffer.frameLength>0 else { self.slots.signal(); return }
                     let count=Int(buffer.frameLength), channels=Int(buffer.format.channelCount), rate=buffer.format.sampleRate
@@ -65,7 +65,9 @@ final class PhoneAudioCapture {
                     let copied=(0..<channels).map { c in (0..<count).map { frame in
                         buffer.format.isInterleaved ? data[0][frame*channels+c] : data[c][frame]
                     } }
+                    let capturedAt=ProcessInfo.processInfo.systemUptime
                     self.queue.async {
+                        let analysisStarted=ProcessInfo.processInfo.systemUptime
                         defer { self.slots.signal() }
                         guard token==self.generation, self.engine != nil else { return }
                         let events=self.analyzer.process(copied[channel],sampleRate:rate,threshold:self.threshold)
@@ -75,8 +77,10 @@ final class PhoneAudioCapture {
                             self.lastMeter=now
                             let levels=copied.map { values in sqrt(values.reduce(0.0){$0+Double($1)*Double($1)}/Double(values.count)) }
                             let peaks=copied.map { Double($0.map{abs($0)}.max() ?? 0) }
-                            let d=InputDiagnostics(levels:levels,peaks:peaks,selectedChannel:channel,sampleRate:rate,threshold:self.threshold,waveform:[],analysis:self.analyzer.last,stage:self.analyzer.stage,sentCount:self.analyzer.sentCount)
-                            DispatchQueue.main.async { if self.callbackGeneration==callbackToken { self.onDiagnostics?(d) } }
+                            var d=InputDiagnostics(levels:levels,peaks:peaks,selectedChannel:channel,sampleRate:rate,threshold:self.threshold,waveform:[],analysis:self.analyzer.last,stage:self.analyzer.stage,sentCount:self.analyzer.sentCount)
+                            d.processingMs=(now-analysisStarted)*1000; d.queueDelayMs=(analysisStarted-capturedAt)*1000; d.bufferFrames=count
+                            let diagnostics=d
+                            DispatchQueue.main.async { if self.callbackGeneration==callbackToken { self.onDiagnostics?(diagnostics) } }
                         }
                     }
                 }

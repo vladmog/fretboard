@@ -59,6 +59,12 @@ import WebKit
     private var lastHeard=0.0
     @Published var gameResponse="Choose an exercise or play on the main fretboard."
     @Published var smokeResult=""
+    @Published var timingSummary="Start listening to measure input timing."
+    private var diagnosticRows=[String]()
+    private var diagnosticStart=ProcessInfo.processInfo.systemUptime
+    var diagnosticReport:String {
+        "Fretboard input timing (no audio recorded)\nWindow: \(InputAnalysis.windowSize) downsampled samples; hop: \(InputAnalysis.hopSize)\nRoute: \(route); channel: \(channel+1)\nTime_s\tbuffer_frames\tsample_rate\tprocessing_ms\tqueue_ms\trms\tcandidate_midi\tconfidence\tsent_count\tstage\n"+diagnosticRows.joined(separator:"\n")
+    }
     private var generation=0, previewMidi: Int?, lastPreview=0.0
     private var feedback=InputFeedback()
     private var lastBuffer=0.0
@@ -85,6 +91,9 @@ import WebKit
         capture.onDiagnostics = { [weak self] data in
             guard let self, self.running else { return }
             self.lastBuffer=ProcessInfo.processInfo.systemUptime
+            self.timingSummary=String(format:"Audio buffer %.0f ms · analysis %.1f ms · queue %.1f ms",Double(data.bufferFrames)/max(1,data.sampleRate)*1000,data.processingMs,data.queueDelayMs)
+            self.diagnosticRows.append(String(format:"%.3f\t%d\t%.0f\t%.2f\t%.2f\t%.5f\t%@\t%.3f\t%d\t%@",self.lastBuffer-self.diagnosticStart,data.bufferFrames,data.sampleRate,data.processingMs,data.queueDelayMs,data.analysis?.rms ?? 0,data.analysis?.pitch.map{String($0.midi)} ?? "—",data.analysis?.confidence ?? 0,data.sentCount,data.stage))
+            if self.diagnosticRows.count>750 {self.diagnosticRows.removeFirst(self.diagnosticRows.count-750)}
             if self.lastBuffer-self.lastHeard>0.35 { self.heardNote="—" }
             let message=self.feedback.update(data,now:self.lastBuffer)
             self.headline=message.title; self.guidance=message.action

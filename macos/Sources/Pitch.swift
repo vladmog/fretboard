@@ -63,17 +63,18 @@ func analyzePitch(_ samples: [Float], sampleRate: Double, gate: Double = 0.008) 
 // rearms a sustained pitch; an uncertain attack must not masquerade as silence.
 struct NoteGate {
     var candidate: Int?; var frames = 0; var emitted: Int?; var silence = 0
+    private var stableCents=0.0
     private(set) var status = "Waiting for a note"
-    mutating func update(_ pitch: Pitch?, quiet: Bool = true) -> Bool {
+    mutating func update(_ pitch: Pitch?, quiet: Bool = true, quietFrames: Int = 3) -> Bool {
         guard let pitch, pitch.confidence >= 0.88 else {
             candidate = nil; frames = 0
-            if quiet { silence += 1; if silence >= 3 { emitted = nil } }
+            if quiet { silence += 1; if silence >= quietFrames { emitted = nil } }
             else { silence = 0 }
             status = quiet ? "Below gate · mute to rearm" : "Waiting for a stable pitch"
             return false
         }
         silence = 0
-        if candidate == pitch.midi { frames += 1 } else { candidate = pitch.midi; frames = 1 }
+        if candidate == pitch.midi && abs(pitch.cents-stableCents)<=20 { frames += 1 } else { candidate = pitch.midi; frames = 1; stableCents=pitch.cents }
         if frames >= 3 && emitted != pitch.midi {
             emitted = pitch.midi; status = "Note sent to game"; return true
         }

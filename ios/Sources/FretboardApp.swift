@@ -107,6 +107,11 @@ private struct NoteMonitorPanel: View {
                 }
                 Text("The last six notes, including their octaves. Try a slow phrase, then repeat it faster and compare the sequence.").font(.subheadline)
             }
+            Section("Detection timing") {
+                Text(model.timingSummary).font(.caption.monospaced())
+                Text("These are buffer and processing timings, not a measurement from your pluck to recognition. Share the recent log after a slow or missed note; it contains diagnostic values, not recorded audio.").font(.caption)
+                ShareLink("Share recent input diagnostics",item:model.diagnosticReport)
+            }
             Section("Input") {
                 ProgressView(value:model.level).accessibilityLabel("Input loudness")
                 Text(model.headline)
