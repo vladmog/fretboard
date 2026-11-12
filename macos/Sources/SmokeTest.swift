@@ -65,7 +65,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
                     input.checked=input.closest('label').textContent.includes('Scale Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.60')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.61')) throw new Error('Displayed version is stale');
                 document.getElementById('game-settings-close').click();
             }
             const text=document.getElementById('game-content').textContent;
@@ -176,6 +176,14 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
         trailRoot.value='6';trailRoot.dispatchEvent(new Event('change'));
         const rootDot=trail.querySelector('[data-pitch="6"]');
         if(rootDot.querySelectorAll('text')[1].textContent!=='1' || rootDot.querySelector('circle').getAttribute('fill')!=='#000')throw new Error('Phrase Trail root labels/colors not updated');
+        for(const midi of [67,69,71])emit({type:'note',midi,instrument:'bass'});
+        const lines=()=>Array.from(trail.querySelectorAll('.phrase-trail-connector'));
+        if(lines().length!==3 || lines().map(line=>line.getAttribute('stroke')).join(',')!=='#bdbdbd,#777,#222')throw new Error('Phrase Trail history or age colors wrong');
+        emit({type:'note',midi:71,instrument:'bass'});
+        await new Promise(resolve=>setTimeout(resolve,1000));
+        if(lines().length!==3)throw new Error('Phrase Trail history disappeared or repeated note added a segment');
+        trailRoot.value='0';trailRoot.dispatchEvent(new Event('change'));
+        if(lines().length!==3)throw new Error('Root change erased Phrase Trail history');
         trail.querySelector('button').click();
         if(!trail.hidden || document.querySelector('.app-container').hidden)throw new Error('Phrase Trail did not restore main mode');
         return {phraseTrailPassed:true,liveFretboardPassed:true,version:APP_VERSION,ready:true,errors,tone:typeof Tone,gameCount:games.length,games,instrument:document.querySelector('input[name="instrument"]:checked').value};

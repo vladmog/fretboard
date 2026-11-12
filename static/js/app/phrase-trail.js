@@ -5,11 +5,13 @@ import {state} from './state.js';
 import * as Theory from '../core/music-theory.js';
 const intervals=['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
 const ns='http://www.w3.org/2000/svg';
-let panel,svg,marker,connector,caption,rootSelect,frame=0,fade=0,lastMidi=null,current=null,back;
+let panel,svg,marker,trailLayer,caption,rootSelect,frame=0,lastMidi=null,current=null,back;
+let trail=[];
 const node=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);for(const [key,value]of Object.entries(attrs))n.setAttribute(key,value);return n;};
 export function phraseTrailVisible(){return !!panel&&!panel.hidden;}
 function draw(){
     cancelAnimationFrame(frame);svg.replaceChildren();
+    trailLayer=node('g',{class:'phrase-trail-lines','pointer-events':'none'});svg.append(trailLayer);paintTrail();
     const root=Number(rootSelect.value);
     for(let pitch=0;pitch<12;pitch++){
         const [x,y]=circlePoint(pitch,76,false),interval=intervals[(pitch-root+12)%12],color=getMarkerColor(interval);
@@ -19,9 +21,18 @@ function draw(){
         const degree=node('text',{x,y:y+8,'text-anchor':'middle',fill:color.text,'font-size':8});degree.textContent=interval;
         group.append(circle,text,degree);svg.append(group);
     }
-    connector=node('line',{class:'phrase-trail-connector',stroke:'#222','stroke-width':1.2,opacity:0,'pointer-events':'none'});svg.append(connector);
+
     marker=node('circle',{class:'phrase-trail-marker',r:18,fill:'none',stroke:'#111','stroke-width':3,'pointer-events':'none',visibility:'hidden'});svg.append(marker);
     if(lastMidi!==null){current=circlePoint(lastMidi%12,76,false);place(current);describe(lastMidi);}
+}
+function paintTrail(){
+    if(!trailLayer)return;
+    trailLayer.replaceChildren();
+    trail.forEach(([from,to],index)=>{
+        const age=trail.length-1-index;
+        const stroke=age===0?'#222':age===1?'#777':'#bdbdbd';
+        trailLayer.append(node('line',{class:'phrase-trail-connector',x1:from[0],y1:from[1],x2:to[0],y2:to[1],stroke,'stroke-width':1.8,'data-age':age}));
+    });
 }
 function place(point){marker.setAttribute('cx',point[0]);marker.setAttribute('cy',point[1]);marker.setAttribute('visibility','visible');}
 function describe(midi){caption.textContent=`${getNoteName(midi%12)}${Math.floor(midi/12)-1} · ${intervals[(midi%12-Number(rootSelect.value)+12)%12]} above ${getNoteName(Number(rootSelect.value))}`;}
@@ -29,10 +40,13 @@ export function showPhraseNote(midi){
     if(!phraseTrailVisible()||!Number.isInteger(midi))return;
     describe(midi);
     if(lastMidi===midi)return;
+    const previousMidi=lastMidi;
     lastMidi=midi;
     const to=circlePoint(midi%12,76,false),from=current||to;
-    cancelAnimationFrame(frame);clearTimeout(fade);
-    for(const [key,value]of Object.entries({x1:from[0],y1:from[1],x2:to[0],y2:to[1],opacity:.45}))connector.setAttribute(key,value);
+    cancelAnimationFrame(frame);
+    if(previousMidi!==null && previousMidi%12!==midi%12){
+        trail.push([circlePoint(previousMidi%12,76,false),to]);trail=trail.slice(-3);paintTrail();
+    }
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const start=performance.now(),duration=reduced?0:25;
     function animate(now){
@@ -40,11 +54,11 @@ export function showPhraseNote(midi){
         current=[from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t];place(current);
         if(t<1)frame=requestAnimationFrame(animate);
     }
-    animate(start);fade=setTimeout(()=>connector.setAttribute('opacity',0),900);
+    animate(start);
 }
 export function clearPhraseNote(){
-    cancelAnimationFrame(frame);clearTimeout(fade);lastMidi=null;current=null;
-    if(marker)marker.setAttribute('visibility','hidden');if(connector)connector.setAttribute('opacity',0);
+    cancelAnimationFrame(frame);lastMidi=null;current=null;trail=[];paintTrail();
+    if(marker)marker.setAttribute('visibility','hidden');
     if(caption)caption.textContent='Start audio in Settings, then play one note at a time.';
 }
 export function showPhraseTrail(onBack){
@@ -65,4 +79,4 @@ export function showPhraseTrail(onBack){
     rootSelect.value=String(Theory.getNoteIndex(state.root));
     back.onclick=onBack;document.querySelector('.app-container').hidden=true;panel.hidden=false;clearPhraseNote();draw();back.focus();
 }
-export function hidePhraseTrail(){if(panel)panel.hidden=true;cancelAnimationFrame(frame);clearTimeout(fade);document.querySelector('.app-container').hidden=false;}
+export function hidePhraseTrail(){if(panel)panel.hidden=true;cancelAnimationFrame(frame);document.querySelector('.app-container').hidden=false;}
