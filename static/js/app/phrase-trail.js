@@ -1,3 +1,4 @@
+import {phraseChord} from '../core/phrase-chord.js';
 import {CHROMATIC_NOTES,getNoteName} from '../core/music-theory.js';
 import {getMarkerColor} from './marker-colors.js';
 import {circlePoint} from './circle-order.js';
@@ -6,11 +7,12 @@ import * as Theory from '../core/music-theory.js';
 const intervals=['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
 const ns='http://www.w3.org/2000/svg';
 let panel,svg,marker,trailLayer,caption,rootSelect,frame=0,lastMidi=null,current=null,back;
-let trail=[];
+let trail=[],recentNotes=[],chordReadout;
 const node=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);for(const [key,value]of Object.entries(attrs))n.setAttribute(key,value);return n;};
 export function phraseTrailVisible(){return !!panel&&!panel.hidden;}
 function draw(){
     cancelAnimationFrame(frame);svg.replaceChildren();
+    describeChord();
     trailLayer=node('g',{class:'phrase-trail-lines','pointer-events':'none'});svg.append(trailLayer);paintTrail();
     const root=Number(rootSelect.value);
     for(let pitch=0;pitch<12;pitch++){
@@ -35,9 +37,25 @@ function paintTrail(){
     });
 }
 function place(point){marker.setAttribute('cx',point[0]);marker.setAttribute('cy',point[1]);marker.setAttribute('visibility','visible');}
+function describeChord(){
+    if(!chordReadout)return;
+    const {recent,matches}=phraseChord(recentNotes,Number(rootSelect.value));
+    chordReadout.replaceChildren();
+    const notes=document.createElement('div');notes.className='phrase-trail-recent';
+    notes.textContent=recent.length?`Last ${recent.length} notes: ${recent.map(midi=>`${getNoteName(midi%12)}${Math.floor(midi/12)-1}`).join(' → ')}`:'Play four notes to identify a chord.';
+    chordReadout.append(notes);
+    if(recent.length<4)return;
+    if(!matches.length){const text=document.createElement('div');text.textContent='No exact chord match';chordReadout.append(text);return;}
+    for(const chord of matches){
+        const text=document.createElement('div');
+        text.textContent=`${chord.symbol} · ${chord.name} · Root degree ${intervals[chord.degree]} of ${getNoteName(Number(rootSelect.value))}`;
+        chordReadout.append(text);
+    }
+}
 function describe(midi){caption.textContent=`${getNoteName(midi%12)}${Math.floor(midi/12)-1} · ${intervals[(midi%12-Number(rootSelect.value)+12)%12]} above ${getNoteName(Number(rootSelect.value))}`;}
 export function showPhraseNote(midi){
     if(!phraseTrailVisible()||!Number.isInteger(midi))return;
+    recentNotes.push(midi);recentNotes=recentNotes.slice(-4);describeChord();
     describe(midi);
     if(lastMidi===midi)return;
     const previousMidi=lastMidi;
@@ -57,7 +75,7 @@ export function showPhraseNote(midi){
     animate(start);
 }
 export function clearPhraseNote(){
-    cancelAnimationFrame(frame);lastMidi=null;current=null;trail=[];paintTrail();
+    cancelAnimationFrame(frame);lastMidi=null;current=null;trail=[];recentNotes=[];paintTrail();describeChord();
     if(marker)marker.setAttribute('visibility','hidden');
     if(caption)caption.textContent='Start audio in Settings, then play one note at a time.';
 }
@@ -74,7 +92,8 @@ export function showPhraseTrail(onBack){
         const stage=document.createElement('div');stage.className='phrase-trail-stage';
         svg=node('svg',{viewBox:'0 0 200 200',role:'img','aria-label':'Chromatic circle with intervals relative to the selected root'});stage.append(svg);
         caption=document.createElement('p');caption.className='phrase-trail-caption';
-        panel.append(header,stage,caption);document.body.append(panel);
+        chordReadout=document.createElement('div');chordReadout.className='phrase-trail-chord';chordReadout.setAttribute('aria-live','polite');
+        panel.append(header,stage,caption,chordReadout);document.body.append(panel);
     }
     rootSelect.value=String(Theory.getNoteIndex(state.root));
     back.onclick=onBack;document.querySelector('.app-container').hidden=true;panel.hidden=false;clearPhraseNote();draw();back.focus();

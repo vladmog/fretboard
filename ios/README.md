@@ -150,3 +150,9 @@ was benchmarked here, or that any algorithm is universally best. Compare further
 changes against real iRig recordings if live diagnostics show accuracy or latency
 problems. Candidate next experiments are pitch-dependent window sizes and attack
 detection, keeping fast display estimates separate from accepted game answers.
+
+Phrase Trail now identifies exact chords from the last four accepted note events
+(including repeats), showing chord symbol, quality, and the chord root’s degree
+relative to the selected root. It shows alternatives for ambiguous pitch sets,
+and does not infer missing tones or claim a key from a selected root alone.
+Changing the root updates the degree without discarding the notes.
