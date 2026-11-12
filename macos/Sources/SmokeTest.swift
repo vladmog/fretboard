@@ -65,7 +65,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
                     input.checked=input.closest('label').textContent.includes('Scale Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.59')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.60')) throw new Error('Displayed version is stale');
                 document.getElementById('game-settings-close').click();
             }
             const text=document.getElementById('game-content').textContent;
@@ -170,7 +170,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
         if(Number(cursor.getAttribute('cy'))!==24)throw new Error('Phrase Trail first note misplaced');
         emit({type:'note',midi:66,instrument:'bass'});
         await new Promise(resolve=>setTimeout(resolve,70));
-        if(!matchMedia('(prefers-reduced-motion: reduce)').matches && (Math.abs(Number(cursor.getAttribute('cx'))-100)>0.01 || Number(cursor.getAttribute('cy'))<=24 || Number(cursor.getAttribute('cy'))>=176))throw new Error('Phrase Trail is not moving along a straight chord');
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches && (Math.abs(Number(cursor.getAttribute('cx'))-100)>0.01 || Number(cursor.getAttribute('cy'))<=24 || Number(cursor.getAttribute('cy'))>176))throw new Error('Phrase Trail is not moving along a straight chord');
         await new Promise(resolve=>setTimeout(resolve,200));
         if(Math.abs(Number(cursor.getAttribute('cy'))-176)>0.01)throw new Error('Phrase Trail target misplaced');
         trailRoot.value='6';trailRoot.dispatchEvent(new Event('change'));

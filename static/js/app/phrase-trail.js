@@ -34,7 +34,7 @@ export function showPhraseNote(midi){
     cancelAnimationFrame(frame);clearTimeout(fade);
     for(const [key,value]of Object.entries({x1:from[0],y1:from[1],x2:to[0],y2:to[1],opacity:.45}))connector.setAttribute(key,value);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const start=performance.now(),duration=reduced?0:180;
+    const start=performance.now(),duration=reduced?0:25;
     function animate(now){
         const t=duration?Math.min(1,(now-start)/duration):1;
         current=[from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t];place(current);
