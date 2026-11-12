@@ -15,7 +15,12 @@ test('Random preserves saved inclusion, delegates input, switches once and clean
  vm.runInContext(source,c);const game=c.createRandomGame(games,()=>({a:'A',b:'B',excluded:'Excluded'}),()=>0);
  game.renderTitlePage();root.children[0].children[2].events.click();
  assert.deepEqual(starts,['a']);game.handleNoteKey(7);assert.deepEqual(inputs,[['a',7]]);
+ game.handleInstrument({type:'note',midi:38});assert.deepEqual(inputs.at(-1),['a',2]);
+ game.handleInstrument({type:'position',string:1,fret:2});assert.equal(inputs.length,2);
+ assert.equal(game.advanceInstrument(),false);
  assert.equal(routeNextRound(),true);assert.deepEqual(starts,['a','b']);assert.deepEqual(stops,['a']);
+ const captured=[];games.b.handleInstrument=event=>{captured.push(event);return 'captured';};games.b.advanceInstrument=()=>true;
+ const position={type:'position',string:2,fret:5};assert.equal(game.handleInstrument(position),'captured');assert.equal(captured[0],position);assert.equal(game.advanceInstrument(),true);
  game.renderSettings(body);const a=body.children[1].children[0].children[0];a.checked=false;a.events.change();
  routeNextRound();assert.deepEqual(starts,['a','b','b continued']);
  assert.deepEqual(JSON.parse(data.get('fretboard-random-settings')).included,['b']);

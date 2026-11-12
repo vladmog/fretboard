@@ -77,6 +77,11 @@ export function createRandomGame(games, getNames, random = Math.random) {
         }
     }
     return { renderTitlePage, renderSettings, cleanup, advance: next,
+        handleInstrument: event => {
+            if (current?.handleInstrument) return current.handleInstrument(event);
+            if (event.type === "note") current?.handleNoteKey?.(event.midi % 12);
+        },
+        advanceInstrument: () => current?.advanceInstrument?.() === true,
         handleNoteKey: (...args) => current?.handleNoteKey?.(...args),
         repeatQuestion: () => current?.repeatQuestion?.(),
         pauseVoice: () => current?.pauseVoice?.() };

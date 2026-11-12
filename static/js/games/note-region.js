@@ -37,6 +37,7 @@ let useFlats=false,question=null;
 const questionNoteName=pitch=>boxNoteName(question,pitch,useFlats);
 let chosenString, detachHeatmap, answerCorrect=null, detachLayout, revealed=false, unavailable=false;
 let instrument='guitar', board, observer, firstFret, lastFret, target, answer, status, next, active=false, count=0, answeredCount=0, last='';
+let submitPosition=null;
 const el=(tag,text='',className='')=>{const e=document.createElement(tag);e.textContent=text;e.className=className;return e;};
 const button=(text,fn)=>{const b=el('button',text);b.type='button';b.addEventListener('click',fn);return b;};
 function play(position){if(gameState.soundEnabled)Sound.playChord(voicingNotes({positions:[position]},instrument));}
@@ -147,6 +148,7 @@ function round(){
     function draw(mobile=root.classList.contains('note-region-mobile')) {
         host.replaceChildren();
         board=createFretboard(host,{tuning:instrumentConfig(instrument).tuning,frets:15,vertical:mobile||host.clientWidth<600,screenRotation:mobile?-(Number(root.dataset.markerTextRotation)||0):undefined,markerTextRotation:mobile?(Number(root.dataset.markerTextRotation)||0):0,...(mobile?{}:{fretSpacing:37,stringSpacing:40})});
+        submitPosition=(string,fret)=>{if(isAwaitingAdvance())return;revealed=false;answer={string,fret};checkAnswer();paint();};
         board.onFretClick((string,fret)=>{if(isAwaitingAdvance()){if(!next.disabled){count++;round();}return;}revealed=false;answer={string,fret};checkAnswer();paint();play(answer);});paint();
     }
     detachLayout=attachRegionLayout(root,host,draw);
@@ -216,6 +218,10 @@ function renderSettings(body){
     });
     limitLabel.append(limit,el('span','Limit frets'));fillRange();body.append(limitLabel,range);
 }
-return {continueRound:round,startRound(){unavailable=false;count=0;answeredCount=0;round();},configure(value){instrument=value.instrument||'guitar';},renderTitlePage,cleanup,renderSettings,advance(){if(active&&!next.disabled){count++;round();}},repeatQuestion(){if(Voice.isEnabled())announceQuestion();else if(active&&answer)play(answer);}};
+return {configuration:isString ? null : store.configuration,handleInstrument(event){
+    if(!active)return 'Start practice first.';
+    if(event.type==='position')submitPosition?.(event.string,event.fret);
+    return event.type==='note'?'Select the string you are playing to resolve position.':'Position submitted.';
+},continueRound:round,startRound(){unavailable=false;count=0;answeredCount=0;round();},configure(value){instrument=value.instrument||'guitar';},renderTitlePage,cleanup,renderSettings,advance(){if(active&&!next.disabled){count++;round();}},repeatQuestion(){if(Voice.isEnabled())announceQuestion();else if(active&&answer)play(answer);}};
 
 }

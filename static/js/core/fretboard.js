@@ -71,7 +71,7 @@ function createSVGElement(tag, attrs = {}, styleObj = null) {
  * @returns {boolean}
  */
 function isVerticalOrientation() {
-    return window.innerWidth <= 768;
+    return window.innerWidth <= 768 && window.innerHeight >= window.innerWidth;
 }
 
 /**
@@ -177,6 +177,7 @@ export function createFretboard(container, config = {}) {
     const fretGroup = createSVGElement('g', { class: 'fret-layer' });
     const stringGroup = createSVGElement('g', { class: 'string-layer' });
     const markerGroup = createSVGElement('g', { class: 'marker-layer' });
+    const inputGroup = createSVGElement('g', { class: 'played-note-layer', 'pointer-events': 'none' });
 
     // Draw fretboard background
     if (isVertical) {
@@ -368,6 +369,7 @@ export function createFretboard(container, config = {}) {
     svg.appendChild(fretGroup);
     svg.appendChild(stringGroup);
     svg.appendChild(markerGroup);
+    svg.appendChild(inputGroup);
 
     container.appendChild(svg);
 
@@ -423,6 +425,16 @@ export function createFretboard(container, config = {}) {
             }
             clearTimeout(marker.tapRemovalTimer);
             marker.tapRemovalTimer = setTimeout(() => marker.remove(), 280);
+        },
+        showPlayedPositions: (positions, label) => {
+            while (inputGroup.firstChild) inputGroup.removeChild(inputGroup.firstChild);
+            for (const {string, fret} of positions) {
+                if (!Number.isInteger(string) || string<1 || string>numStrings || !Number.isInteger(fret) || fret<0 || fret>frets) continue;
+                const {x,y}=getMarkerPosition(fretboardConfig,string,fret);
+                const group=createSVGElement('g', {class:'played-note-marker','data-string':string,'data-fret':fret,'aria-label':`Played ${label}, string ${string}, fret ${fret}`});
+                group.appendChild(createSVGElement('circle',{cx:x,cy:y,r:18,class:'played-note-rainbow',fill:'none','stroke-width':5}));
+                inputGroup.appendChild(group);
+            }
         },
         setMarker: (string, fret, options) => setMarker(fretboardConfig, string, fret, options),
         clearMarkers: () => clearMarkers(fretboardConfig),

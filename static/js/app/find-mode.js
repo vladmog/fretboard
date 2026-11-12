@@ -1,3 +1,4 @@
+import { playedNotePositions } from './played-note-input.js';
 import { preserveScrollPosition } from './scroll-position.js';
 /**
  * Find Mode (f.chord / f.scale)
@@ -11,6 +12,25 @@ import { getInstrumentMidiBases, getInstrumentTuning, state } from './state.js';
 import { displayChord, displayScale, updateDisplay, updateInfoPanel, updateRelToggleVisibility } from './display.js';
 import { addChordToList, renderChordList } from './chord-list.js';
 import { relocateAddButton } from './controls.js';
+
+// Audio entry is additive: repeated notes never toggle existing input off.
+// Show every exact-octave position rather than guessing the played string.
+export function addFindAudioNote(midi) {
+    if (!['f.chord', 'f.scale'].includes(state.mode) || !Number.isInteger(midi)) return '';
+    const positions = playedNotePositions(midi, state.instrument);
+    if (!positions.length) return 'Note is outside the displayed fretboard range.';
+    const noteIndex = midi % 12;
+    let changed = false;
+    for (const {string, fret} of positions) {
+        const key = `${string}-${fret}`;
+        if (!state.findMarkers[key]) {
+            state.findMarkers[key] = {string, fret, noteIndex};
+            changed = true;
+        }
+    }
+    if (changed) { updateFindResults(); displayFindMarkers(); }
+    return `${MusicTheory.getNoteName(noteIndex, false)} ${changed ? 'added to' : 'already in'} search.`;
+}
 
 /**
  * Register click handler for Find mode fretboard interaction
@@ -74,7 +94,7 @@ export function displayFindMarkers() {
     const noteIndices = new Set();
     for (const marker of Object.values(state.findMarkers)) {
         const noteName = MusicTheory.getNoteName(marker.noteIndex, false);
-        notes.push(noteName);
+        if (!noteIndices.has(marker.noteIndex)) notes.push(noteName);
         noteIndices.add(marker.noteIndex);
         state.fretboard.setMarker(marker.string, marker.fret, {
             color: '#555',
@@ -112,7 +132,7 @@ function renderFindResultsContent() {
     const isScaleMode = state.mode === 'f.scale';
     const thingName = isScaleMode ? 'scales' : 'chords';
 
-    if (Object.keys(state.findMarkers).length < 2) {
+    if (new Set(Object.values(state.findMarkers).map(marker => marker.noteIndex)).size < 2) {
         const li = document.createElement('li');
         li.className = 'find-result-placeholder';
         li.textContent = 'Place 2+ notes to find ' + thingName;

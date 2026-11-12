@@ -1,0 +1,61 @@
+# Fretboard for iPhone
+
+Development build for iOS 17 or later. The iPhone app bundles the same HTML/CSS/JavaScript as the web and Mac apps. It references the existing Swift pitch detector, input analysis, guidance, position inference, and WebKit host directly; there is no separate copy to keep in sync.
+
+## Open in Xcode
+
+Open `ios/Fretboard.xcodeproj`. Choose the **Fretboard** scheme.
+
+To preview, choose an iPhone simulator in the destination menu and click **Run** (the triangle). Audio controls are available from **Settings → Audio controls**. No Apple Developer membership is needed for the simulator.
+
+## Install on your iPhone 16 Pro
+
+1. In **Xcode → Settings → Apple Accounts**, sign in with your Apple Account.
+2. Connect your iPhone to the Mac with a USB data cable. Unlock it and trust the Mac if asked.
+3. Click the blue **Fretboard** project in Xcode's sidebar. Select the **Fretboard** target, then **Signing & Capabilities**.
+4. Leave **Automatically manage signing** enabled. Choose your Personal Team (or paid developer team). If the bundle identifier is unavailable, change it to a unique identifier you own, such as `com.yourname.fretboard`.
+5. Choose your iPhone in Xcode's destination menu. Follow any prompts to enable **Developer Mode** in the phone's **Settings → Privacy & Security**, including the restart/confirmation.
+6. Click **Run**. If iOS asks you to trust the developer, follow its instructions in **Settings → General → VPN & Device Management**.
+7. Once installed, disconnect the phone from the Mac. Fretboard can now be opened from the phone's Home Screen.
+
+A free Personal Team installation expires after seven days; reinstall from Xcode when needed. TestFlight/App Store distribution requires Apple Developer Program enrollment. No signing team, private credentials, or provisioning profiles are stored in this project.
+
+## Use iRig HD X
+
+1. Connect bass/guitar → iRig HD X → iPhone using the USB-C **data** cable. The phone's USB-C port is now used by iRig, so disconnect the Mac cable first.
+2. Open Fretboard and tap **Settings → Audio controls**. Choose **Bass** or **Guitar**.
+3. Leave **Input** on **Automatic · prefer USB / iRig**, or refresh inputs and select the interface explicitly. Choose **Channel 1** initially.
+4. Tap **Start listening** and allow microphone access. iOS uses that permission for USB audio interfaces too.
+5. Check **Listening to:** for the actual input name. Play one string and watch the input meter, recognition guidance, and last-sent note.
+6. Tap **Done** and play. General modes show border-only rainbow rings at every exact-pitch location. Games accept notes through the same bridge as the Mac app. Pick the played string when a position game requires it.
+
+Fretboard does not record, amplify, or add effects to instrument input. Game audio follows the system audio route; with iRig connected, use headphones on iRig to hear it. Keep loopback disabled for clean instrument detection. If using the built-in phone microphone, headphones keep game audio from being detected as an answer.
+
+The detector is monophonic: play one note at a time. Mute briefly before repeating a note. The background-noise threshold adjusts live. Disconnects and audio interruptions stop listening; refresh and restart. The app stops capture in the background and does not request background microphone access.
+
+## Validation and limits
+
+- Simulator: bundled web modules, all 15 game modes, instrument-event routing, exact-octave rainbow overlays, cleanup, and the displayed version are checked using `--smoke-test` as a launch argument. The report is written to the app's Documents/smoke.json.
+- Launch with `--show-audio-controls` to inspect the native audio sheet without starting capture.
+- Shared native algorithm tests: `./macos/test.sh`.
+- Web suite: `node --test tests/*.test.mjs`.
+- A real-device build can be compiled without signing, but installing it on your phone requires your Xcode signing team.
+- Simulator checks do **not** establish iRig channel routing, permission behavior, real input accuracy, battery use, or interruption behavior on an actual phone. Those need physical testing.
+
+The shared web resources are copied on every Xcode build by `bundle-web.sh`. The web app still runs directly without a bundler or build step. Update the shared version in `static/js/app/version.js` for app changes, and keep the native Info.plist release version aligned.
+
+Open Settings → Audio controls → Live note monitor to inspect the detected pitch (Heard), last stable note accepted by the detector, and last six accepted notes with octaves. Accepted does not mean the game answer was correct. The monitor has its own page and never overlays the main fretboard. Detection timing is unchanged.
+
+In Find chord and Find scale, start listening and play notes individually. Accepted notes accumulate in the search; repeated notes do not remove them. All matching exact-octave fretboard positions are marked. Use Clear to start a new search.
+
+### Gauntlet
+Choose Games → Gauntlet. Add games, set minutes per entry, and use the up/down buttons to choose their order. Repeated entries are allowed. Start gauntlet begins the first game immediately and switches automatically at each time limit, using each entry’s configuration. Tap Settings on a sequence entry to configure that game’s submode and options independently; repeated games can differ. The normal game settings are preserved. The timer pauses in the background and while game settings are open. End shows partial results.
+
+Results show time played, questions presented, questions answered, and correct answers for each segment. Correct uses each game’s unassisted/without-mistakes scoring. An unanswered question at the cutoff stays in the presented total. Unavailable games are marked and skipped. Your sequence and last report are saved locally; Random and Gauntlet cannot be nested inside a Gauntlet.
+
+Gauntlet routines and steps can be named. New steps default to one minute; existing durations are preserved. Save routine stores the current name, ordered steps, durations, and per-step settings. Save as new creates an independent copy. Use the saved-routines picker and Load routine to switch, or New routine to start an empty draft. Draft edits are kept automatically; save again to update a library routine. Step names also appear in the timer and results.
+
+### Hear It, Play It and Phrase Trail
+Hear It, Play It shows a reference fretboard note and plays a hidden target within the configured fret and string distances. Answer using clean single-note audio, a fretboard tap, or the chromatic circle. Audio and fretboard taps match the target octave; the circle matches its note name. Replay repeats the target. After a correct answer, the target position becomes the reference for the next round. Use iRig headphones so the phone microphone does not hear the target playback.
+
+Phrase Trail is in the main mode picker. Choose a root to update interval labels and colors without rotating the chromatic circle. Accepted input notes move a highlight straight across the circle to the next pitch, with a briefly visible connecting line. Settings provides Audio controls.

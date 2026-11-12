@@ -14,6 +14,7 @@ import { gameState } from './session.js';
 import { createSettingsStore } from './storage.js';
 
 const store=createSettingsStore('fretboard-voice-leading-settings',{key:'C',progression:'',shell:false,generated:false,generatedTypes:[...DEFAULT_GENERATED_TYPES]});
+let submitPlayed=null;
 let context={instrument:'guitar',userProgressions:[]};
 let choices=[],sequence=[],step=0,current=[],selected=[],board,status,nextButton,active=false;
 let lapStarts=new Set(),lapNotice='',generator=null;
@@ -129,6 +130,7 @@ function renderRound(){
             paint();});paint();}
     status=el('p','','voice-leading-feedback');status.setAttribute('role','status');root.append(status);
     const controls=el('div','','voice-leading-actions');
+    submitPlayed=()=>{const result=checkAnswer(current,selected,target,context.instrument,rules);logAnswer(result.valid&&!assisted);showResult(result);setReady(result.valid);};
     actions.append(button('Show suggestion',()=>{clearAnswerFeedback(status);assisted=true;const suggestion=nearestShapes(current,target,context.instrument,rules)[0];if(!suggestion){status.textContent='No different suggested voicing is available. Try your own inversion or register.';return;}selected=suggestion.shape.positions.map(p=>({...p}));paint();const result=checkAnswer(current,selected,target,context.instrument,rules);status.textContent='Suggested shape';setReady(true);transition(selected);}));
     nextButton=button('Next chord →',()=>{const result=checkAnswer(current,selected,target,context.instrument,rules);if(!result.valid){setReady(false);return;}if(routeNextRound())return;if(result.smooth&&!assisted)smoothCount++;completed++;current=selected.map(p=>({...p}));step++;
         lapNotice='';
@@ -155,4 +157,13 @@ function renderSettings(body){
     generatorSettings(body,store.settings,()=>{store.save();if(active)startPractice();});
     body.append(el('p','Changing generation settings starts a fresh exercise. Fixed progression, key, and voicing choices are on the start screen.'),button('Choose progression',()=>{document.getElementById('game-settings-modal').style.display='none';renderTitlePage();}));
 }
-export default {continueRound(){active=true;nextButton?.click();},startRound(){store.load();catalog();startPractice();},configure,renderTitlePage,renderSettings,cleanup,advance(){},repeatQuestion(){if(active)play(current);}};
+export default {configuration:store.configuration,handleInstrument(event){
+    if(!active)return 'Start practice first.';
+    if(event.type==='clear'){selected=[];nextButton.disabled=true;paint();}
+    if(event.type==='position'){
+        if(!selected.some(p=>p.string===event.string&&p.fret===event.fret)) selected.push({string:event.string,fret:event.fret});
+        nextButton.disabled=true;paint();
+    }
+    if(event.type==='commit')submitPlayed?.();
+    return `Voice leading: ${selected.length} positions captured. Play each chord tone separately, then Submit chord.`;
+},advanceInstrument(){if(active&&!nextButton.disabled){nextButton.click();return true;}return false;},continueRound(){active=true;nextButton?.click();},startRound(){store.load();catalog();startPractice();},configure,renderTitlePage,renderSettings,cleanup,advance(){},repeatQuestion(){if(active)play(current);}};

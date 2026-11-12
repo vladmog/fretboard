@@ -1,3 +1,4 @@
+import { scoreObservedRound } from './round-observer.js';
 /**
  * Shared Game Utilities
  * Pure helpers used by every game module: shuffling, stat colors, time
@@ -136,6 +137,7 @@ export function roundCounterText(current, total) {
 
 /** Save each answered question immediately and clear the committed buffer. */
 export function logQuestionTime(gameState, entry, commitSessionStats) {
+    scoreObservedRound(entry.correct);
     gameState.questionTimes.push(entry);
     commitSessionStats();
     gameState.questionTimes = [];

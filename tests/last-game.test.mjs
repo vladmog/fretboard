@@ -1,13 +1,15 @@
+import {readGameSettings,writeGameSettings,enterGameConfiguration} from '../static/js/games/settings-context.js';
+import {createInstrumentAdvanceGate} from '../static/js/games/instrument-advance.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../static/js/games/framework.js',import.meta.url),'utf8');
-const storage=readFileSync(new URL('../static/js/games/storage.js',import.meta.url),'utf8').replaceAll('export function','function');
+const storage=readFileSync(new URL('../static/js/games/storage.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replaceAll('export function','function');
 function load(saved){
  const shown=[];const handlers={};const picker={value:'',addEventListener(type,fn){handlers[type]=fn;},blur(){}};
  const game={renderTitlePage(){shown.push('shown');},cleanup(){}};
- const c={createRandomGame:()=>game,console,gameState:{currentGame:'interval-training'},setAwaitingAdvance(){},markReady(){},isAwaitingAdvance(){return false;},
+ const c={readGameSettings:k=>saved.get(k),writeGameSettings:(k,v)=>saved.set(k,v),createInstrumentAdvanceGate,createFretboardDrills:()=>game,createRandomGame:()=>game,createGauntletGame:()=>game,console,gameState:{currentGame:'interval-training'},setAwaitingAdvance(){},markReady(){},isAwaitingAdvance(){return false;},
   localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},
   document:{readyState:'complete',addEventListener(){},getElementById:id=>id==='games-select'?picker:null},
   Voice:{cancel(){}},Blackout:{attach(){},detach(){},hide(){}},NoteKeyboard:{attach(){},detach(){}}};

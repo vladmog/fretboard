@@ -6,6 +6,7 @@
  * settings section below each game's own settings.
  */
 
+import {voiceVolume,renderPlaybackSettings} from './playback-settings.js';
 import { createSettingsStore } from './storage.js';
 
 const synth = (typeof window !== 'undefined' && 'speechSynthesis' in window) ? window.speechSynthesis : null;
@@ -106,7 +107,7 @@ export function speak(text, onDone, { force = false } = {}) {
             utterance.lang = voice.lang;
         }
         utterance.rate = settings.rate;
-        utterance.volume = 1;
+        utterance.volume = voiceVolume();
         let ended = false;
         utterance.onend = () => {
             if (ended || token !== currentToken) return;
@@ -184,6 +185,7 @@ function makeSelect(options, value, onChange) {
 /** Render the global voice settings into the given (cleared) container. */
 export function renderVoiceSettings(container) {
     container.innerHTML = '';
+    renderPlaybackSettings(container,()=>speak('C sharp minor seventh',undefined,{force:true}));
 
     const group = document.createElement('div');
     group.className = 'game-setting-group';

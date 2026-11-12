@@ -1,4 +1,7 @@
+import { readGameSettings, writeGameSettings } from './settings-context.js';
+import { beginObservedRound } from './round-observer.js';
 import { routeNextRound } from './round-routing.js';
+import { identifyArpeggio } from '../core/instrument-answer.js';
 /**
  * Ear Training Game
  * Listen to a chord and identify the root note and chord type
@@ -48,6 +51,8 @@ function createEarTrainingGame(config) {
         lastDrawnItem: null
     };
 
+    let playedNotes = [];
+
     // Stats
     let stats = {};
 
@@ -55,7 +60,7 @@ function createEarTrainingGame(config) {
 
     function loadSettings() {
         try {
-            const saved = localStorage.getItem(STORAGE_KEY_SETTINGS);
+            const saved = readGameSettings(STORAGE_KEY_SETTINGS);
             if (saved) {
                 const parsed = JSON.parse(saved);
                 settings = { ...settings, ...parsed };
@@ -68,7 +73,7 @@ function createEarTrainingGame(config) {
 
     function saveSettings() {
         try {
-            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+            writeGameSettings(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
         } catch (e) {
             console.error('Failed to save ear training settings:', e);
         }
@@ -369,6 +374,7 @@ function createEarTrainingGame(config) {
 
     function nextQuestion() {
         if (routeNextRound()) return;
+        playedNotes = [];
         gameState.currentRound++;
         gameState.answered = false;
         gameState.selectedRoot = null;
@@ -500,6 +506,7 @@ function createEarTrainingGame(config) {
         content.appendChild(wrapper);
 
         gameState.questionStartTime = performance.now();
+        beginObservedRound();
 
         // Auto-play chord on question start
         playCurrentChord();
@@ -907,12 +914,27 @@ function createEarTrainingGame(config) {
     loadStats();
 
     return {
+        configuration:{key:STORAGE_KEY_SETTINGS,get:()=>JSON.parse(JSON.stringify(settings)),set:value=>{settings=JSON.parse(JSON.stringify(value));}},
         continueRound: nextQuestion,
         startRound: () => { if (!validateSettings()) return false; startGame(); return true; },
         renderTitlePage,
         renderSettings,
         cleanup,
         advance: nextQuestion,
+        handleInstrument(event) {
+            if (!document.querySelector('#game-content .ear-training-btn') || gameState.answered) return 'Start an ear-training round first.';
+            if (event.type === 'clear') playedNotes = [];
+            if (event.type === 'note') playedNotes.push(event.midi % 12);
+            if (event.type === 'commit') {
+                const matches = identifyArpeggio(playedNotes, settings.enabledChordTypes);
+                if (matches.length !== 1) return 'Chord incomplete, unrecognized, or ambiguous. Clear and play root first, then every chord tone, one at a time.';
+                gameState.selectedRoot = ALL_ROOTS[playedNotes[0]];
+                gameState.selectedChordType = matches[0];
+                handleSelection(); playedNotes = [];
+                return 'Performed chord submitted. See game feedback.';
+            }
+            return `Root-first chord: ${playedNotes.length} notes captured. Press Submit chord when complete.`;
+        },
         // Enter key: replay the chord while a question is on screen
         repeatQuestion: () => {
             if (document.querySelector('#game-content .ear-training-btn')) playCurrentChord();

@@ -1,3 +1,4 @@
+import {hearPlayCandidates} from '../core/hear-play-target.js';
 import { routeNextRound } from './round-routing.js';
 import {drillCandidates,sanitizeDrillDistance} from '../core/fretboard-drill-distance.js';
 import {attachCircleDrag} from './circle-drag.js';
@@ -11,19 +12,37 @@ import {createSettingsStore} from './storage.js';
 import {beginPracticeQuestion} from './practice-log.js';
 import {gameState,setAwaitingAdvance} from './session.js';
 import * as Sound from '../core/sound.js';
-const store=createSettingsStore('fretboard-drills-settings',{showLabels:true,circlePortrait:0,circleLandscape:0,limitDistance:false,distance:1},s=>{s.showLabels=s.showLabels!==false;s.limitDistance=s.limitDistance===true;s.distance=sanitizeDrillDistance(s.distance);});
+export function createFretboardDrills(hear=false) {
+const store=createSettingsStore(hear?'fretboard-hear-play-settings':'fretboard-drills-settings',{maxFrets:2,maxStrings:1,showLabels:true,circlePortrait:0,circleLandscape:0,limitDistance:false,distance:1},s=>{s.showLabels=s.showLabels!==false;s.limitDistance=s.limitDistance===true;s.distance=sanitizeDrillDistance(s.distance);s.maxFrets=Math.max(1,Math.min(15,Math.round(Number(s.maxFrets)||2)));s.maxStrings=Math.max(0,Math.min(5,Math.round(Number(s.maxStrings)||0)));});
 const el=(tag,text='',cls='')=>{const node=document.createElement(tag);node.textContent=text;node.className=cls;return node;};
 const names=['C','C♯ / D♭','D','D♯ / E♭','E','F','F♯ / G♭','G','G♯ / A♭','A','A♯ / B♭','B'];
-let history=[];
+let history=[],reference=null;
 let instrument='guitar',active=false,solved=false,position,lastPosition='',count=0,board,detach,observer,circle,status,counter,log;
 function cleanup(){active=false;setAwaitingAdvance(false);detach?.();detach=null;observer?.disconnect();observer=null;board=null;}
-function paintBoard(){board?.clearMarkers();board?.setMarker(position.string,position.fret,{text:solved?getNoteName(position.midi%12):'',color:solved?'#32CD32':'#333',borderColor:'#111',textColor:solved?'#111':'#fff'});}
-function answer(pitch){
+function replay(){if(active&&hear&&position)Sound.playNote(getNoteName(position.midi%12),Math.floor(position.midi/12)-1);}
+function handleInstrument(event){
+    if(event.type==='note'){
+        if(hear&&active&&!solved&&event.midi===reference?.midi){
+            replay();
+            status.textContent='Target replayed';
+            delete status.dataset.result;
+            return 'Target replayed';
+        }
+        answer(event.midi%12,event.midi);
+    }
+    return solved?'Correct':'Listen and try the target note.';
+}
+function paintBoard(){
+    board?.clearMarkers();
+    if(hear&&reference)board?.setMarker(reference.string,reference.fret,{text:getNoteName(reference.midi%12),color:'#333',borderColor:'#111',textColor:'#fff'});
+    if(!hear||solved)board?.setMarker(position.string,position.fret,{text:solved?getNoteName(position.midi%12):'',color:solved?'#32CD32':'#333',borderColor:'#111',textColor:solved?'#111':'#fff'});
+}
+function answer(pitch,midi=null){
     if(!active||solved)return;
-    const correct=pitch===position.midi%12;log(correct);
+    const correct=hear&&midi!==null ? midi===position.midi : pitch===position.midi%12;log(correct);
     status.textContent=correct?'Correct':'Try again';status.dataset.result=correct?'correct':'incorrect';
     if(correct){solved=true;count++;counter.textContent=`${count} answered`;paintBoard();paintCircle();setAwaitingAdvance(true);}
-    if(gameState.soundEnabled){if(correct)Sound.playNote(getNoteName(pitch)+'4');else Sound.playError();}
+    if(gameState.soundEnabled){if(correct){if(!hear)Sound.playNote(getNoteName(pitch)+'4');}else Sound.playError();}
 }
 function paintCircle(){
     if(!circle)return;const prompt=circle.querySelector('.fret-identify-prompt');circle.replaceChildren();if(prompt)circle.append(prompt);
@@ -41,12 +60,13 @@ function paintCircle(){
 function round(){
     if(routeNextRound())return;
     cleanup();active=true;solved=false;
-    const candidates=drillCandidates(instrument,position,store.settings.limitDistance,store.settings.distance,history);
+    if(hear)reference=position || notePositions(instrument)[Math.floor(Math.random()*notePositions(instrument).length)];
+    const candidates=hear?hearPlayCandidates(instrument,reference,store.settings.maxFrets,store.settings.maxStrings):drillCandidates(instrument,position,store.settings.limitDistance,store.settings.distance,history);
     position=candidates[Math.floor(Math.random()*candidates.length)];lastPosition=`${position.string}:${position.fret}`;history=[...history,position].slice(-3);
-    log=beginPracticeQuestion('fretboard-position-id',[instrument,String(position.string),String(position.fret)]);
+    log=beginPracticeQuestion(hear?'hear-play':'fretboard-position-id',[instrument,String(position.string),String(position.fret)]);
     const root=el('div','','note-region-round fret-identify-round');
     const panel=el('div','','note-region-controls');
-    const prompt=el('button','What note?','fret-identify-prompt');prompt.type='button';
+    const prompt=el('button',hear?'Replay':'What note?','fret-identify-prompt');prompt.type='button';if(hear)prompt.addEventListener('click',replay);
     circle=el('div','','fret-identify-circle');circle.setAttribute('aria-label','Choose the note on the chromatic circle');paintCircle();
     status=el('p','','fret-identify-feedback');status.setAttribute('role','status');counter=el('p',`${count} answered`,'game-round-counter');
     circle.append(prompt);panel.append(circle,status,counter);
@@ -54,6 +74,7 @@ function round(){
     const host=el('div','','voice-leading-board');host.setAttribute('aria-label','Identify the marked fretboard position');root.append(panel,host);
     document.getElementById('game-content').replaceChildren(root);
     function draw(mobile){host.replaceChildren();board=createFretboard(host,{tuning:instrumentConfig(instrument).tuning,frets:15,vertical:mobile,screenRotation:mobile?-(Number(root.dataset.markerTextRotation)||0):undefined,markerTextRotation:mobile?Number(root.dataset.markerTextRotation)||0:0});paintBoard();
+        if(hear)board.onFretClick((string,fret)=>{const tapped=notePositions(instrument).find(p=>p.string===string&&p.fret===fret);if(tapped)answer(tapped.midi%12,tapped.midi);});
         for(const property of ['left','top','bottom','height','--drill-circle-size'])panel.style.removeProperty(property);
         if(mobile){
             const svg=host.querySelector('svg');
@@ -77,16 +98,25 @@ function round(){
         }
         applyCirclePosition();
     }
+    root.dataset.hearPlay=String(hear);
     detach=attachRegionLayout(root,host,draw);
+    if(hear)replay();
     let width=host.clientWidth;observer=new ResizeObserver(()=>{if(width!==host.clientWidth){width=host.clientWidth;draw(root.classList.contains('note-region-mobile'));}});observer.observe(host);
 }
 function advance(){if(active&&solved)round();}
-function renderTitlePage(){cleanup();store.load();const root=el('div','','voice-leading');const start=el('button','Start practice');start.addEventListener('click',()=>{count=0;position=null;history=[];round();});root.append(el('h2','Fretboard Drills'),el('p','Identify the marked note using the chromatic circle.'),start);document.getElementById('game-content').replaceChildren(root);}
+function renderTitlePage(){cleanup();store.load();const root=el('div','','voice-leading');const start=el('button','Start practice');start.addEventListener('click',()=>{count=0;position=null;history=[];round();});root.append(el('h2',hear?'Hear It, Play It':'Fretboard Drills'),el('p',hear?'Hear a nearby note and answer by playing it, tapping its fretboard position, or choosing its note on the circle. Play the displayed reference note to replay the target without an incorrect answer. The target becomes your next reference. Audio and fretboard answers match the octave; the circle matches the note name.':'Identify the marked note using the chromatic circle.'),start);document.getElementById('game-content').replaceChildren(root);}
 function renderSettings(body){
     body.replaceChildren();
+    if(hear){
+        for(const [key,title,max,min] of [['maxFrets','Maximum fret distance',15,1],['maxStrings','Maximum string distance',5,0]]){
+            const label=el('label',title+' ','note-region-distance'),input=el('input');input.type='number';input.min=String(min);input.max=String(max);input.value=String(store.settings[key]);input.setAttribute('aria-label',title);
+            input.addEventListener('change',()=>{store.settings[key]=Math.max(min,Math.min(max,Math.round(Number(input.value)||min)));input.value=String(store.settings[key]);store.save();});label.append(input);body.append(label);
+        }
+    }
     const label=el('label','','note-region-limit-toggle'),input=el('input');input.type='checkbox';input.checked=store.settings.showLabels;
     label.append(input,el('span','Show circle note labels'));body.append(label);
     input.addEventListener('change',()=>{store.settings.showLabels=input.checked;store.save();paintCircle();});
+    if(hear)return;
     const limitLabel=el('label','','note-region-limit-toggle'),limit=el('input');limit.type='checkbox';limit.checked=store.settings.limitDistance;
     limitLabel.append(limit,el('span','Limit distance to next note'));body.append(limitLabel);
     const field=el('label','Distance (strings and frets) ','note-region-distance'),number=el('input');
@@ -96,4 +126,7 @@ function renderSettings(body){
     number.addEventListener('change',()=>{store.settings.distance=sanitizeDrillDistance(number.value);number.value=String(store.settings.distance);store.save();});
 }
 
-export default {continueRound:round,startRound(){store.load();count=0;position=null;history=[];round();},configure(value){const nextInstrument=value.instrument||'guitar';if(nextInstrument!==instrument){position=null;history=[];}instrument=nextInstrument;},renderTitlePage,renderSettings,cleanup,advance,handleNoteKey:answer};
+return {repeatQuestion:replay,handleInstrument,configuration:store.configuration,continueRound:round,startRound(){store.load();count=0;position=null;history=[];round();},configure(value){const nextInstrument=value.instrument||'guitar';if(nextInstrument!==instrument){position=null;history=[];}instrument=nextInstrument;},renderTitlePage,renderSettings,cleanup,advance,handleNoteKey:pitch=>answer(pitch)};
+
+}
+export default createFretboardDrills();

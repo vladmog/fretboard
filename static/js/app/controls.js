@@ -1,3 +1,4 @@
+import { showPhraseTrail, hidePhraseTrail } from './phrase-trail.js';
 import { showFifthsMode, hideFifthsMode } from './fifths-mode.js';
 import { saveFindSession, restoreFindSession } from '../core/find-session.js';
 import { initSongCreator } from './song-creator.js';
@@ -248,6 +249,13 @@ export function relocateAddButton(mode) {
  * @param {string} mode - 'scale', 'chord', 'interval', or 'caged'
  */
 export function setMode(mode) {
+    hidePhraseTrail();
+    if(mode==='phrase-trail'){
+        hideFifthsMode();
+        const previous=state.mode;
+        showPhraseTrail(()=>{hidePhraseTrail();document.getElementById('mode-select').value=previous;});
+        return;
+    }
     if (mode === 'fifths') {
         const previous = state.mode;
         showFifthsMode(() => {

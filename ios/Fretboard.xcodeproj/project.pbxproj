@@ -1,0 +1,226 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		05880286DA355657CD5B8576 /* Sources/PhoneAudioCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14DF5D00D2E9C24CFA42CA93 /* Sources/PhoneAudioCapture.swift */; };
+		4F7199C774AFB1EBDC0013A1 /* ../macos/Sources/InputGuidance.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA8ACB61D8FFEE6FE0EDBA2F /* ../macos/Sources/InputGuidance.swift */; };
+		5C0DC86264555F85E28052F9 /* ../macos/Sources/PositionInference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90497478264954EF602FDE39 /* ../macos/Sources/PositionInference.swift */; };
+		8F7AE343192E9A9F19230FF5 /* ../macos/Sources/Pitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = E542B788BEF9FE107C86CDC0 /* ../macos/Sources/Pitch.swift */; };
+		98AB9C7612CB6A9D129F24A3 /* Sources/PhoneModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47DB20FF0F9B21862097C127 /* Sources/PhoneModel.swift */; };
+		B9D13B970D0705A170BEE348 /* ../macos/Sources/WebHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12AFD04E790338343DD79C54 /* ../macos/Sources/WebHost.swift */; };
+		CA6EA5129F487AE565BFC2A9 /* ../macos/Sources/InputAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9309AEA21EF6CD9B6F561101 /* ../macos/Sources/InputAnalysis.swift */; };
+		D661417DD9BEFFEAF6B20548 /* Sources/FretboardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DC5547C6D3A4C8F18B75A94 /* Sources/FretboardApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		12AFD04E790338343DD79C54 /* ../macos/Sources/WebHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../macos/Sources/WebHost.swift; sourceTree = "<group>"; };
+		14DF5D00D2E9C24CFA42CA93 /* Sources/PhoneAudioCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/PhoneAudioCapture.swift; sourceTree = "<group>"; };
+		38A007151ABE87CC01A5B6E9 /* Fretboard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Fretboard.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		47DB20FF0F9B21862097C127 /* Sources/PhoneModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/PhoneModel.swift; sourceTree = "<group>"; };
+		6DC5547C6D3A4C8F18B75A94 /* Sources/FretboardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/FretboardApp.swift; sourceTree = "<group>"; };
+		90497478264954EF602FDE39 /* ../macos/Sources/PositionInference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../macos/Sources/PositionInference.swift; sourceTree = "<group>"; };
+		9309AEA21EF6CD9B6F561101 /* ../macos/Sources/InputAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../macos/Sources/InputAnalysis.swift; sourceTree = "<group>"; };
+		CA8ACB61D8FFEE6FE0EDBA2F /* ../macos/Sources/InputGuidance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../macos/Sources/InputGuidance.swift; sourceTree = "<group>"; };
+		E542B788BEF9FE107C86CDC0 /* ../macos/Sources/Pitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../macos/Sources/Pitch.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7561BFB015D8F536760CB671 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		64292B1C2B2E13EAD8788FC8 = {
+			isa = PBXGroup;
+			children = (
+				6DC5547C6D3A4C8F18B75A94 /* Sources/FretboardApp.swift */,
+				47DB20FF0F9B21862097C127 /* Sources/PhoneModel.swift */,
+				14DF5D00D2E9C24CFA42CA93 /* Sources/PhoneAudioCapture.swift */,
+				12AFD04E790338343DD79C54 /* ../macos/Sources/WebHost.swift */,
+				E542B788BEF9FE107C86CDC0 /* ../macos/Sources/Pitch.swift */,
+				9309AEA21EF6CD9B6F561101 /* ../macos/Sources/InputAnalysis.swift */,
+				CA8ACB61D8FFEE6FE0EDBA2F /* ../macos/Sources/InputGuidance.swift */,
+				90497478264954EF602FDE39 /* ../macos/Sources/PositionInference.swift */,
+				FBDC4F23F93125BBEEAE800C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FBDC4F23F93125BBEEAE800C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				38A007151ABE87CC01A5B6E9 /* Fretboard.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0E8A3AD980EC179856012B7E /* Fretboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C57128001CE614BF8549D6BB /* Build configuration list for PBXNativeTarget "Fretboard" */;
+			buildPhases = (
+				BCE16DD0260827ECF338C787 /* Sources */,
+				7561BFB015D8F536760CB671 /* Frameworks */,
+				CA84D1343B96BAA8137C943E /* Bundle shared web app */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Fretboard;
+			productName = Fretboard;
+			productReference = 38A007151ABE87CC01A5B6E9 /* Fretboard.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		98F54143AB4E86B28C3AFEE0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2700;
+			};
+			buildConfigurationList = 862894B703A6DEDF96A9DD6C /* Build configuration list for PBXProject "Fretboard" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 64292B1C2B2E13EAD8788FC8;
+			productRefGroup = FBDC4F23F93125BBEEAE800C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0E8A3AD980EC179856012B7E /* Fretboard */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		CA84D1343B96BAA8137C943E /* Bundle shared web app */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Bundle shared web app";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "bash \"$SRCROOT/bundle-web.sh\"";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		BCE16DD0260827ECF338C787 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D661417DD9BEFFEAF6B20548 /* Sources/FretboardApp.swift in Sources */,
+				98AB9C7612CB6A9D129F24A3 /* Sources/PhoneModel.swift in Sources */,
+				05880286DA355657CD5B8576 /* Sources/PhoneAudioCapture.swift in Sources */,
+				B9D13B970D0705A170BEE348 /* ../macos/Sources/WebHost.swift in Sources */,
+				8F7AE343192E9A9F19230FF5 /* ../macos/Sources/Pitch.swift in Sources */,
+				CA6EA5129F487AE565BFC2A9 /* ../macos/Sources/InputAnalysis.swift in Sources */,
+				4F7199C774AFB1EBDC0013A1 /* ../macos/Sources/InputGuidance.swift in Sources */,
+				5C0DC86264555F85E28052F9 /* ../macos/Sources/PositionInference.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		639A7CA24D39909E713B47F7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = CHB5GWDP35;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fretboard.practice.ios;
+				PRODUCT_NAME = Fretboard;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		7082CC0B6FC1282FCEABD07A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = CHB5GWDP35;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fretboard.practice.ios;
+				PRODUCT_NAME = Fretboard;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		89E1FD6268CC0F221A2BE178 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		E6DE6C99132752C914FEF632 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		862894B703A6DEDF96A9DD6C /* Build configuration list for PBXProject "Fretboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				89E1FD6268CC0F221A2BE178 /* Debug */,
+				E6DE6C99132752C914FEF632 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C57128001CE614BF8549D6BB /* Build configuration list for PBXNativeTarget "Fretboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7082CC0B6FC1282FCEABD07A /* Debug */,
+				639A7CA24D39909E713B47F7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+}

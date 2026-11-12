@@ -28,6 +28,11 @@ const defaults = {
 
 const params = { ...defaults };
 
+let noteLevel = 1;
+export function setNoteLevel(value) {
+    noteLevel = Number.isFinite(value) ? Math.max(0, Math.min(4, value)) : 1;
+    if (synth) synth.volume.value = params.volume + (noteLevel ? 20 * Math.log10(noteLevel) : -Infinity);
+}
 let synth = null;
 let errorSynth = null;
 let spellingSynth = null;
@@ -69,7 +74,7 @@ function ensureSynth() {
                 release: params.release
             }
         }).connect(filter);
-        synth.volume.value = params.volume;
+        setNoteLevel(noteLevel);
     }
 }
 
@@ -123,7 +128,7 @@ function setParam(key, value) {
             synth.set({ envelope: { [key]: value } });
             break;
         case 'volume':
-            synth.volume.value = value;
+            setNoteLevel(noteLevel);
             break;
         // strumDelay, arpeggioDelay, noteDuration, arpeggioNoteDuration
         // are read at call time — no live update needed

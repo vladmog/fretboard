@@ -1,3 +1,4 @@
+import { beginObservedRound } from './round-observer.js';
 import { routeNextRound } from './round-routing.js';
 import { refreshMatrixAppearance } from './matrix-appearance.js';
 /**
@@ -684,6 +685,7 @@ export function createMatrixGame(config) {
         content.appendChild(wrapper);
 
         gameState.questionStartTime = performance.now();
+        beginObservedRound();
     }
 
     // ---- Circle-input answer flow (Note ID / Interval ID) ----
@@ -1036,12 +1038,32 @@ export function createMatrixGame(config) {
     loadStats();
 
     return {
+        configuration:settingsStore.configuration,
         continueRound: nextQuestion,
         startRound: startGame,
         renderTitlePage,
         renderSettings,
         cleanup,
         advance: nextQuestion,
+        handleInstrument(event) {
+            if (event.type !== 'note' || !gameState.matrixApi?.svg.isConnected || gameState.answered) return;
+            const semitone = event.midi % 12;
+            if (isCircleInput) handlePick(semitone);
+            else {
+                const cells = gameState.matrixApi.cellEls;
+                let found = false;
+                for (let row = 0; row < cells.length && !found; row++) {
+                    for (let col = 0; col < cells[row].length; col++) {
+                        const cell = cells[row][col];
+                        if (cell && !cell.found && cell.semitone === semitone) {
+                            handleCellClick(row,col); found = true; break;
+                        }
+                    }
+                }
+                if (!found) gameState.hadMistake = true;
+            }
+            return isNoteDomain ? 'Played pitch class submitted; re-pluck for each matching matrix cell.' : 'Interval matrix: C = unison, C♯ = minor 2nd, … B = major 7th. Re-pluck for matching cells.';
+        },
         handleNoteKey: (isCircleInput && isNoteDomain) ? handleNoteKey : undefined
     };
 }

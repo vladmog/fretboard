@@ -1,0 +1,203 @@
+import AppKit
+import WebKit
+
+// Launch with --smoke-test to verify the packaged ES-module graph in real WebKit.
+// No audio input is started. Results go to macos/build/smoke.json.
+func runSmokeTest(_ host: WebHost, window: NSWindow) {
+    let script = """
+    (async () => {
+        const earlyErrors=[]; addEventListener('error',e=>earlyErrors.push(e.message));
+        const {Games}=await import('./static/js/games/framework.js');
+        const mode=document.getElementById('mode-select');
+        mode.value='scale'; mode.dispatchEvent(new Event('change',{bubbles:true}));
+        const emit=detail=>document.dispatchEvent(new CustomEvent('fretboard-instrument',{detail}));
+        const highlighted=()=>[...document.querySelectorAll('#fretboard-panel .played-note-marker')].map(m=>[Number(m.dataset.string),Number(m.dataset.fret)]);
+        const baseMarkers=document.querySelectorAll('#fretboard-panel .marker-layer .marker').length;
+        emit({type:'preview',midi:43,instrument:'bass'});
+        if(JSON.stringify(highlighted())!==JSON.stringify([[4,15],[3,10],[2,5],[1,0]]))throw new Error('Exact-octave live bass highlights missing');
+        const ring=document.querySelector('.played-note-rainbow');
+        if(!getComputedStyle(ring).animationName.includes('played-note-rainbow'))throw new Error('Rainbow animation missing');
+        if(ring.getAttribute('fill')!=='none'||document.querySelector('.played-note-layer text'))throw new Error('Played note must be border only');
+        const firstRing=ring;
+        emit({type:'preview',midi:43,instrument:'bass'});
+        if(document.querySelector('.played-note-rainbow')!==firstRing)throw new Error('Sustained pitch restarts animation');
+        emit({type:'preview',midi:55,instrument:'bass'});
+        if(JSON.stringify(highlighted())!==JSON.stringify([[1,12]]))throw new Error('Different octave matches wrong positions');
+        emit({type:'preview-clear'});
+        if(highlighted().length||document.querySelectorAll('#fretboard-panel .marker-layer .marker').length!==baseMarkers)throw new Error('Live markers alter scale markers');
+        emit({type:'preview',midi:43,instrument:'bass'});
+        await new Promise(resolve=>setTimeout(resolve,750));
+        if(highlighted().length)throw new Error('Old live pitch does not expire');
+        const {state}=await import('./static/js/app/state.js');
+        for (const findMode of ['f.chord','f.scale']) {
+            mode.value=findMode; mode.dispatchEvent(new Event('change',{bubbles:true}));
+            emit({type:'clear'});
+            emit({type:'preview',midi:36,instrument:'bass'});
+            if(Object.keys(state.findMarkers).length) throw new Error('Preview adds unaccepted find note');
+            emit({type:'note',midi:36,instrument:'bass'});
+            if(!document.querySelector('.find-result-placeholder')?.textContent.includes('2+')) throw new Error('Ambiguous positions count as multiple notes');
+            for(const midi of [40,43]) emit({type:'note',midi,instrument:'bass'});
+            const count=Object.keys(state.findMarkers).length;
+            emit({type:'note',midi:40,instrument:'bass'});
+            if(Object.keys(state.findMarkers).length!==count) throw new Error('Repeated audio note toggles find input');
+            if(!state.findResults.some(result=>result.root==='C' && (findMode==='f.chord' ? result.notes.join(',')==='C,E,G' : result.type==='major'))) throw new Error('Audio find misses C major in '+findMode);
+            emit({type:'clear'});
+            if(Object.keys(state.findMarkers).length) throw new Error('Audio clear leaves find input');
+        }
+        mode.value='games'; mode.dispatchEvent(new Event('change',{bubbles:true}));
+        emit({type:'preview',midi:43,instrument:'bass'});
+        if(highlighted().length)throw new Error('Live preview leaked into games: '+JSON.stringify({active:Games.getState().active,mode:mode.value,connected:mode.isConnected,earlyErrors}));
+        const picker=document.getElementById('games-select');
+        const {isAwaitingAdvance}=await import('./static/js/games/session.js');
+        const errors=[];
+        addEventListener('error',e=>errors.push(e.message));
+        addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+        if (Games.getState().soundEnabled) document.getElementById('games-sound-btn').click();
+        const {observeRounds}=await import('./static/js/games/round-observer.js');
+        const games=[];
+        for (const option of picker.options) {
+            if(option.value==='gauntlet') continue;
+            const roundEvents=[];observeRounds(event=>roundEvents.push(event));
+            picker.value=option.value; picker.dispatchEvent(new Event('change',{bubbles:true}));
+            if(option.value==='random') {
+                document.getElementById('games-menu-btn').click();
+                for(const input of document.querySelectorAll('#game-settings-body input[type=checkbox]')) {
+                    input.checked=input.closest('label').textContent.includes('Scale Degree Counting');
+                    input.dispatchEvent(new Event('change'));
+                }
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.55')) throw new Error('Displayed version is stale');
+                document.getElementById('game-settings-close').click();
+            }
+            const text=document.getElementById('game-content').textContent;
+            if (!text.trim()) throw new Error('Empty game: '+option.value);
+            const start=[...document.querySelectorAll('#game-content button')].find(b=>/^Start/.test(b.textContent));
+            if (!start) throw new Error('No start control: '+option.value);
+            start.click();
+            await new Promise(resolve=>setTimeout(resolve,150));
+            let positionSolved=false, diagnostic=null;
+            const solved=()=>isAwaitingAdvance() || !!document.querySelector('#game-content .practice-next:not(:disabled)');
+            if(!['ear-training','voice-leading'].includes(option.value)) {
+                search: for(let pass=0;pass<8;pass++) for(let midi=28;midi<=58;midi++) {
+                    Games.handleInstrument({type:'note',midi,instrument:'bass'});
+                    if(solved()) break search;
+                    const bases=[28,33,38,43];
+                    for(let i=0;i<bases.length;i++) {
+                        const fret=midi-bases[i];
+                        if(fret>=0&&fret<=15) {
+                            Games.handleInstrument({type:'position',midi,string:4-i,fret,instrument:'bass'});
+                            if(solved()) break search;
+                        }
+                    }
+                }
+            }
+            if(option.value==='ear-training') search: for(let root=0;root<12;root++) for(const third of [3,4]) {
+                Games.handleInstrument({type:'clear'});
+                for(const offset of [0,third,7]) Games.handleInstrument({type:'note',midi:36+root+offset,instrument:'bass'});
+                Games.handleInstrument({type:'commit'});
+                if(solved())break search;
+            }
+            if(option.value==='voice-leading') {
+                [...document.querySelectorAll('#game-content button')].find(b=>b.textContent==='Show suggestion').click();
+                const positions=[...document.querySelectorAll('#game-content .marker')].filter(m=>parseFloat(m.querySelector('circle').getAttribute('stroke-width'))===3).map(m=>({string:Number(m.dataset.string),fret:Number(m.dataset.fret)}));
+                Games.handleInstrument({type:'clear'});
+                for(const p of positions) {
+                    const midi=[28,33,38,43][4-p.string]+p.fret;
+                    Games.handleInstrument({type:'note',midi,instrument:'bass'});
+                    Games.handleInstrument({type:'position',...p,midi,instrument:'bass'});
+                }
+                Games.handleInstrument({type:'commit'});
+                diagnostic={positions,feedback:document.querySelector('#game-content .voice-leading-feedback')?.textContent};
+                positionSolved=positions.length>0&&!document.querySelector('#game-content .practice-next').disabled;
+            }
+            await new Promise(resolve=>setTimeout(resolve,50));
+            const answered=solved()||positionSolved;
+            const advanced=Games.handleInstrument({type:'note',midi:28,instrument:'bass'})==='Next question. Play your answer when ready.';
+            const afterAdvance=document.getElementById('game-content').innerHTML;
+            Games.handleInstrument({type:'position',midi:28,string:4,fret:0,instrument:'bass'});
+            const consumedPluck=afterAdvance===document.getElementById('game-content').innerHTML;
+            if(!roundEvents.some(event=>event.type==='presented') || !roundEvents.some(event=>event.type==='answered')) errors.push('Missing round scoring: '+option.value);
+            observeRounds(null);
+            games.push({id:option.value,diagnostic,started:!!document.querySelector('#game-content svg, #game-content .ear-training-btn, #game-content .degree-counting-round'),answered,advanced,consumedPluck,title:text.trim().slice(0,60)});
+        }
+        localStorage.setItem('fretboard-gauntlet-settings',JSON.stringify({sequence:[{game:'interval-training',seconds:6},{game:'interval-training',seconds:6}]}));
+        picker.value='gauntlet';picker.dispatchEvent(new Event('change',{bubbles:true}));
+        const {IntervalTraining}=await import('./static/js/games/interval-training.js');
+        const originalMode=IntervalTraining.configuration.get().gameMode;
+        const originalSaved=localStorage.getItem('fretboard-interval-training-settings');
+        for(const [i,modeValue] of ['interval-to-root','interval-to-interval'].entries()) {
+            if(i===0) document.getElementById('games-menu-btn').click();
+            const entryHost=document.getElementById(i===0?'game-settings-body':'game-content');
+            entryHost.querySelector(`[aria-label="Settings for game ${i+1}"]`).click();
+            const dialog=document.querySelector('.gauntlet-configuration');
+            const modeSelect=[...dialog.querySelectorAll('select')].find(select=>[...select.options].some(option=>option.value==='interval-to-root'));
+            modeSelect.value=modeValue;modeSelect.dispatchEvent(new Event('change',{bubbles:true}));
+            dialog.querySelector('button').click();
+            if(i===0) document.getElementById('game-settings-close').click();
+        }
+        const configured=JSON.parse(localStorage.getItem('fretboard-gauntlet-settings')).sequence;
+        if(configured[0].settings.gameMode!=='interval-to-root' || configured[1].settings.gameMode!=='interval-to-interval' || localStorage.getItem('fretboard-interval-training-settings')!==originalSaved || IntervalTraining.configuration.get().gameMode!==originalMode) throw new Error('Entry settings leaked into another entry or normal settings');
+        const setField=(label,value)=>{const input=document.querySelector(`[aria-label="${label}"]`);input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));};
+        const clickNamed=text=>[...document.querySelectorAll('#game-content button')].find(button=>button.textContent===text).click();
+        setField('Gauntlet name','Morning practice');setField('Name for step 1','Find the root');setField('Name for step 2','Between intervals');clickNamed('Save routine');
+        setField('Gauntlet name','Evening practice');setField('Name for step 1','Evening root');clickNamed('Save as new');
+        clickNamed('New routine');clickNamed('Add game');
+        if(document.querySelector('[aria-label="Minutes for game 1"]').value!=='1') throw new Error('New step does not default to one minute');
+        const savedPicker=document.querySelector('[aria-label="Saved gauntlets"]');savedPicker.value=[...savedPicker.options].find(option=>option.textContent==='Morning practice').value;clickNamed('Load routine');
+        const loaded=JSON.parse(localStorage.getItem('fretboard-gauntlet-settings'));
+        if(loaded.routines.length!==2 || loaded.name!=='Morning practice' || loaded.sequence[0].name!=='Find the root' || loaded.sequence[1].settings.gameMode!=='interval-to-interval' || loaded.sequence[0].seconds!==6) throw new Error('Named routine did not restore its independent steps');
+        [...document.querySelectorAll('#game-content button')].find(b=>b.textContent==='Start gauntlet').click();
+        if(IntervalTraining.configuration.get().gameMode!=='interval-to-root') throw new Error('First entry configuration not applied');
+        const gauntletStarted=!!document.querySelector('.gauntlet-status');
+        for(let midi=28;midi<=58;midi++) { Games.handleInstrument({type:'note',midi,instrument:'bass'}); if(isAwaitingAdvance())break; }
+        await new Promise(resolve=>setTimeout(resolve,6500));
+        const switched=document.querySelector('.gauntlet-status')?.textContent.includes('2/2') && IntervalTraining.configuration.get().gameMode==='interval-to-interval';
+        await new Promise(resolve=>setTimeout(resolve,6200));
+        const report=JSON.parse(localStorage.getItem('fretboard-gauntlet-settings')).lastReport;
+        if(report[0]?.name!=='Find the root' || JSON.parse(localStorage.getItem('fretboard-gauntlet-settings')).lastReportName!=='Morning practice') throw new Error('Result names missing');
+        if(IntervalTraining.configuration.get().gameMode!==originalMode || localStorage.getItem('fretboard-interval-training-settings')!==originalSaved) throw new Error('Normal settings not restored after Gauntlet');
+        const gauntletPassed=gauntletStarted && switched && report.length===2 && report.every(row=>row.played===6 && row.presented>=1) && report[0].answered===1 && report[1].answered===0 && !document.querySelector('.gauntlet-status');
+        if(!gauntletPassed) errors.push('Gauntlet timed transition or scoring failed: '+JSON.stringify(report));
+        games.push({id:'gauntlet',started:gauntletStarted,answered:gauntletPassed,advanced:!!switched,consumedPluck:true});
+        if(games.some(g=>!g.started||!g.answered||!g.advanced||!g.consumedPluck)) errors.push('Some games did not start or accept an answer');
+        const {APP_VERSION}=await import('./static/js/app/version.js');
+        mode.value='scale'; mode.dispatchEvent(new Event('change',{bubbles:true}));
+        emit({type:'preview',midi:43,instrument:'bass'});
+        mode.value='phrase-trail';mode.dispatchEvent(new Event('change',{bubbles:true}));
+        const trail=document.getElementById('phrase-trail');
+        const trailRoot=trail.querySelector('select');trailRoot.value='0';trailRoot.dispatchEvent(new Event('change'));
+        emit({type:'note',midi:60,instrument:'bass'});
+        const cursor=trail.querySelector('.phrase-trail-marker');
+        if(Number(cursor.getAttribute('cy'))!==24)throw new Error('Phrase Trail first note misplaced');
+        emit({type:'note',midi:66,instrument:'bass'});
+        await new Promise(resolve=>setTimeout(resolve,70));
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches && (Math.abs(Number(cursor.getAttribute('cx'))-100)>0.01 || Number(cursor.getAttribute('cy'))<=24 || Number(cursor.getAttribute('cy'))>=176))throw new Error('Phrase Trail is not moving along a straight chord');
+        await new Promise(resolve=>setTimeout(resolve,200));
+        if(Math.abs(Number(cursor.getAttribute('cy'))-176)>0.01)throw new Error('Phrase Trail target misplaced');
+        trailRoot.value='6';trailRoot.dispatchEvent(new Event('change'));
+        const rootDot=trail.querySelector('[data-pitch="6"]');
+        if(rootDot.querySelectorAll('text')[1].textContent!=='1' || rootDot.querySelector('circle').getAttribute('fill')!=='#000')throw new Error('Phrase Trail root labels/colors not updated');
+        trail.querySelector('button').click();
+        if(!trail.hidden || document.querySelector('.app-container').hidden)throw new Error('Phrase Trail did not restore main mode');
+        return {phraseTrailPassed:true,liveFretboardPassed:true,version:APP_VERSION,ready:true,errors,tone:typeof Tone,gameCount:games.length,games,instrument:document.querySelector('input[name="instrument"]:checked').value};
+    })()
+    """
+    host.webView.callAsyncJavaScript("return await \(script)",arguments:[:],in:nil,in:.page) { result in
+        let output: [String:Any]
+        switch result {
+        case .success(let value): output=value as? [String:Any] ?? ["error":"Invalid result"]
+        case .failure(let error): output=["error":error.localizedDescription,"detail":String(describing:(error as NSError).userInfo)]
+        }
+        let directory=Bundle.main.bundleURL.deletingLastPathComponent()
+        if let data=try? JSONSerialization.data(withJSONObject:output,options:[.prettyPrinted,.sortedKeys]) { try? data.write(to:directory.appendingPathComponent("smoke.json")) }
+        host.webView.takeSnapshot(with:nil) { image,error in
+            if let tiff=image?.tiffRepresentation, let bitmap=NSBitmapImageRep(data:tiff), let png=bitmap.representation(using:.png,properties:[:]) {
+                try? png.write(to:directory.appendingPathComponent("smoke.png"))
+            }
+            if let view=window.contentView, let bitmap=view.bitmapImageRepForCachingDisplay(in:view.bounds) {
+                view.cacheDisplay(in:view.bounds,to:bitmap)
+                if let png=bitmap.representation(using:.png,properties:[:]) { try? png.write(to:directory.appendingPathComponent("window.png")) }
+            }
+            NSApp.terminate(nil)
+        }
+    }
+}

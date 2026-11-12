@@ -1,0 +1,68 @@
+import {CHROMATIC_NOTES,getNoteName} from '../core/music-theory.js';
+import {getMarkerColor} from './marker-colors.js';
+import {circlePoint} from './circle-order.js';
+import {state} from './state.js';
+import * as Theory from '../core/music-theory.js';
+const intervals=['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
+const ns='http://www.w3.org/2000/svg';
+let panel,svg,marker,connector,caption,rootSelect,frame=0,fade=0,lastMidi=null,current=null,back;
+const node=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);for(const [key,value]of Object.entries(attrs))n.setAttribute(key,value);return n;};
+export function phraseTrailVisible(){return !!panel&&!panel.hidden;}
+function draw(){
+    cancelAnimationFrame(frame);svg.replaceChildren();
+    const root=Number(rootSelect.value);
+    for(let pitch=0;pitch<12;pitch++){
+        const [x,y]=circlePoint(pitch,76,false),interval=intervals[(pitch-root+12)%12],color=getMarkerColor(interval);
+        const group=node('g',{'data-pitch':pitch,'aria-label':`${getNoteName(pitch)}: ${interval}`});
+        const circle=node('circle',{cx:x,cy:y,r:15,fill:color.fill,stroke:color.border,'stroke-width':1.5});
+        const text=node('text',{x,y:y-2,'text-anchor':'middle',fill:color.text,'font-size':8});text.textContent=getNoteName(pitch);
+        const degree=node('text',{x,y:y+8,'text-anchor':'middle',fill:color.text,'font-size':8});degree.textContent=interval;
+        group.append(circle,text,degree);svg.append(group);
+    }
+    connector=node('line',{class:'phrase-trail-connector',stroke:'#222','stroke-width':1.2,opacity:0,'pointer-events':'none'});svg.append(connector);
+    marker=node('circle',{class:'phrase-trail-marker',r:18,fill:'none',stroke:'#111','stroke-width':3,'pointer-events':'none',visibility:'hidden'});svg.append(marker);
+    if(lastMidi!==null){current=circlePoint(lastMidi%12,76,false);place(current);describe(lastMidi);}
+}
+function place(point){marker.setAttribute('cx',point[0]);marker.setAttribute('cy',point[1]);marker.setAttribute('visibility','visible');}
+function describe(midi){caption.textContent=`${getNoteName(midi%12)}${Math.floor(midi/12)-1} · ${intervals[(midi%12-Number(rootSelect.value)+12)%12]} above ${getNoteName(Number(rootSelect.value))}`;}
+export function showPhraseNote(midi){
+    if(!phraseTrailVisible()||!Number.isInteger(midi))return;
+    describe(midi);
+    if(lastMidi===midi)return;
+    lastMidi=midi;
+    const to=circlePoint(midi%12,76,false),from=current||to;
+    cancelAnimationFrame(frame);clearTimeout(fade);
+    for(const [key,value]of Object.entries({x1:from[0],y1:from[1],x2:to[0],y2:to[1],opacity:.45}))connector.setAttribute(key,value);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const start=performance.now(),duration=reduced?0:180;
+    function animate(now){
+        const t=duration?Math.min(1,(now-start)/duration):1;
+        current=[from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t];place(current);
+        if(t<1)frame=requestAnimationFrame(animate);
+    }
+    animate(start);fade=setTimeout(()=>connector.setAttribute('opacity',0),900);
+}
+export function clearPhraseNote(){
+    cancelAnimationFrame(frame);clearTimeout(fade);lastMidi=null;current=null;
+    if(marker)marker.setAttribute('visibility','hidden');if(connector)connector.setAttribute('opacity',0);
+    if(caption)caption.textContent='Start audio in Settings, then play one note at a time.';
+}
+export function showPhraseTrail(onBack){
+    if(!panel){
+        panel=document.createElement('section');panel.id='phrase-trail';
+        const header=document.createElement('header');
+        back=document.createElement('button');back.type='button';back.textContent='← Back';
+        const title=document.createElement('h1');title.textContent='Phrase Trail';
+        const settings=document.createElement('button');settings.type='button';settings.textContent='Settings';settings.addEventListener('click',()=>document.getElementById('app-settings').showPopover());
+        const label=document.createElement('label');label.textContent='Root ';rootSelect=document.createElement('select');rootSelect.setAttribute('aria-label','Phrase Trail root');
+        CHROMATIC_NOTES.forEach((name,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=getNoteName(i);rootSelect.append(option);});rootSelect.addEventListener('change',draw);label.append(rootSelect);
+        header.append(back,title,settings,label);
+        const stage=document.createElement('div');stage.className='phrase-trail-stage';
+        svg=node('svg',{viewBox:'0 0 200 200',role:'img','aria-label':'Chromatic circle with intervals relative to the selected root'});stage.append(svg);
+        caption=document.createElement('p');caption.className='phrase-trail-caption';
+        panel.append(header,stage,caption);document.body.append(panel);
+    }
+    rootSelect.value=String(Theory.getNoteIndex(state.root));
+    back.onclick=onBack;document.querySelector('.app-container').hidden=true;panel.hidden=false;clearPhraseNote();draw();back.focus();
+}
+export function hidePhraseTrail(){if(panel)panel.hidden=true;cancelAnimationFrame(frame);clearTimeout(fade);document.querySelector('.app-container').hidden=false;}

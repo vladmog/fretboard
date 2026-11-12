@@ -58,3 +58,40 @@ test('landscape labels rotate around their marker centers without moving circles
         }
     } finally { globalThis.document = previousDocument; }
 });
+
+test('played note overlay preserves scale markers and stays independent of other boards',()=>{
+    const previousDocument=globalThis.document;
+    globalThis.document={createElementNS:(_,tag)=>new Node(tag)};
+    try {
+        const first=new Node('div'),second=new Node('div');
+        const a=createFretboard(first,{vertical:false}),b=createFretboard(second,{vertical:true});
+        a.setMarker(1,5,{text:'scale'});
+        a.showPlayedPositions([{string:1,fret:0},{string:2,fret:5}],'E4');
+        const layers=first.children[0].children;
+        const overlay=layers.find(n=>n.attrs.class==='played-note-layer');
+        assert.equal(overlay.children.length,2);
+        assert.equal(overlay.attrs['pointer-events'],'none');
+        a.clearMarkers();assert.equal(overlay.children.length,2);
+        a.setMarker(1,5,{text:'new scale'});a.showPlayedPositions([],'');
+        assert.equal(layers.find(n=>n.attrs.class==='marker-layer').children.length,1);
+        assert.equal(second.children[0].children.find(n=>n.attrs.class==='played-note-layer').children.length,0);
+        b.showPlayedPositions([{string:1,fret:0},{string:7,fret:4}],'E4');
+        assert.equal(second.children[0].children.find(n=>n.attrs.class==='played-note-layer').children.length,1);
+    } finally {globalThis.document=previousDocument;}
+});
+
+test('automatic fretboard orientation follows portrait and narrow landscape viewports', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    globalThis.document = { createElementNS: (_, tag) => new Node(tag) };
+    try {
+        for (const [width, height, vertical] of [[393, 750, true], [700, 330, false], [852, 300, false], [1024, 768, false]]) {
+            globalThis.window = { innerWidth: width, innerHeight: height };
+            const board = createFretboard(new Node('div'));
+            assert.equal(board.isVertical, vertical, `${width} × ${height}`);
+        }
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+    }
+});

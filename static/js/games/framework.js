@@ -1,5 +1,7 @@
+import { createGauntletGame } from './gauntlet-game.js';
 import { createRandomGame } from './random-game.js';
 import { versionLabel } from '../app/version.js';
+import { createInstrumentAdvanceGate } from './instrument-advance.js';
 /**
  * Games Framework
  * Mode switching, controls box, modal, and game routing
@@ -9,7 +11,8 @@ import { IntervalTraining, BlindIntervalTraining } from './interval-training.js'
 import EarTraining from './ear-training.js';
 import ChromaticCircleDrills from './chromatic-circle-drills.js';
 import ScaleDegreeCounting from './scale-degree-counting.js';
-import FretboardDrills from './fretboard-drills.js';
+import FretboardDrills, {createFretboardDrills} from './fretboard-drills.js';
+const HearPlay = createFretboardDrills(true);
 import IntervalId from './interval-id.js';
 import NoteId from './note-id.js';
 import IntervalLocator from './interval-locator.js';
@@ -27,6 +30,8 @@ import * as Blackout from './blackout.js';
 export const Games = (function() {
     'use strict';
 
+    const instrumentAdvance = createInstrumentAdvanceGate();
+
     // Game registry - maps game IDs to game modules
     const GAMES = {
         'interval-training': IntervalTraining,
@@ -34,6 +39,7 @@ export const Games = (function() {
         'ear-training': EarTraining,
         'chromatic-circle-drills': ChromaticCircleDrills,
         'fretboard-drills': FretboardDrills,
+        'hear-play': HearPlay,
         'scale-degree-counting': ScaleDegreeCounting,
         'interval-id': IntervalId,
         'note-id': NoteId,
@@ -45,7 +51,9 @@ export const Games = (function() {
         'note-locator': NoteLocator
     };
 
-    GAMES.random = createRandomGame(GAMES, () => GAME_NAMES);
+    const timedGames = {...GAMES};
+    GAMES.gauntlet = createGauntletGame(timedGames, () => GAME_NAMES);
+    GAMES.random = createRandomGame(timedGames, () => GAME_NAMES);
 
     const selectionStore = createSettingsStore('fretboard-games-settings', {
         lastGame: 'interval-training'
@@ -57,11 +65,13 @@ export const Games = (function() {
 
     const GAME_NAMES = {
         random: 'Random',
+        gauntlet: 'Gauntlet',
         'interval-training': 'Interval Training',
         'blind-interval-training': 'Blind Interval Training',
         'ear-training': 'Ear Training',
         'chromatic-circle-drills': 'Chromatic Circle Drills',
         'fretboard-drills': 'Fretboard Drills',
+        'hear-play': 'Hear It, Play It',
         'scale-degree-counting': 'Scale Degree Counting',
         'interval-id': 'Interval ID',
         'note-id': 'Note ID',
@@ -317,7 +327,24 @@ export const Games = (function() {
     }
 
     return {
-        configureVoiceLeading: value => { FretboardDrills.configure(value); VoiceLeading.configure(value); NearestNote.configure(value); NoteInBox.configure(value); NoteOnString.configure(value); },
+        handleInstrument: event => {
+            if (!gameState.active) return 'Choose Games and start an exercise.';
+            const modal = document.getElementById('game-settings-modal');
+            if (modal && getComputedStyle(modal).display !== 'none') return 'Close game settings to answer.';
+            const game = getCurrentGame();
+            const navigation = instrumentAdvance(event, () => tryAdvance() || game?.advanceInstrument?.() === true);
+            if (navigation === 'advanced') return 'Next question. Play your answer when ready.';
+            if (navigation === 'not-ready') return 'Answer the current question first.';
+            if (navigation === 'ignored-position') return 'Play a fresh note to answer the new question.';
+            if (isAwaitingAdvance()) return 'Answered. Play any note again to continue, or press Next question.';
+            if (game?.handleInstrument) return game.handleInstrument(event) || 'Instrument answer received.';
+            if (event.type === 'note' && game?.handleNoteKey) {
+                game.handleNoteKey(event.midi % 12);
+                return 'Played note submitted. Mute briefly before repeating the same note.';
+            }
+            return 'Play a single note to answer.';
+        },
+        configureVoiceLeading: value => { HearPlay.configure(value); FretboardDrills.configure(value); VoiceLeading.configure(value); NearestNote.configure(value); NoteInBox.configure(value); NoteOnString.configure(value); },
         activate,
         deactivate,
         getState: () => ({ ...gameState }),

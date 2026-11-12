@@ -52,7 +52,7 @@ function paintCircle(){
 }
 function advance(){if(active&&solved)round();}
 function renderTitlePage(){cleanup();store.load();const root=el('div','','voice-leading');const start=el('button','Start practice');start.addEventListener('click',()=>{count=0;round();});root.append(el('h2','Scale Degree Counting'),el('p','Find the letter for degree 2–7 of the given root. No accidentals.'),start);document.getElementById('game-content').replaceChildren(root);}
-export default {continueRound:round,startRound(){store.load();count=0;round();},renderTitlePage,cleanup,advance,repeatQuestion,handleNoteKey:answer,renderSettings(body){
+export default {configuration:store.configuration,continueRound:round,startRound(){store.load();count=0;round();},renderTitlePage,cleanup,advance,repeatQuestion,handleNoteKey:answer,renderSettings(body){
     body.replaceChildren();
     for(const [key,title] of [['showColors','Show colors'],['showLabels','Show note labels'],['showDegrees','Show degree labels']]){
         const label=el('label','','note-region-limit-toggle'),input=el('input');input.type='checkbox';input.checked=store.settings[key];

@@ -1,3 +1,5 @@
+import { readGameSettings, writeGameSettings } from './settings-context.js';
+import { beginObservedRound } from './round-observer.js';
 import { routeNextRound } from './round-routing.js';
 import { relativeIntervalQuestion } from '../core/relative-interval-question.js';
 import { needsSpellingRetry } from './note-spelling.js';
@@ -115,7 +117,7 @@ function createIntervalTrainingGame(config) {
 
     function loadSettings() {
         try {
-            const saved = localStorage.getItem(STORAGE_KEY_SETTINGS);
+            const saved = readGameSettings(STORAGE_KEY_SETTINGS);
             if (saved) {
                 const parsed = JSON.parse(saved);
                 settings = { ...settings, ...parsed };
@@ -132,7 +134,7 @@ function createIntervalTrainingGame(config) {
 
     function saveSettings() {
         try {
-            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+            writeGameSettings(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
         } catch (e) {
             console.error('Failed to save interval training settings:', e);
         }
@@ -1405,6 +1407,7 @@ function createIntervalTrainingGame(config) {
         content.appendChild(wrapper);
 
         gameState.questionStartTime = performance.now();
+        beginObservedRound();
 
         // Tapping the question text repeats the voice announcement
         gameState.circleApi.questionGroup.addEventListener('click', () => {
@@ -2567,6 +2570,7 @@ function createIntervalTrainingGame(config) {
     loadStats();
 
     return {
+        configuration:{key:STORAGE_KEY_SETTINGS,get:()=>JSON.parse(JSON.stringify(settings)),set:value=>{settings=JSON.parse(JSON.stringify(value));}},
         continueRound: nextQuestion,
         startRound: () => { if (!validateSettings()) return false; startGame(); return true; },
         renderTitlePage,

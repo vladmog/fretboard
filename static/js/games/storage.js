@@ -1,3 +1,4 @@
+import { readGameSettings, writeGameSettings } from './settings-context.js';
 /**
  * Game Settings & Stats Persistence
  * Every game persists settings under its own key ('fretboard-<game-id>-settings')
@@ -21,7 +22,7 @@ export function createSettingsStore(storageKey, defaults, sanitize) {
 
     function load() {
         try {
-            const saved = localStorage.getItem(storageKey);
+            const saved = readGameSettings(storageKey);
             if (saved) {
                 Object.assign(settings, JSON.parse(saved));
                 if (sanitize) sanitize(settings);
@@ -34,13 +35,22 @@ export function createSettingsStore(storageKey, defaults, sanitize) {
 
     function save() {
         try {
-            localStorage.setItem(storageKey, JSON.stringify(settings));
+            writeGameSettings(storageKey, JSON.stringify(settings));
         } catch (e) {
             console.error(`Failed to save settings (${storageKey}):`, e);
         }
     }
 
-    return { settings, load, save };
+    const configuration = {
+        key:storageKey,
+        get:() => { load(); return JSON.parse(JSON.stringify(settings)); },
+        set:value => {
+            for (const key of Object.keys(settings)) delete settings[key];
+            Object.assign(settings,JSON.parse(JSON.stringify(value)));
+            sanitize?.(settings);
+        }
+    };
+    return { settings, load, save, configuration };
 }
 
 /**

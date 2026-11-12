@@ -14,6 +14,13 @@
     --app-bottom-clearance-wide: 0px;
 }
 
+/* The native shell handles the top safe area. Match the PWA's breathing
+   room inside the bottom reference panel without reserving an outer strip. */
+html.native-ios {
+    --app-bottom-clearance-mobile: env(safe-area-inset-bottom, 0px);
+    --app-bottom-clearance-wide: env(safe-area-inset-bottom, 0px);
+}
+
 html.standalone {
     --app-viewport-height: 100lvh;
     --ios-pwa-top-clearance: 16px;
@@ -57,7 +64,7 @@ body {
 }
 
 /* Desktop/Tablet: stacked layout (fretboard on top, controls below) */
-@media (min-width: 769px) {
+@media (min-width: 769px), (orientation: landscape) {
     .app-container {
         grid-template-rows: 1fr 1fr;
         grid-template-columns: 1fr;
@@ -109,7 +116,7 @@ body {
 }
 
 /* Mobile: side-by-side (fretboard left, controls right) */
-@media (max-width: 768px) {
+@media (max-width: 768px) and (orientation: portrait) {
     .app-container {
         grid-template-columns: 1fr 1fr;
         grid-template-rows: 100%;
@@ -370,4 +377,25 @@ select:hover {
 .comparison-fretboard:focus-visible {
     outline: 2px solid #555;
     outline-offset: -2px;
+}
+
+/* Live instrument input: separate from scale/chord markers and mouse input. */
+@keyframes played-note-rainbow {
+    0%,100% { stroke: #f02559; }
+    17% { stroke: #f59516; }
+    33% { stroke: #c4bd00; }
+    50% { stroke: #00ae73; }
+    67% { stroke: #1685ff; }
+    83% { stroke: #a746ec; }
+}
+@keyframes played-note-pulse {
+    0%,100% { opacity: 1; stroke-width: 5; }
+    50% { opacity: .55; stroke-width: 8; }
+}
+.played-note-layer { pointer-events: none; }
+.played-note-rainbow {
+    animation: played-note-rainbow 2.4s linear infinite, played-note-pulse 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    .played-note-rainbow { animation: none; stroke: #9054e8; }
 }

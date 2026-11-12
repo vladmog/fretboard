@@ -44,6 +44,20 @@ HTTP (`python3 -m http.server`) and open `/index.html`. Opening it directly
 via `file://` won't work — the app uses native ES modules, which require an
 HTTP origin.
 
+## Mac instrument practice app
+
+Build a local Mac application with all 17 game modes, bass/guitar pitch and octave
+input, with audio controls revealed at the right edge of the app:
+
+```bash
+./macos/build.sh
+open macos/build/Fretboard.app
+```
+
+Requires macOS 14+ and Apple Command Line Tools. See
+[Mac setup, iRig connection, and testing](macos/README.md).
+Live detection still needs validation with your audio interface. Use a standalone amp app for instrument monitoring.
+
 ## Usage
 
 1. Select **Scale** or **Chord** mode
@@ -91,3 +105,10 @@ fretboard/
 ## License
 
 MIT
+
+## iPhone app
+
+Open `ios/Fretboard.xcodeproj` in Xcode. The iPhone app shares the web interface
+and native pitch detector, with touch-friendly audio controls and USB/iRig input.
+See [iPhone installation and iRig HD X setup](ios/README.md). Hardware input must
+be verified on a real iPhone; simulator checks cover the interface and games.

@@ -1,3 +1,5 @@
+import {renderPlaybackSettings} from '../games/playback-settings.js';
+import * as Voice from '../games/voice.js';
 import * as Sound from '../core/sound.js';
 import { SOUND_DEFAULTS, SOUND_RANGES, loadSoundProfiles, saveSoundProfiles, exportSoundProfiles } from '../core/sound-profiles.js';
 import { state } from './state.js';
@@ -15,6 +17,10 @@ export function initSoundSettings() {
         <div class="sound-actions"><button type="button" id="sound-preview">Preview chord</button><button type="button" id="sound-reset">Reset this instrument</button><button type="button" id="sound-copy">Copy sound settings</button></div>
         <p id="sound-status" role="status" class="settings-hint"></p>
         <textarea id="sound-copy-fallback" aria-label="Sound settings to copy" readonly hidden></textarea>`;
+    const balance=document.createElement('details');
+    const summary=document.createElement('summary');summary.textContent='Notes and voice volume';balance.append(summary);
+    renderPlaybackSettings(balance,()=>Voice.speak('C sharp minor seventh',undefined,{force:true}));
+    host.before(balance);
     const definitions = [
         ['filterFrequency', 'Brightness', 50, v => `${v} Hz`],
         ['attack', 'Attack', 0.001, v => `${Math.round(v * 1000)} ms`],
