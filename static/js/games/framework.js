@@ -1,3 +1,4 @@
+import ScaleChordDrills from './scale-chord-drills.js';
 import {playSuccess} from '../core/sound.js';
 import { createGauntletGame } from './gauntlet-game.js';
 import { createRandomGame } from './random-game.js';
@@ -36,6 +37,7 @@ export const Games = (function() {
     // Game registry - maps game IDs to game modules
     const GAMES = {
         'scale-chord-builder': ScaleChordBuilder,
+        'scale-chord-drills': ScaleChordDrills,
         'interval-training': IntervalTraining,
         'blind-interval-training': BlindIntervalTraining,
         'ear-training': EarTraining,
@@ -69,6 +71,7 @@ export const Games = (function() {
         random: 'Random',
         gauntlet: 'Gauntlet',
         'scale-chord-builder': 'Scale Chord Builder',
+        'scale-chord-drills': 'Scale Chord Drills',
         'interval-training': 'Interval Training',
         'blind-interval-training': 'Blind Interval Training',
         'ear-training': 'Ear Training',

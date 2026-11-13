@@ -46,7 +46,7 @@ You can repeat it with different configurations in the same saved routine.
 
 ## Validation and limits
 
-- Simulator: bundled web modules, all 18 game modes, instrument-event routing, exact-octave rainbow overlays, cleanup, and the displayed version are checked using `--smoke-test` as a launch argument. The report is written to the app's Documents/smoke.json.
+- Simulator: bundled web modules, all 19 game modes, instrument-event routing, exact-octave rainbow overlays, cleanup, and the displayed version are checked using `--smoke-test` as a launch argument. The report is written to the app's Documents/smoke.json.
 - Launch with `--show-audio-controls` to inspect the native audio sheet without starting capture.
 - Shared native algorithm tests: `./macos/test.sh`.
 - Web suite: `node --test tests/*.test.mjs`.
@@ -236,3 +236,17 @@ selected degree, including its altered tones. The prompt announces the size;
 enter all 3–7 notes in order by playing one note at a time (any octave) or tapping
 the circle. Each Gauntlet entry preserves its own chord-size selection.
 Interval Training's settings and question types are unchanged.
+
+## Scale Chord Drills and concise prompts
+
+Version 1.1.70 integrates Scale Chord Drills. It supports quality-button answers,
+sequential instrument chord tones, D4 repeat in Bass mode, fresh-note advance,
+and independent Gauntlet settings. Play root, third, fifth and extensions in
+order, one at a time, in any octave.
+
+Scale Chord Builder now has a single Chord size dropdown. Older multi-size
+settings use their first selected size; Gauntlet snapshots migrate the same way.
+Question dictation omits the chord size, says “minor” for natural minor, and
+omits “find” across games. Faye clips have shorter edge silence, no added gap
+between adjacent phrases, and shorter punctuation pauses. Browser playback
+prefetches the whole prompt to avoid loading a clip between spoken phrases.

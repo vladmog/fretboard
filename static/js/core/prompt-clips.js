@@ -6,12 +6,12 @@ export function compilePrompt(text, entries) {
     const phrases=Object.keys(entries).sort((a,b)=>b.length-a.length);
     const result=[];let pause=0;
     for(const chunk of chunks){
-        if(/^[.!?,;:\n]+$/.test(chunk)){pause=chunk.includes('\n')?350:160;continue;}
+        if(/^[.!?,;:\n]+$/.test(chunk)){pause=chunk.includes('\n')?100:50;continue;}
         let rest=chunk.trim().replace(/\s+/g,' ');
         while(rest){
             const phrase=phrases.find(p=>rest===p||rest.startsWith(p+' '));
             if(!phrase)return null;
-            result.push({file:entries[phrase],pauseMs:pause});pause=45;
+            result.push({file:entries[phrase],pauseMs:pause});pause=0;
             rest=rest.slice(phrase.length).trim();
         }
     }

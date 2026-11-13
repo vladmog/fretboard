@@ -76,10 +76,24 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
             if(!isAwaitingAdvance())throw new Error('Scale chord did not accept instrument triad: '+JSON.stringify({heading,notes,settings:ScaleChordBuilder.configuration.get(),text:document.getElementById('game-content').textContent}));
             return {notes,wrongFirst};
         };
+        const {default:ScaleChordDrills}=await import('./static/js/games/scale-chord-drills.js');
+        const drillsConfig={size:3,roots:['C'],scales:['major']};
+        const solveDrills=(count=3,wrongFirst=false)=>{
+            const degree=Number(document.querySelector('.scale-chord-drill-prompt p').textContent.split(' ')[1]);
+            const scale=buildScale('C','major').notes.map(getNoteIndex);
+            if(Games.handleInstrument({type:'note',midi:62,instrument:'bass'})!=='Question repeated.')throw new Error('Drill repeat failed');
+            if(wrongFirst){emit({type:'note',midi:37+scale[degree-1],instrument:'bass'});if(isAwaitingAdvance())throw new Error('Drill accepted wrong root');}
+            for(let i=0;i<count;i++){
+                emit({type:'note',midi:36+scale[(degree-1+i*2)%7],instrument:'bass'});
+                if(i<count-1 && isAwaitingAdvance())throw new Error('Drill graded partial chord');
+            }
+            if(!isAwaitingAdvance())throw new Error('Drill rejected instrument chord');
+        };
         const games=[];
         for (const option of picker.options) {
             if(option.value==='gauntlet') continue;
             if(option.value==='scale-chord-builder')ScaleChordBuilder.configuration.set(scaleConfig);
+            if(option.value==='scale-chord-drills')ScaleChordDrills.configuration.set(drillsConfig);
             const roundEvents=[];observeRounds(event=>roundEvents.push(event));
             picker.value=option.value; picker.dispatchEvent(new Event('change',{bubbles:true}));
             if(option.value==='random') {
@@ -88,7 +102,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
                     input.checked=input.closest('label').textContent.includes('Scale Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.69')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.70')) throw new Error('Displayed version is stale');
                 if(!document.querySelector('.voice-settings-voice select')?.selectedOptions[0]?.textContent.includes('Faye'))throw new Error('Bundled Faye is not the default voice');
                 document.getElementById('game-settings-close').click();
             }
@@ -100,7 +114,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
             await new Promise(resolve=>setTimeout(resolve,150));
             let positionSolved=false, diagnostic=null;
             const solved=()=>isAwaitingAdvance() || !!document.querySelector('#game-content .practice-next:not(:disabled)');
-            if(!['ear-training','voice-leading','scale-chord-builder'].includes(option.value)) {
+            if(!['ear-training','voice-leading','scale-chord-builder','scale-chord-drills'].includes(option.value)) {
                 search: for(let pass=0;pass<8;pass++) for(let midi=28;midi<=58;midi++) {
                     Games.handleInstrument({type:'note',midi,instrument:'bass'});
                     if(solved()) break search;
@@ -115,6 +129,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
                 }
             }
             if(option.value==='scale-chord-builder')diagnostic=await solveScaleChord(true);
+            if(option.value==='scale-chord-drills')solveDrills(3,true);
             if(option.value==='ear-training') search: for(let root=0;root<12;root++) for(const third of [3,4]) {
                 Games.handleInstrument({type:'clear'});
                 for(const offset of [0,third,7]) Games.handleInstrument({type:'note',midi:36+root+offset,instrument:'bass'});
@@ -142,7 +157,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
             const consumedPluck=afterAdvance===document.getElementById('game-content').innerHTML;
             if(!roundEvents.some(event=>event.type==='presented') || !roundEvents.some(event=>event.type==='answered')) errors.push('Missing round scoring: '+option.value);
             observeRounds(null);
-            games.push({id:option.value,diagnostic,started:!!document.querySelector('#game-content svg, #game-content .ear-training-btn, #game-content .degree-counting-round'),answered,advanced,consumedPluck,title:text.trim().slice(0,60)});
+            games.push({id:option.value,diagnostic,started:!!document.querySelector('#game-content svg, #game-content .ear-training-btn, #game-content .degree-counting-round, #game-content .scale-chord-drill'),answered,advanced,consumedPluck,title:text.trim().slice(0,60)});
         }
         localStorage.setItem('fretboard-gauntlet-settings',JSON.stringify({sequence:[{game:'interval-training',seconds:6},{game:'interval-training',seconds:6}]}));
         picker.value='gauntlet';picker.dispatchEvent(new Event('change',{bubbles:true}));
@@ -185,26 +200,34 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
         games.push({id:'gauntlet',started:gauntletStarted,answered:gauntletPassed,advanced:!!switched,consumedPluck:true});
         for(const count of [4,5,6,7]){
             picker.value='interval-training';picker.dispatchEvent(new Event('change',{bubbles:true}));
-            ScaleChordBuilder.configuration.set({...scaleConfig,chordSizes:[count]});
+            ScaleChordBuilder.configuration.set({...scaleConfig,chordSize:count,chordSizes:[count]});
             picker.value='scale-chord-builder';picker.dispatchEvent(new Event('change',{bubbles:true}));
             [...document.querySelectorAll('#game-content button')].find(b=>/^Start/.test(b.textContent)).click();
             await solveScaleChord(false,count);
         }
+        picker.value='interval-training';picker.dispatchEvent(new Event('change',{bubbles:true}));
+        ScaleChordBuilder.configuration.set({...scaleConfig,chordSize:null,chordSizes:[5,7]});
+        picker.value='scale-chord-builder';picker.dispatchEvent(new Event('change',{bubbles:true}));
+        [...document.querySelectorAll('#game-content button')].find(b=>/^Start/.test(b.textContent)).click();
+        await solveScaleChord(false,5);
         ScaleChordBuilder.configuration.set(scaleConfig);
-        localStorage.setItem('fretboard-gauntlet-settings',JSON.stringify({sequence:[{game:'scale-chord-builder',seconds:6,settings:{...scaleConfig,chordSizes:[7]},name:'Scale thirteenths'}]}));
+        localStorage.setItem('fretboard-gauntlet-settings',JSON.stringify({sequence:[{game:'scale-chord-builder',seconds:6,settings:{...scaleConfig,chordSize:7,chordSizes:[7]},name:'Scale thirteenths'},{game:'scale-chord-drills',seconds:6,settings:{...drillsConfig,size:7},name:'Drill thirteenths'}]}));
         picker.value='interval-training';picker.dispatchEvent(new Event('change',{bubbles:true}));
         picker.value='gauntlet';picker.dispatchEvent(new Event('change',{bubbles:true}));
         const builderOption=[...document.querySelectorAll('#game-content option')].find(option=>option.value==='scale-chord-builder');
         if(!builderOption)throw new Error('Scale Chord Builder missing from Gauntlet editor');
         document.querySelector('[aria-label="Settings for game 1"]').click();
+        if(document.querySelector('.gauntlet-configuration [aria-label="Chord size"]')?.value!=='7')throw new Error('Gauntlet single chord-size dropdown missing');
         if(!document.querySelector('.gauntlet-configuration').textContent.includes('Degree display'))throw new Error('Scale chord settings unavailable in Gauntlet');
         document.querySelector('.gauntlet-configuration button').click();
         [...document.querySelectorAll('#game-content button')].find(b=>b.textContent==='Start gauntlet').click();
         if(!document.querySelector('#game-content .question-interval').textContent.includes('thirteenth'))throw new Error('Gauntlet chord size was not applied');
         await solveScaleChord(false,7);
         await new Promise(resolve=>setTimeout(resolve,6300));
+        solveDrills(7);
+        await new Promise(resolve=>setTimeout(resolve,6300));
         const scaleReport=JSON.parse(localStorage.getItem('fretboard-gauntlet-settings')).lastReport;
-        if(scaleReport.length!==1 || scaleReport[0].game!=='scale-chord-builder' || scaleReport[0].correct!==1 || scaleReport[0].answered!==1 || scaleReport[0].unavailable)throw new Error('Scale chord Gauntlet scoring failed');
+        if(scaleReport.length!==2 || scaleReport[1].game!=='scale-chord-drills' || scaleReport[1].correct!==1 || scaleReport[0].game!=='scale-chord-builder' || scaleReport[0].correct!==1 || scaleReport[0].answered!==1 || scaleReport[0].unavailable)throw new Error('Scale chord Gauntlet scoring failed');
         if(games.some(g=>!g.started||!g.answered||!g.advanced||!g.consumedPluck)) errors.push('Some games did not start or accept an answer');
         const {bundledPrompt,playBundledVoice}=await import('./static/js/core/bundled-voice.js');
         const promptClips=bundledPrompt('C sharp. Major third.');

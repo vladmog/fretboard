@@ -1,4 +1,3 @@
-import {chordSizeName} from './scale-chord-settings.js';
 import * as MusicTheory from '../core/music-theory.js';
 import * as Voice from './voice.js';
 import * as Sound from '../core/sound.js';
@@ -7,7 +6,7 @@ export function createIntervalPrompts(gameState, LONG_NAMES, GAME_OCTAVE, getNot
     // Spoken form of the current question; intervals always use long names
     function questionSpeech() {
         const q = gameState.scaleChordQuestion;
-        if (q) return Voice.spokenNote(q.scaleRoot).toLowerCase() + ' ' + MusicTheory.SCALES[q.scaleType].name + '. Degree ' + q.degree + (q.chordSize>3 ? '. ' + chordSizeName(q.chordSize) + ' chord' : '');
+        if (q) return Voice.spokenNote(q.scaleRoot).toLowerCase() + ' ' + MusicTheory.SCALES[q.scaleType].name + '. Degree ' + q.degree ;
         const mode = gameState.activeMode;
         const root = Voice.spokenNote(gameState.currentRoot).toLowerCase();
         const useFlats = MusicTheory.shouldUseFlats(gameState.currentRoot);

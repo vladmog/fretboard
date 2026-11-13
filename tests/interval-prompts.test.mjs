@@ -32,5 +32,5 @@ test('a standalone spoken root uses lowercase to avoid capital-letter announceme
 test('scale chord size is announced without changing interval training prompts',()=>{
  const state={scaleChordQuestion:{scaleRoot:'C',scaleType:'major',degree:5,chordSize:7}};
  const {questionSpeech}=createIntervalPrompts(state,{},3,()=>3);
- assert.equal(questionSpeech(),'c Major. Degree 5. thirteenth chord');
+ assert.equal(questionSpeech(),'c Major. Degree 5');
 });

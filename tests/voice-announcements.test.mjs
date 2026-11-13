@@ -30,12 +30,12 @@ test('explicit phrase pause waits after the first phrase and completes only afte
         Voice.speak('F sharp\nmajor second',()=>done++,{force:true});
         assert.equal(spoken.length,1);spoken[0].onend();
         assert.equal(done,0);assert.equal(spoken.length,1);
-        timers.find(t=>t.ms===350).fn();
+        timers.find(t=>t.ms===100).fn();
         assert.equal(spoken[1].text,'major second');assert.equal(done,0);
         spoken[1].onend();assert.equal(done,1);
         Voice.speak('D\nminor third',()=>done++,{force:true});
         spoken[2].onend();Voice.cancel();
-        timers.filter(t=>t.ms===350).at(-1).fn();
+        timers.filter(t=>t.ms===100).at(-1).fn();
         assert.equal(spoken.length,3);assert.equal(done,1);
     } finally {globalThis.setTimeout=saved;}
 });

@@ -1,4 +1,4 @@
-import {renderChordSizes,chordSizeName} from './scale-chord-settings.js';
+import {renderChordSizes,chordSizeName,selectedChordSize} from './scale-chord-settings.js';
 import { readGameSettings, writeGameSettings } from './settings-context.js';
 import { beginObservedRound } from './round-observer.js';
 import { attachRotatableCross } from './rotatable-cross.js';
@@ -80,6 +80,7 @@ function createIntervalTrainingGame(config) {
         relativeToPreviousAnswer: false,
         enabledScales: [...ALL_SCALE_TYPES],
         chordSizes: [3],
+        chordSize: null,
         enabledChords: [...ALL_CHORD_TYPES]
     };
 
@@ -137,7 +138,8 @@ function createIntervalTrainingGame(config) {
             }
             if (config.scaleChords) {
                 settings.gameMode = 'chord-builder';
-                settings.chordSizes=(Array.isArray(settings.chordSizes)?settings.chordSizes:[3]).filter(n=>Number.isInteger(n)&&n>=3&&n<=7);
+                settings.chordSize=selectedChordSize(settings);
+                settings.chordSizes=[settings.chordSize];
             }
         } catch (e) {
             console.error('Failed to load interval training settings:', e);
@@ -244,6 +246,7 @@ function createIntervalTrainingGame(config) {
     }
 
     function getStatsKey() {
+        if(config.scaleChords && selectedChordSize(settings)>3)return STATS_PREFIX+'chord-builder-'+selectedChordSize(settings);
         if (gameState.activeMode === 'root-to-interval') return STATS_PREFIX + 'interval-training';
         if (gameState.activeMode === 'scale-builder') return STATS_PREFIX + 'scale-builder';
         if (gameState.activeMode === 'chord-builder') return STATS_PREFIX + 'chord-builder';
@@ -439,7 +442,7 @@ function createIntervalTrainingGame(config) {
             }
             if (chosen.includes(pitch) && degree) {
                 const chordDegree = gameState.chordIntervals[gameState.chordNotes.indexOf(pitch)];
-                const chordColors = MusicTheory.getIntervalColor(chordDegree);
+                const chordColors = MusicTheory.getIntervalColor(SIMPLE_LABELS[(pitch-gameState.currentRootIndex+12)%12]);
                 const scaleColors = MusicTheory.getIntervalColor(degree);
                 colors = {
                     fill: chordDegree === '1' ? '#000' : chordColors.fill,
@@ -774,7 +777,6 @@ function createIntervalTrainingGame(config) {
     }
 
     function validateSettings() {
-        if(config.scaleChords && !(settings.chordSizes||[3]).some(n=>Number.isInteger(n)&&n>=3&&n<=7)){alert('Select at least one chord size.');return false;}
         if (settings.gameMode === 'scale-builder' || config.scaleChords) {
             if (settings.enabledScales.length === 0) {
                 alert('Please enable at least one scale type in settings.');
@@ -821,7 +823,7 @@ function createIntervalTrainingGame(config) {
         modalBody.innerHTML = '';
         renderAnnouncementOrder(modalBody, settings, saveSettings);
         if (config.scaleChords) {
-            renderChordSizes(modalBody,settings,saveSettings);
+            renderChordSizes(modalBody,settings,()=>{saveSettings();gameState.questionQueue=[];if(gameState.circleApi?.svg.isConnected)startGame();});
             const group = document.createElement('label');
             group.className = 'game-setting-group';
             const crossLabel = document.createElement('label');
@@ -1325,7 +1327,7 @@ function createIntervalTrainingGame(config) {
     // ---- Game Logic ----
 
     function buildQuestionPool(mode) {
-        if (config.scaleChords) return scaleChordQuestions(settings.enabledRoots, settings.enabledScales, settings.chordSizes||[3]);
+        if (config.scaleChords) return scaleChordQuestions(settings.enabledRoots, settings.enabledScales, selectedChordSize(settings));
         const pool = [];
         if (mode === 'scale-builder') {
             for (const root of settings.enabledRoots) {
@@ -2440,7 +2442,7 @@ function createIntervalTrainingGame(config) {
             return;
         }
 
-        if (statsKey === 'chord-builder') {
+        if (gameState.activeMode === 'chord-builder') {
             // Chord builder stats: columns = chord types
             const testedChords = new Set();
             const testedRoots = [];
@@ -2529,7 +2531,7 @@ function createIntervalTrainingGame(config) {
             return;
         }
 
-        if (statsKey === 'scale-builder') {
+        if (gameState.activeMode === 'scale-builder') {
             // Scale builder stats: columns = scale types
             const testedScales = new Set();
             const testedRoots = [];

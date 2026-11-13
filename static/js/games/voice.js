@@ -1,3 +1,4 @@
+import {spokenPrompt} from '../core/spoken-prompt.js';
 import {hasBundledVoice,bundledPrompt,playBundledVoice,cancelBundledVoice} from '../core/bundled-voice.js';
 import {hasNativeSpeech,getNativeVoices,nativeSpeech,cancelNativeSpeech} from '../core/native-playback.js';
 /**
@@ -90,6 +91,7 @@ export function isEnabled() {
  * the announcement. A newer speak()/cancel() supersedes a pending onDone.
  */
 export function speak(text, onDone, { force = false } = {}) {
+    text=spokenPrompt(text);
     const token = ++currentToken;
     const finish = (success = true) => {
         if (token !== currentToken) return;
@@ -125,7 +127,7 @@ export function speak(text, onDone, { force = false } = {}) {
         utterance.onend = () => {
             if (ended || token !== currentToken) return;
             ended = true;
-            if (index + 1 < parts.length) setTimeout(() => speakPart(index + 1), 350);
+            if (index + 1 < parts.length) setTimeout(() => speakPart(index + 1), 100);
             else finish(true);
         };
         utterance.onerror = () => { ended = true; finish(false); };

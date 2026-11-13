@@ -16,6 +16,7 @@ export function cancelBundledVoice(){generation++;clearTimeout(timer);if(active)
 export function playBundledVoice(clips,{volume,rate},done){
     if(!clips || typeof Audio==='undefined')return false;
     cancelBundledVoice();const token=generation;
+    for(const clip of clips)mediaURL(clip.file).catch(()=>{});
     let index=0,finished=false;
     const finish=success=>{if(finished||token!==generation)return;finished=true;cancelBundledVoice();done(success);};
     const next=()=>{

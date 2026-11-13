@@ -1,18 +1,15 @@
 export const chordSizes=await fetch(new URL('../../data/scale-chord-sizes.json',import.meta.url)).then(r=>r.json());
 export const chordSizeName=count=>chordSizes.find(s=>s.count===count)?.name || 'triad';
+export function selectedChordSize(settings){
+    if(chordSizes.some(s=>s.count===settings.chordSize))return settings.chordSize;
+    return (Array.isArray(settings.chordSizes)?settings.chordSizes:[]).find(n=>chordSizes.some(s=>s.count===n)) || 3;
+}
 export function renderChordSizes(host,settings,save){
-    const group=document.createElement('section');group.className='game-setting-group';
-    const title=document.createElement('p');title.className='game-setting-label';title.textContent='Chord sizes';group.append(title);
-    for(const size of chordSizes){
-        const label=document.createElement('label');label.style.display='block';
-        const input=document.createElement('input');input.type='checkbox';input.checked=(settings.chordSizes||[3]).includes(size.count);
-        input.addEventListener('change',()=>{
-            const selected=new Set(settings.chordSizes||[3]);
-            input.checked?selected.add(size.count):selected.delete(size.count);
-            settings.chordSizes=[...selected].sort((a,b)=>a-b);save();
-        });label.append(input,' '+size.label);group.append(label);
-    }
-    const hint=document.createElement('p');hint.className='settings-hint';
-    hint.textContent='Stack thirds from the selected scale degree. Enter root, third, fifth, then seventh, ninth, eleventh and thirteenth as requested. Audio accepts any octave.';
-    group.append(hint);host.append(group);
+    const group=document.createElement('label');group.className='game-setting-group';group.textContent='Chord size';
+    const select=document.createElement('select');select.className='game-setting-select';select.setAttribute('aria-label','Chord size');
+    for(const size of chordSizes){const option=document.createElement('option');option.value=size.count;option.textContent=size.label;select.append(option);}
+    select.value=selectedChordSize(settings);
+    select.addEventListener('change',()=>{settings.chordSize=Number(select.value);settings.chordSizes=[settings.chordSize];save();});
+    group.append(select);host.append(group);
+    const hint=document.createElement('p');hint.className='settings-hint';hint.textContent='Enter the chord in stacked-thirds order. Audio accepts one note at a time in any octave.';host.append(hint);
 }

@@ -33,8 +33,8 @@ for job in jobs:
                         '--output', str(source), url], check=True)
         subprocess.run([
             'ffmpeg', '-v', 'error', '-y', '-i', str(source), '-af',
-            'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03,'
-            'areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.06,'
+            'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.008,'
+            'areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.015,'
             'areverse,loudnorm=I=-18:TP=-1:LRA=7',
             '-ar', '24000', '-ac', '1', '-c:a', 'aac', '-b:a', '64k', str(output)
         ], check=True)

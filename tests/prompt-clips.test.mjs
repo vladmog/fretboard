@@ -6,7 +6,7 @@ const {entries}=JSON.parse(fs.readFileSync(new URL('../static/data/voice-faye.js
 test('bundled prompts preserve musical names and prefer complete phrases',()=>{
  const clips=compilePrompt('C sharp\nMinor seventh',entries);
  assert.deepEqual(clips.map(c=>c.file),[entries['c sharp'],entries['minor seventh']]);
- assert.equal(clips[1].pauseMs,350);
+ assert.equal(clips[1].pauseMs,100);
  assert.ok(compilePrompt('b flat is the major third. Find the perfect fifth',entries));
  assert.ok(compilePrompt('C Harmonic Minor. Degree 7',entries));
  assert.ok(compilePrompt('major fourteenth from E flat',entries));

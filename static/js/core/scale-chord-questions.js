@@ -1,7 +1,8 @@
+import {drillChord} from './scale-chord-drills.js';
 import { SCALES, CHORD_TYPES, buildScale, getNoteIndex } from './music-theory.js';
 export const TRIAD_SCALES = Object.keys(SCALES).filter(key => SCALES[key].intervals.length === 7);
 export function scaleChordQuestions(roots, scales, sizes = [3]) {
-    const counts=[...new Set((Array.isArray(sizes)?sizes:[3]).filter(n=>Number.isInteger(n)&&n>=3&&n<=7))];
+    const counts=[...new Set((Array.isArray(sizes)?sizes:[Number(sizes)||3]).filter(n=>Number.isInteger(n)&&n>=3&&n<=7))];
     const questions = [];
     for (const scaleRoot of roots) for (const scaleType of scales) {
         if (!TRIAD_SCALES.includes(scaleType)) continue;
@@ -17,7 +18,8 @@ export function scaleChordQuestions(roots, scales, sizes = [3]) {
                     const delta=((p-pitches[0]-natural[i]+18)%12)-6;
                     return (delta<0?'b'.repeat(-delta):'#'.repeat(delta))+String(1+i*2);
                 });
-                questions.push({root:notes[0],chordType,scaleRoot,scaleType,degree:degree+1,notes,intervals,chordSize:count});
+                const drill=drillChord(scaleRoot,scaleType,degree+1,count);
+                questions.push({...drill,root:notes[0],chordType,scaleRoot,scaleType,degree:degree+1,notes,intervals,formula:intervals,chordSize:count});
             }
         }
     }
@@ -38,6 +40,7 @@ export function scaleChordDegree(question, roman = false) {
 }
 
 export function scaleChordName(question) {
+    if(question.label)return question.label;
     const intervals=question.intervals;
     if(!intervals)return CHORD_TYPES[question.chordType].name;
     const exact=Object.values(CHORD_TYPES).find(c=>c.intervals.join(',')===intervals.join(','));
