@@ -45,3 +45,16 @@ test('choices put familiar chord families first and preserve that order for exte
   assert.ok(options.findIndex(o=>o.quality.startsWith('0,3,7,10'))<options.findIndex(o=>o.quality.startsWith('0,4,8,11')));
  }
 });
+
+test('answer choices are limited to selected scales for every chord size',()=>{
+ const scales=['major','natural_minor'];
+ assert.deepEqual(chordQualityOptions(4,scales).map(o=>o.label).sort(),
+  ['Dominant 7th','Half-diminished 7th','Major 7th','Minor 7th']);
+ for(let size=3;size<=7;size++){
+  const expected=new Set(scales.flatMap(scale=>Array.from({length:7},(_,i)=>drillChord('C',scale,i+1,size).quality)));
+  assert.deepEqual(new Set(chordQualityOptions(size,scales).map(o=>o.quality)),expected);
+ }
+ assert.ok(chordQualityOptions(4,['harmonic_minor']).some(o=>o.label==='Minor-major 7th'));
+ assert.ok(chordQualityOptions(4,['harmonic_minor']).some(o=>o.label==='Augmented major 7th'));
+ assert.deepEqual(chordQualityOptions(4,[]),[]);
+});
