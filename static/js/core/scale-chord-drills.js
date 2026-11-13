@@ -32,7 +32,18 @@ export function chordQualityOptions(size){
  for(const scale of TRIAD_SCALES)for(let degree=1;degree<=7;degree++){
   const q=drillChord('C',scale,degree,size);unique.set(q.quality,{quality:q.quality,label:q.label});
  }
- return [...unique.values()].sort((a,b)=>a.label.localeCompare(b.label));
+ // A practical teaching order, not a genre-specific frequency measurement.
+ const order=data.commonQualityOrder[Number(size)===3?'triads':'sevenths'];
+ const rank=option=>{
+  const pitches=option.quality.split(',').map(Number);
+  const family=order.indexOf(pitches.slice(1,Number(size)===3?3:4).join(','));
+  const alterations=pitches.slice(4).filter((pitch,i)=>pitch!==[2,5,9][i]).length;
+  return [family<0?order.length:family,alterations];
+ };
+ return [...unique.values()].sort((a,b)=>{
+  const ar=rank(a),br=rank(b);
+  return ar[0]-br[0]||ar[1]-br[1]||a.label.localeCompare(b.label);
+ });
 }
 
 function intervalLabel(pitch, degree) {
