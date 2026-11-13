@@ -156,3 +156,34 @@ Phrase Trail identifies complete chords and seventh-chord shells from up to the 
 relative to the selected root. It shows alternatives for ambiguous pitch sets,
 and labels inferred missing fifths explicitly. It starts after three notes, does not invent missing roots/thirds/sevenths, and does not claim a key from a selected root alone.
 Changing the root updates the degree without discarding the notes.
+
+## Deferred Xcode recommendations (November 11, 2026)
+
+Decision: document these suggestions and leave them alone for now. No build-setting
+or Run-scheme changes were authorized as part of this review. These recommendations
+were not evidence of an identified security problem; “safe updates” meant low risk
+to apply, not fixes for known security vulnerabilities.
+
+Reviewed recommendations:
+- Enable recommended compiler warnings: useful maintenance checks, primarily for
+  C/Objective-C code in the displayed list; limited immediate effect on this app.
+- Enable Objective-C weak references in manual retain/release, Debug and Release:
+  low-risk compatibility setting; little practical effect on our Swift sources.
+- Whole-module optimization for Release: potentially useful runtime optimization,
+  but its benefit has not been measured on the user's iPhone.
+- Build active architecture only in Debug: development build-time convenience.
+- Enable testability in Debug: support for automated tests, not a user-facing fix.
+- Generated asset-symbol extensions and string-catalog symbol generation: optional
+  conveniences with little immediate benefit for the current web-rendered UI.
+- Inherit development team from project settings: optional signing cleanup. If
+  revisited, preserve the current team and bundle identifier; the team is currently
+  configured on the target, so do not simply remove that setting.
+
+The shared Xcode Run scheme currently uses Debug with Swift optimization disabled;
+Release uses optimized compilation. The detector's synthetic performance tests use
+optimized code. Comparing a Release build on the physical iPhone may be useful in
+future latency investigations, but switching the Run scheme is deferred too.
+Release installation does not require App Store publication. No recommendation
+above should be described as a proven latency improvement without measurement.
+
+Reference: https://developer.apple.com/documentation/Xcode/build-settings-reference
