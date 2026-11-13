@@ -250,3 +250,15 @@ Question dictation omits the chord size, says “minor” for natural minor, and
 omits “find” across games. Faye clips have shorter edge silence, no added gap
 between adjacent phrases, and shorter punctuation pauses. Browser playback
 prefetches the whole prompt to avoid loading a clip between spoken phrases.
+
+## Scale Chord Drills: root and spelling practice
+
+Enable **Include scale root and answer chord root first** to add a root-answer
+stage before chord quality. Turn it off for scale-type and degree-only questions.
+Choose **Chromatic circle** to accept a pitch by touch or instrument, or
+**Natural notes with accidental dragging** to require exact spelling. Drag
+clockwise for sharps and counterclockwise for flats: 30 degrees is one accidental,
+60 degrees is a double. The center previews the selected spelling; release to
+submit. Keyboard users can select a letter, adjust with left/right arrows, and
+press Enter. Audio cannot establish spelling, so the strict root stage requires
+the note control. Each Gauntlet step saves both options independently.

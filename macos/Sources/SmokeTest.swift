@@ -102,7 +102,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
                     input.checked=input.closest('label').textContent.includes('Scale Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.73')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.74')) throw new Error('Displayed version is stale');
                 if(!document.querySelector('.voice-settings-voice select')?.selectedOptions[0]?.textContent.includes('Faye'))throw new Error('Bundled Faye is not the default voice');
                 document.getElementById('game-settings-close').click();
             }
@@ -159,6 +159,35 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
             observeRounds(null);
             games.push({id:option.value,diagnostic,started:!!document.querySelector('#game-content svg, #game-content .ear-training-btn, #game-content .degree-counting-round, #game-content .scale-chord-drill'),answered,advanced,consumedPluck,title:text.trim().slice(0,60)});
         }
+        picker.value='scale-chord-drills';picker.dispatchEvent(new Event('change',{bubbles:true}));
+        for(const rootInput of ['circle','spelling']){
+            ScaleChordDrills.configuration.set({...drillsConfig,roots:['C#'],scales:['lydian'],askRoot:true,rootInput});
+            for(let attempt=0;attempt<12;attempt++){
+                ScaleChordDrills.startRound();
+                const degree=Number(document.querySelector('.scale-chord-drill-prompt p').textContent.split(' ')[1]);
+                const expected=buildScale('C#','lydian').notes[degree-1];
+                const answers=document.querySelector('.scale-chord-drill-answers');
+                if(!answers.hidden)throw new Error('Qualities exposed before root answer');
+                if(rootInput==='circle'){
+                    document.querySelector(`.chord-root-note[data-pitch="${getNoteIndex(expected)}"]`).click();
+                }else{
+                    Games.handleInstrument({type:'note',midi:48+getNoteIndex(expected),instrument:'guitar'});
+                    if(!answers.hidden)throw new Error('Audio bypassed spelling check');
+                    const wrong=[...document.querySelectorAll('.chord-root-note')].find(b=>b.textContent!==expected[0]);
+                    wrong.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+                    if(!answers.hidden)throw new Error('Wrong spelling accepted');
+                    const letter=[...document.querySelectorAll('.chord-root-note')].find(b=>b.textContent===expected[0]);
+                    for(const accidental of expected.slice(1))letter.dispatchEvent(new KeyboardEvent('keydown',{key:accidental==='#'?'ArrowRight':'ArrowLeft',bubbles:true}));
+                    letter.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+                }
+                if(answers.hidden||isAwaitingAdvance())throw new Error('Root did not transition to quality stage');
+                const {drillChord}=await import('./static/js/core/scale-chord-drills.js');
+                const quality=drillChord('C#','lydian',degree,3).label;
+                [...answers.querySelectorAll('button')].find(b=>b.querySelector('strong').textContent===quality).click();
+                if(!isAwaitingAdvance())throw new Error('Root-plus-quality round did not complete');
+            }
+        }
+        ScaleChordDrills.configuration.set({...drillsConfig,askRoot:false,rootInput:'circle'});
         localStorage.setItem('fretboard-gauntlet-settings',JSON.stringify({sequence:[{game:'interval-training',seconds:6},{game:'interval-training',seconds:6}]}));
         picker.value='gauntlet';picker.dispatchEvent(new Event('change',{bubbles:true}));
         const {IntervalTraining}=await import('./static/js/games/interval-training.js');
