@@ -33,9 +33,20 @@ Fretboard does not record, amplify, or add effects to instrument input. Game aud
 
 The detector is monophonic: play one note at a time. Mute briefly before repeating a note. The background-noise threshold adjusts live. Disconnects and audio interruptions stop listening; refresh and restart. The app stops capture in the background and does not request background microphone access.
 
+## Scale Chord Builder with instrument input
+
+Choose **Games → Scale Chord Builder**. Given a scale and degree, play the
+triad's root, third, then fifth as separate notes, in any octave. A wrong note
+restarts the sequence after the red flash. Once complete, a fresh note advances.
+In Bass mode, D4 repeats the question without grading it. Circle taps also work.
+
+Add **Scale Chord Builder** to a Gauntlet like any other game. Each step keeps
+its own scale/root choices, degree display, colors, and reference-cross settings.
+You can repeat it with different configurations in the same saved routine.
+
 ## Validation and limits
 
-- Simulator: bundled web modules, all 15 game modes, instrument-event routing, exact-octave rainbow overlays, cleanup, and the displayed version are checked using `--smoke-test` as a launch argument. The report is written to the app's Documents/smoke.json.
+- Simulator: bundled web modules, all 18 game modes, instrument-event routing, exact-octave rainbow overlays, cleanup, and the displayed version are checked using `--smoke-test` as a launch argument. The report is written to the app's Documents/smoke.json.
 - Launch with `--show-audio-controls` to inspect the native audio sheet without starting capture.
 - Shared native algorithm tests: `./macos/test.sh`.
 - Web suite: `node --test tests/*.test.mjs`.
