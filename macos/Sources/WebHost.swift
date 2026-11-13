@@ -8,6 +8,7 @@ final class WebHost: NSObject, WKURLSchemeHandler, WKNavigationDelegate, WKScrip
         self.root=root
         super.init()
         let config=WKWebViewConfiguration()
+        config.mediaTypesRequiringUserActionForPlayback=[] // Local game prompts follow audio-input events too.
         #if os(iOS)
         config.allowsInlineMediaPlayback=true
         #endif
@@ -25,7 +26,7 @@ final class WebHost: NSObject, WKURLSchemeHandler, WKNavigationDelegate, WKScrip
         guard file.path.hasPrefix(root.standardizedFileURL.path+"/"), let data=try? Data(contentsOf:file) else {
             urlSchemeTask.didFailWithError(URLError(.fileDoesNotExist)); return
         }
-        let mime=["html":"text/html","js":"application/javascript","css":"text/css","json":"application/json","svg":"image/svg+xml","png":"image/png","wav":"audio/wav"]
+        let mime=["html":"text/html","js":"application/javascript","css":"text/css","json":"application/json","svg":"image/svg+xml","png":"image/png","wav":"audio/wav","m4a":"audio/mp4"]
         let response=HTTPURLResponse(url:url,statusCode:200,httpVersion:"HTTP/1.1",headerFields:[
             "Content-Type":mime[file.pathExtension] ?? "application/octet-stream",
             "Access-Control-Allow-Origin":"*",

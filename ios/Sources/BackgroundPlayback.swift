@@ -4,16 +4,19 @@ import AVFoundation
 // The existing web game remains the sole authority for questions and scoring.
 @MainActor final class BackgroundPlayback: NSObject, AVSpeechSynthesizerDelegate {
     private let speech=AVSpeechSynthesizer()
+    private let clips=BundledPromptPlayer()
     private var utterances=[ObjectIdentifier:Int]()
     private var players=[AVAudioPlayer]()
     var onSpeechEnd: ((Int,Bool)->Void)?
     override init() { super.init(); speech.delegate=self }
     func receive(_ message:[String:Any]) {
         switch message["action"] as? String {
-        case "cancel-speech": speech.stopSpeaking(at:.immediate)
+        case "cancel-speech": speech.stopSpeaking(at:.immediate); clips.stop()
         case "speak":
             guard let text=message["text"] as? String, let id=message["id"] as? Int else { return }
             speech.stopSpeaking(at:.immediate)
+            clips.stop()
+            if clips.play(message, completion:{ [weak self] success in self?.onSpeechEnd?(id,success) }) { return }
             let utterance=AVSpeechUtterance(string:text)
             utterance.volume=Float(max(0,min(1,message["volume"] as? Double ?? 1)))
             utterance.rate=AVSpeechUtteranceDefaultSpeechRate*Float(max(0.5,min(1.5,message["rate"] as? Double ?? 1)))
@@ -33,7 +36,7 @@ import AVFoundation
         default: break
         }
     }
-    func stop() { speech.stopSpeaking(at:.immediate); players.forEach{$0.stop()}; players=[] }
+    func stop() { clips.stop(); speech.stopSpeaking(at:.immediate); players.forEach{$0.stop()}; players=[] }
     nonisolated func speechSynthesizer(_ synthesizer:AVSpeechSynthesizer,didFinish utterance:AVSpeechUtterance) {
         Task { @MainActor in self.finish(utterance,true) }
     }
@@ -81,5 +84,56 @@ import AVFoundation
         players.removeAll{!$0.isPlaying}
         if players.count>=8 { players.removeFirst().stop() }
         if let player=try? AVAudioPlayer(data:data) { players.append(player);player.play() }
+    }
+}
+
+
+// Each file is shipped in the app. Prepare the complete sequence before playing
+// so a missing asset falls back to system speech without a half-spoken prompt.
+@MainActor private final class BundledPromptPlayer: NSObject, AVAudioPlayerDelegate {
+    private var queue:[(AVAudioPlayer,Double)]=[]
+    private var index=0
+    private var pending:DispatchWorkItem?
+    private var completion:((Bool)->Void)?
+    func stop() {
+        pending?.cancel();pending=nil
+        queue.forEach{$0.0.stop()};queue=[];index=0;completion=nil
+    }
+    func play(_ message:[String:Any],completion:@escaping (Bool)->Void)->Bool {
+        guard let items=message["clips"] as? [[String:Any]], !items.isEmpty,items.count<=100,
+              let root=Bundle.main.resourceURL?.appendingPathComponent("web/static/audio/faye") else {return false}
+        var prepared:[(AVAudioPlayer,Double)]=[]
+        for item in items {
+            guard let file=item["file"] as? String,
+                  file.range(of:"^[0-9]{3}\\.m4a$",options:.regularExpression) != nil,
+                  let player=try? AVAudioPlayer(contentsOf:root.appendingPathComponent(file)) else {return false}
+            player.volume=Float(max(0,min(1,message["volume"] as? Double ?? 1)))
+            player.enableRate=true;player.rate=Float(max(0.5,min(1.5,message["rate"] as? Double ?? 1)))
+            player.delegate=self;player.prepareToPlay()
+            prepared.append((player,max(0,min(1,(item["pauseMs"] as? Double ?? 0)/1000))))
+        }
+        stop();queue=prepared;self.completion=completion;next();return true
+    }
+    private func finish(_ success:Bool){let done=completion;stop();done?(success)}
+    private func next(){
+        guard index<queue.count else {finish(true);return}
+        let (player,delay)=queue[index]
+        let work=DispatchWorkItem { [weak self,weak player] in
+            guard let self,let player else{return}
+            if !player.play(){self.finish(false)}
+        }
+        pending=work;DispatchQueue.main.asyncAfter(deadline:.now()+delay,execute:work)
+    }
+    nonisolated func audioPlayerDidFinishPlaying(_ player:AVAudioPlayer,successfully flag:Bool){
+        Task { @MainActor in
+            guard self.index<self.queue.count,self.queue[self.index].0 === player else{return}
+            if flag {self.index+=1;self.next()}else{self.finish(false)}
+        }
+    }
+    nonisolated func audioPlayerDecodeErrorDidOccur(_ player:AVAudioPlayer,error:Error?){
+        Task { @MainActor in
+            guard self.index<self.queue.count,self.queue[self.index].0 === player else{return}
+            self.finish(false)
+        }
     }
 }

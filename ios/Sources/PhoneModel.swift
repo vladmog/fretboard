@@ -176,6 +176,8 @@ import WebKit
     }
     func send(_ type: String) { host.send(["type":type]) }
     private func runSmoke() {
+        // Smoke tests play silent fixtures but never capture live input.
+        try? AVAudioSession.sharedInstance().setCategory(.playback,mode:.default,options:[.mixWithOthers])
         guard let url=Bundle.main.url(forResource:"smoke",withExtension:"js"), let script=try? String(contentsOf:url) else { smokeResult="Missing smoke test"; return }
         let phoneScript = """
         const result = await \(script);

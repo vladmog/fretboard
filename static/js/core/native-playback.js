@@ -16,6 +16,7 @@ export function nativePlayback(message){
 }
 export function nativeSpeech(text,options,onDone){
     if(!hasNativeSpeech())return false;
+    pending.clear(); // A new prompt supersedes any canceled clip sequence.
     const id=++sequence;
     pending.set(id,onDone);
     globalThis.webkit.messageHandlers.instrument.postMessage({type:'native-playback',action:'speak',id,text,...options});

@@ -88,7 +88,8 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
                     input.checked=input.closest('label').textContent.includes('Scale Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.67')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.68')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('.voice-settings-voice select')?.selectedOptions[0]?.textContent.includes('Faye'))throw new Error('Bundled Faye is not the default voice');
                 document.getElementById('game-settings-close').click();
             }
             const text=document.getElementById('game-content').textContent;
@@ -196,6 +197,22 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
         const scaleReport=JSON.parse(localStorage.getItem('fretboard-gauntlet-settings')).lastReport;
         if(scaleReport.length!==1 || scaleReport[0].game!=='scale-chord-builder' || scaleReport[0].correct!==1 || scaleReport[0].answered!==1 || scaleReport[0].unavailable)throw new Error('Scale chord Gauntlet scoring failed');
         if(games.some(g=>!g.started||!g.answered||!g.advanced||!g.consumedPluck)) errors.push('Some games did not start or accept an answer');
+        const {bundledPrompt,playBundledVoice}=await import('./static/js/core/bundled-voice.js');
+        const promptClips=bundledPrompt('C sharp. Major third.');
+        if(promptClips?.length!==2)throw new Error('Bundled musical prompt did not resolve');
+        for(const clip of promptClips){
+            const response=await fetch('./static/audio/faye/'+clip.file);
+            if(!response.ok || (await response.arrayBuffer()).byteLength<100)throw new Error('Bundled voice asset missing');
+        }
+        const {hasNativeSpeech,nativeSpeech}=await import('./static/js/core/native-playback.js');
+        {
+            await new Promise((resolve,reject)=>{
+                const timer=setTimeout(()=>reject(new Error('Native bundled voice completion timed out')),8000);
+                const completed=success=>{clearTimeout(timer);success?resolve():reject(new Error('Bundled voice playback failed'));};
+                if(hasNativeSpeech())nativeSpeech('C sharp. Major third.',{clips:promptClips,volume:0,rate:1},completed);
+                else if(!playBundledVoice(promptClips,{volume:0,rate:1},completed)){clearTimeout(timer);reject(new Error('Bundled playback unavailable'));}
+            });
+        }
         const {APP_VERSION}=await import('./static/js/app/version.js');
         mode.value='scale'; mode.dispatchEvent(new Event('change',{bubbles:true}));
         emit({type:'preview',midi:43,instrument:'bass'});

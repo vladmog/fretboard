@@ -1,3 +1,4 @@
+import {hasBundledVoice,bundledPrompt,playBundledVoice,cancelBundledVoice} from '../core/bundled-voice.js';
 import {hasNativeSpeech,getNativeVoices,nativeSpeech,cancelNativeSpeech} from '../core/native-playback.js';
 /**
  * Voice announcements for game questions (Web Speech API).
@@ -15,9 +16,11 @@ const synth = (typeof window !== 'undefined' && 'speechSynthesis' in window) ? w
 const store = createSettingsStore('fretboard-voice-settings', {
     enabled: false,
     voiceURI: null,
+    bundledVoice: true,
     rate: 1
 }, s => {
     s.enabled = s.enabled === true;
+    s.bundledVoice = s.bundledVoice !== false;
     if (typeof s.voiceURI !== 'string') s.voiceURI = null;
     if (![0.9, 1, 1.1].includes(s.rate)) s.rate = 1;
 });
@@ -78,7 +81,7 @@ let lastText = '';
 let currentToken = 0;
 
 export function isEnabled() {
-    return !!((synth || hasNativeSpeech()) && settings.enabled);
+    return !!((synth || hasNativeSpeech() || hasBundledVoice()) && settings.enabled);
 }
 
 /**
@@ -93,7 +96,13 @@ export function speak(text, onDone, { force = false } = {}) {
         currentToken++;
         if (onDone) onDone(success);
     };
-    if (text && (force || settings.enabled) && nativeSpeech(text,{rate:settings.rate,volume:voiceVolume(),voiceURI:pickVoice()?.voiceURI || settings.voiceURI},finish)) { lastText=text; return; }
+    cancelBundledVoice();
+    const clips=settings.bundledVoice ? bundledPrompt(text) : null;
+    if (text && (force || settings.enabled) && nativeSpeech(text,{clips,rate:settings.rate,volume:voiceVolume(),voiceURI:pickVoice()?.voiceURI || settings.voiceURI},finish)) { lastText=text; return; }
+    if(text && (force || settings.enabled) && clips){
+        synth?.cancel();
+        if(playBundledVoice(clips,{volume:voiceVolume(),rate:settings.rate},finish)){lastText=text;return;}
+    }
     if (!text || !synth || (!force && !isEnabled())) {
         if (onDone) onDone(force && !synth ? false : undefined);
         return;
@@ -137,6 +146,7 @@ export function repeat() {
 export function cancel() {
     currentToken++;
     cancelNativeSpeech();
+    cancelBundledVoice();
     if (synth) synth.cancel();
 }
 
@@ -199,7 +209,7 @@ export function renderVoiceSettings(container) {
     label.textContent = 'Voice Announce';
     group.appendChild(label);
 
-    if (!synth) {
+    if (!synth && !hasNativeSpeech() && !hasBundledVoice()) {
         const note = document.createElement('p');
         note.className = 'voice-settings-hint';
         note.textContent = 'Speech is not supported in this browser.';
@@ -242,11 +252,11 @@ export function renderVoiceSettings(container) {
     const renderVoiceSelect = () => {
         loadVoices();
         const ranked = voices.filter(v => !NOVELTY.test(v.name)).sort((a, b) => voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name));
-        const auto = pickVoice();
-        const options = [['', 'Auto' + (auto ? ` (${auto.name})` : '')]]
+        const options = [['', 'Faye — bundled, offline']]
             .concat(ranked.map(v => [v.voiceURI, `${v.name} — ${v.lang}`]));
         voiceSelectHolder.innerHTML = '';
-        voiceSelectHolder.appendChild(makeSelect(options, settings.voiceURI || '', (val) => {
+        voiceSelectHolder.appendChild(makeSelect(options, settings.bundledVoice ? '' : (settings.voiceURI || ''), (val) => {
+            settings.bundledVoice = !val;
             settings.voiceURI = val || null;
             store.save();
         }));
@@ -256,7 +266,7 @@ export function renderVoiceSettings(container) {
 
     const hint = document.createElement('p');
     hint.className = 'voice-settings-hint';
-    hint.textContent = 'For the most natural sound, download a Premium or Enhanced voice in your device’s Spoken Content settings, then pick it here.';
+    hint.textContent = 'Faye is included with the app. Uncommon prompts use the installed system voice. No voice download is needed.';
     group.appendChild(hint);
 
     container.appendChild(group);

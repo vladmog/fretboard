@@ -211,3 +211,18 @@ off. The shared voice picker lists installed English native voices, including
 Enhanced/Premium quality labels. Download higher-quality voices in iOS speech
 accessibility settings, then reopen the app to refresh the list. Voice quality
 and speaker loudness still require a listening check on the physical phone.
+
+## Bundled Faye prompts
+
+Version 1.1.68 ships Faye recordings for musical note names, intervals, scale
+and chord qualities, degree numbers, and matrix directions. Faye is the default;
+no device voice downloads, account, or network connection are required for
+these prompts. Existing voice volume and speed settings also apply to recordings.
+The voice picker can still select an installed system voice instead.
+
+Prompts are assembled from local clips. If any phrase is unknown, the entire
+prompt falls back to the installed system voice so no instruction is omitted.
+On iPhone, AVAudioPlayer handles the sequence, including locked-screen practice.
+Question changes and Stop cancel the current sequence. Web/Mac use local HTML
+audio playback. Clips and their mapping live in static/audio/faye and
+static/data/voice-faye.json; generation is a development task, never an app API.
