@@ -106,6 +106,10 @@
     "major thirteenth": "101.m4a",
     "minor fourteenth": "102.m4a",
     "major fourteenth": "103.m4a",
-    "double octave": "104.m4a"
+    "double octave": "104.m4a",
+    "seventh chord": "105.m4a",
+    "ninth chord": "106.m4a",
+    "eleventh chord": "107.m4a",
+    "thirteenth chord": "108.m4a"
   }
 }

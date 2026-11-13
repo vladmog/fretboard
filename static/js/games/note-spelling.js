@@ -5,7 +5,7 @@ export function needsSpellingRetry(state, pitch, spelling) {
     if (!spelling) return false;
     let expected;
     if (state.activeMode === 'chord-builder') {
-        expected = Theory.buildChord(state.currentRoot, state.currentChordType).notes[state.currentDegreeIndex];
+        expected = (state.scaleChordQuestion?.notes || Theory.buildChord(state.currentRoot, state.currentChordType).notes)[state.currentDegreeIndex];
     } else if (state.activeMode === 'scale-builder') {
         expected = Theory.buildScale(state.currentRoot, state.currentScaleType).notes[state.currentDegreeIndex];
     }

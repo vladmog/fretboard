@@ -1,7 +1,8 @@
+import {renderChordSizes,chordSizeName} from './scale-chord-settings.js';
 import { readGameSettings, writeGameSettings } from './settings-context.js';
 import { beginObservedRound } from './round-observer.js';
 import { attachRotatableCross } from './rotatable-cross.js';
-import { TRIAD_SCALES, scaleChordQuestions, scaleChordDegree } from '../core/scale-chord-questions.js';
+import { TRIAD_SCALES, scaleChordQuestions, scaleChordDegree, scaleChordName, scaleChordMIDIs } from '../core/scale-chord-questions.js';
 import { routeNextRound } from './round-routing.js';
 import { relativeIntervalQuestion } from '../core/relative-interval-question.js';
 import { needsSpellingRetry } from './note-spelling.js';
@@ -78,6 +79,7 @@ function createIntervalTrainingGame(config) {
         highlightScaleNotes: false,
         relativeToPreviousAnswer: false,
         enabledScales: [...ALL_SCALE_TYPES],
+        chordSizes: [3],
         enabledChords: [...ALL_CHORD_TYPES]
     };
 
@@ -133,7 +135,10 @@ function createIntervalTrainingGame(config) {
                     settings.gameMode = 'root-to-interval';
                 }
             }
-            if (config.scaleChords) settings.gameMode = 'chord-builder';
+            if (config.scaleChords) {
+                settings.gameMode = 'chord-builder';
+                settings.chordSizes=(Array.isArray(settings.chordSizes)?settings.chordSizes:[3]).filter(n=>Number.isInteger(n)&&n>=3&&n<=7);
+            }
         } catch (e) {
             console.error('Failed to load interval training settings:', e);
         }
@@ -300,6 +305,10 @@ function createIntervalTrainingGame(config) {
     // ---- Helper functions ----
 
     function getBuilderNoteName(noteIndex) {
+        if(gameState.scaleChordQuestion){
+            const note=gameState.scaleChordQuestion.notes.find(n=>MusicTheory.getNoteIndex(n)===noteIndex);
+            if(note)return note;
+        }
         if (gameState.activeMode === 'chord-builder') {
             const chord = MusicTheory.buildChord(gameState.currentRoot, gameState.currentChordType);
             const spelling = chord.noteSpelling[noteIndex];
@@ -323,14 +332,14 @@ function createIntervalTrainingGame(config) {
 
     function showScaleChordHeading(text, api) {
         const q = gameState.scaleChordQuestion;
-        text.textContent = `${q.scaleRoot} ${MusicTheory.SCALES[q.scaleType].name} · ${scaleChordDegree(q, settings.romanDegrees)}`;
+        text.textContent = `${q.scaleRoot} ${MusicTheory.SCALES[q.scaleType].name} · ${scaleChordDegree(q, settings.romanDegrees)}${q.chordSize>3?' · '+chordSizeName(q.chordSize):''}`;
         text.setAttribute('font-size', api.size * 0.045);
         text.setAttribute('y', api.center - api.size * (gameState.answered ? 0.14 : 0.06));
         if (gameState.answered) {
             const chord = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
             chord.setAttribute('x', api.center);
             chord.setAttribute('dy', api.size * 0.065);
-            chord.textContent = gameState.currentRoot + ' ' + MusicTheory.CHORD_TYPES[gameState.currentChordType].name;
+            chord.textContent = gameState.currentRoot + ' ' + (gameState.scaleChordQuestion ? scaleChordName(gameState.scaleChordQuestion) : MusicTheory.CHORD_TYPES[gameState.currentChordType].name);
             text.appendChild(chord);
         }
     }
@@ -371,11 +380,11 @@ function createIntervalTrainingGame(config) {
                 notesText.setAttribute('y', center + s * 0.06);
             }
         } else if (mode === 'chord-builder') {
-            const chordName = MusicTheory.CHORD_TYPES[gameState.currentChordType].name;
+            const chordName = (gameState.scaleChordQuestion ? scaleChordName(gameState.scaleChordQuestion) : MusicTheory.CHORD_TYPES[gameState.currentChordType].name);
             const center = api.center;
             const s = api.size;
             const q = gameState.scaleChordQuestion;
-            intervalText.textContent = q ? `${q.scaleRoot} ${MusicTheory.SCALES[q.scaleType].name} · ${scaleChordDegree(q, settings.romanDegrees)}` : gameState.currentRoot + ' ' + chordName;
+            intervalText.textContent = q ? `${q.scaleRoot} ${MusicTheory.SCALES[q.scaleType].name} · ${scaleChordDegree(q, settings.romanDegrees)}${q.chordSize>3?' · '+chordSizeName(q.chordSize):''}` : gameState.currentRoot + ' ' + chordName;
             if (q) intervalText.setAttribute('font-size', s * 0.045);
             intervalText.setAttribute('y', center - s * 0.06);
             if (gameState.scaleChordQuestion) showScaleChordHeading(intervalText, api);
@@ -740,8 +749,8 @@ function createIntervalTrainingGame(config) {
         };
         explanation.textContent = 'Train your ear and theory knowledge by identifying intervals on the chromatic circle. ' + modeDescriptions[settings.gameMode];
         if (config.scaleChords) explanation.textContent = globalThis.webkit?.messageHandlers?.instrument
-            ? 'Build the triad on the given scale degree. Play its root, third, then fifth one note at a time, in any octave, or tap the circle. After completing the chord, play a fresh note to advance.'
-            : 'Build the triad on the given scale degree. Enter its root, third, then fifth on the circle.';
+            ? 'Build the requested chord on the given scale degree. Play its notes in stacked-thirds order, one at a time in any octave, or tap the circle. After completing the chord, play a fresh note to advance.'
+            : 'Build the requested chord on the given scale degree. Enter its notes in stacked-thirds order on the circle.';
         wrapper.appendChild(explanation);
 
         gameState.activeMode = settings.gameMode;
@@ -765,6 +774,7 @@ function createIntervalTrainingGame(config) {
     }
 
     function validateSettings() {
+        if(config.scaleChords && !(settings.chordSizes||[3]).some(n=>Number.isInteger(n)&&n>=3&&n<=7)){alert('Select at least one chord size.');return false;}
         if (settings.gameMode === 'scale-builder' || config.scaleChords) {
             if (settings.enabledScales.length === 0) {
                 alert('Please enable at least one scale type in settings.');
@@ -811,6 +821,7 @@ function createIntervalTrainingGame(config) {
         modalBody.innerHTML = '';
         renderAnnouncementOrder(modalBody, settings, saveSettings);
         if (config.scaleChords) {
+            renderChordSizes(modalBody,settings,saveSettings);
             const group = document.createElement('label');
             group.className = 'game-setting-group';
             const crossLabel = document.createElement('label');
@@ -1314,7 +1325,7 @@ function createIntervalTrainingGame(config) {
     // ---- Game Logic ----
 
     function buildQuestionPool(mode) {
-        if (config.scaleChords) return scaleChordQuestions(settings.enabledRoots, settings.enabledScales);
+        if (config.scaleChords) return scaleChordQuestions(settings.enabledRoots, settings.enabledScales, settings.chordSizes||[3]);
         const pool = [];
         if (mode === 'scale-builder') {
             for (const root of settings.enabledRoots) {
@@ -1425,10 +1436,10 @@ function createIntervalTrainingGame(config) {
         } else if (mode === 'chord-builder') {
             gameState.currentChordType = q.chordType;
             const chordFormula = MusicTheory.CHORD_TYPES[q.chordType];
-            gameState.chordNotes = chordFormula.intervals.map(interval =>
+            gameState.chordNotes = config.scaleChords ? q.notes.map(MusicTheory.getNoteIndex) : chordFormula.intervals.map(interval =>
                 (gameState.currentRootIndex + MusicTheory.INTERVALS[interval]) % 12
             );
-            gameState.chordIntervals = chordFormula.intervals;
+            gameState.chordIntervals = config.scaleChords ? q.intervals : chordFormula.intervals;
             gameState.currentDegreeIndex = 0;
             gameState.hadMistake = false;
         } else if (mode === 'interval-to-interval') {
@@ -2123,7 +2134,7 @@ function createIntervalTrainingGame(config) {
         const rootText = api.questionGroup.querySelector('.question-root');
         const notesText = api.questionGroup.querySelector('.question-notes');
         if (intervalText) {
-            intervalText.textContent = gameState.currentRoot + ' ' + MusicTheory.CHORD_TYPES[gameState.currentChordType].name;
+            intervalText.textContent = gameState.currentRoot + ' ' + (gameState.scaleChordQuestion ? scaleChordName(gameState.scaleChordQuestion) : MusicTheory.CHORD_TYPES[gameState.currentChordType].name);
             if (gameState.scaleChordQuestion) showScaleChordHeading(intervalText, api);
         }
         if (rootText && notesText) {
@@ -2137,7 +2148,7 @@ function createIntervalTrainingGame(config) {
         const gamesState = GameSession.getState();
         if (gamesState && gamesState.soundEnabled && !voiceInput.enabled) {
             const useFlats = MusicTheory.shouldUseFlats(gameState.currentRoot);
-            const chordNoteNames = gameState.chordNotes.map(noteIdx => {
+            const chordNoteNames = gameState.scaleChordQuestion ? scaleChordMIDIs(gameState.scaleChordQuestion,GAME_OCTAVE*12+12).map((midi,i)=>gameState.scaleChordQuestion.notes[i]+String(Math.floor(midi/12)-1)) : gameState.chordNotes.map(noteIdx => {
                 const name = MusicTheory.getNoteName(noteIdx, useFlats);
                 return name + getNoteOctave(noteIdx, gameState.currentRootIndex);
             });

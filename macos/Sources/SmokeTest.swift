@@ -57,12 +57,12 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
         const {buildScale,getNoteIndex}=await import('./static/js/core/music-theory.js');
         const {ScaleChordBuilder}=await import('./static/js/games/interval-training.js');
         const scaleConfig={...ScaleChordBuilder.configuration.get(),gameMode:'chord-builder',enabledRoots:['C'],enabledScales:['major'],romanDegrees:false,showReferenceCross:true,freeReferenceCross:true,highlightScaleNotes:true};
-        const solveScaleChord=async (wrongFirst=false) => {
+        const solveScaleChord=async (wrongFirst=false,count=3) => {
             const heading=document.querySelector('#game-content .question-interval').textContent;
             const degree=Number(heading.split('·')[1].trim());
             if(!Number.isInteger(degree)||degree<1||degree>7)throw new Error('Missing scale degree prompt');
             const scale=buildScale('C','major').notes.map(getNoteIndex);
-            const notes=[0,2,4].map(offset=>36+scale[(degree-1+offset)%7]);
+            const notes=Array.from({length:count},(_,i)=>i*2).map(offset=>36+scale[(degree-1+offset)%7]);
             if(wrongFirst){
                 emit({type:'note',midi:notes[0]+1,instrument:'bass'});
                 if(isAwaitingAdvance())throw new Error('Wrong scale chord note accepted');
@@ -71,7 +71,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
             if(Games.handleInstrument({type:'note',midi:62,instrument:'bass'})!=='Question repeated.' || isAwaitingAdvance())throw new Error('Scale chord replay altered the round');
             for(const [i,midi] of notes.entries()){
                 emit({type:'note',midi,instrument:'bass'});
-                if(i<2 && isAwaitingAdvance())throw new Error('Scale chord completed before all three notes');
+                if(i<count-1 && isAwaitingAdvance())throw new Error('Scale chord completed before all three notes');
             }
             if(!isAwaitingAdvance())throw new Error('Scale chord did not accept instrument triad: '+JSON.stringify({heading,notes,settings:ScaleChordBuilder.configuration.get(),text:document.getElementById('game-content').textContent}));
             return {notes,wrongFirst};
@@ -88,7 +88,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
                     input.checked=input.closest('label').textContent.includes('Scale Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.68')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.69')) throw new Error('Displayed version is stale');
                 if(!document.querySelector('.voice-settings-voice select')?.selectedOptions[0]?.textContent.includes('Faye'))throw new Error('Bundled Faye is not the default voice');
                 document.getElementById('game-settings-close').click();
             }
@@ -183,7 +183,15 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
         const gauntletPassed=gauntletStarted && switched && report.length===2 && report.every(row=>row.played===6 && row.presented>=1) && report[0].answered===1 && report[1].answered===0 && !document.querySelector('.gauntlet-status');
         if(!gauntletPassed) errors.push('Gauntlet timed transition or scoring failed: '+JSON.stringify(report));
         games.push({id:'gauntlet',started:gauntletStarted,answered:gauntletPassed,advanced:!!switched,consumedPluck:true});
-        localStorage.setItem('fretboard-gauntlet-settings',JSON.stringify({sequence:[{game:'scale-chord-builder',seconds:6,settings:scaleConfig,name:'Scale triads'}]}));
+        for(const count of [4,5,6,7]){
+            picker.value='interval-training';picker.dispatchEvent(new Event('change',{bubbles:true}));
+            ScaleChordBuilder.configuration.set({...scaleConfig,chordSizes:[count]});
+            picker.value='scale-chord-builder';picker.dispatchEvent(new Event('change',{bubbles:true}));
+            [...document.querySelectorAll('#game-content button')].find(b=>/^Start/.test(b.textContent)).click();
+            await solveScaleChord(false,count);
+        }
+        ScaleChordBuilder.configuration.set(scaleConfig);
+        localStorage.setItem('fretboard-gauntlet-settings',JSON.stringify({sequence:[{game:'scale-chord-builder',seconds:6,settings:{...scaleConfig,chordSizes:[7]},name:'Scale thirteenths'}]}));
         picker.value='interval-training';picker.dispatchEvent(new Event('change',{bubbles:true}));
         picker.value='gauntlet';picker.dispatchEvent(new Event('change',{bubbles:true}));
         const builderOption=[...document.querySelectorAll('#game-content option')].find(option=>option.value==='scale-chord-builder');
@@ -192,7 +200,8 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
         if(!document.querySelector('.gauntlet-configuration').textContent.includes('Degree display'))throw new Error('Scale chord settings unavailable in Gauntlet');
         document.querySelector('.gauntlet-configuration button').click();
         [...document.querySelectorAll('#game-content button')].find(b=>b.textContent==='Start gauntlet').click();
-        await solveScaleChord();
+        if(!document.querySelector('#game-content .question-interval').textContent.includes('thirteenth'))throw new Error('Gauntlet chord size was not applied');
+        await solveScaleChord(false,7);
         await new Promise(resolve=>setTimeout(resolve,6300));
         const scaleReport=JSON.parse(localStorage.getItem('fretboard-gauntlet-settings')).lastReport;
         if(scaleReport.length!==1 || scaleReport[0].game!=='scale-chord-builder' || scaleReport[0].correct!==1 || scaleReport[0].answered!==1 || scaleReport[0].unavailable)throw new Error('Scale chord Gauntlet scoring failed');

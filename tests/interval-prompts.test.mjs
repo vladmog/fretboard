@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createIntervalPrompts } from '../static/js/games/interval-prompts.js';
+import fs from 'node:fs';
+globalThis.localStorage={getItem:()=>null,setItem(){}};
+const originalFetch=globalThis.fetch;
+globalThis.fetch=async url=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(url,'utf8'))});
+const {createIntervalPrompts}=await import('../static/js/games/interval-prompts.js');
+globalThis.fetch=originalFetch;
 
 test('spoken interval order follows the live preference and defaults to interval first', () => {
     const state = { activeMode:'root-to-interval', currentRoot:'F#', currentSemitone:2 };
@@ -22,4 +27,10 @@ test('a standalone spoken root uses lowercase to avoid capital-letter announceme
     const state={activeMode:'root-to-interval',currentRoot:'C',currentSemitone:2};
     const {questionSpeech}=createIntervalPrompts(state,{2:'Major 2nd'},3,()=>3,()=>true);
     assert.equal(questionSpeech(),'c\nmajor second');
+});
+
+test('scale chord size is announced without changing interval training prompts',()=>{
+ const state={scaleChordQuestion:{scaleRoot:'C',scaleType:'major',degree:5,chordSize:7}};
+ const {questionSpeech}=createIntervalPrompts(state,{},3,()=>3);
+ assert.equal(questionSpeech(),'c Major. Degree 5. thirteenth chord');
 });

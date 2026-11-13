@@ -226,3 +226,13 @@ On iPhone, AVAudioPlayer handles the sequence, including locked-screen practice.
 Question changes and Stop cancel the current sequence. Web/Mac use local HTML
 audio playback. Clips and their mapping live in static/audio/faye and
 static/data/voice-faye.json; generation is a development task, never an app API.
+
+## Extended Scale Chord Builder
+
+In Scale Chord Builder settings, select any combination of Triads, Sevenths,
+Ninths, Elevenths, and Thirteenths under Chord sizes. Existing settings default
+to triads. Extensions are diatonic stacked thirds from the parent scale and
+selected degree, including its altered tones. The prompt announces the size;
+enter all 3–7 notes in order by playing one note at a time (any octave) or tapping
+the circle. Each Gauntlet entry preserves its own chord-size selection.
+Interval Training's settings and question types are unchanged.

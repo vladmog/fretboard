@@ -1,6 +1,6 @@
 # Bundled Faye voice
 
-105 short speech recordings generated with Higgsfield Seed Audio using the
+109 short speech recordings generated with Higgsfield Seed Audio using the
 user-selected Faye preset. These are app assets, not an on-device speech model.
 The phrase-to-file mapping is in `../../data/voice-faye.json`.
 
