@@ -5,7 +5,7 @@
 <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 <key>CFBundleName</key><string>Fretboard</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.1.66</string>
+<key>CFBundleShortVersionString</key><string>1.1.67</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>NSMicrophoneUsageDescription</key><string>Recognize notes played through your iRig or microphone for fretboard highlights and practice games. Audio is not recorded.</string>
 <key>UIBackgroundModes</key><array><string>audio</string></array>

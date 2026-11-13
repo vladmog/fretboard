@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {configureNativePlayback,nativePlayback,nativeSpeech,finishNativeSpeech,cancelNativeSpeech} from '../static/js/core/native-playback.js';
+import {configureNativeSpeech,getNativeVoices,configureNativePlayback,nativePlayback,nativeSpeech,finishNativeSpeech,cancelNativeSpeech} from '../static/js/core/native-playback.js';
 import * as Sound from '../static/js/core/sound.js';
 
 test('native playback is opt-in, completes speech once and cancels stale callbacks',()=>{
@@ -26,4 +26,17 @@ test('native musical cues preserve octave, intervals, chord timing and volume',a
   const count=messages.length;await Sound.playSuccess(()=>false);assert.equal(messages.length,count);
   Sound.setNoteLevel(0);await Sound.playNote('C',3);assert.equal(messages.at(-1).volume,0);
  }finally{Sound.setNoteLevel(1);configureNativePlayback(false);delete globalThis.webkit;}
+});
+
+test('native speech works without enabling background musical playback',()=>{
+ const messages=[];globalThis.webkit={messageHandlers:{instrument:{postMessage:m=>messages.push(m)}}};
+ try {
+  configureNativePlayback(false);
+  configureNativeSpeech([{voiceURI:'native-test',name:'Test Enhanced',lang:'en-US'}]);
+  assert.equal(getNativeVoices()[0].voiceURI,'native-test');
+  assert.equal(nativePlayback({action:'notes'}),false);
+  assert.equal(nativeSpeech('C major',{voiceURI:'native-test'},()=>{}),true);
+  assert.equal(messages.at(-1).voiceURI,'native-test');
+  cancelNativeSpeech();assert.equal(messages.at(-1).action,'cancel-speech');
+ } finally {configureNativeSpeech(null);delete globalThis.webkit;}
 });

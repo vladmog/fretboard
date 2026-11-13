@@ -74,7 +74,10 @@ import AVFoundation
         func u16(_ v:UInt16){ var v=v.littleEndian;withUnsafeBytes(of:&v){data.append(contentsOf:$0)} }
         func u32(_ v:UInt32){ var v=v.littleEndian;withUnsafeBytes(of:&v){data.append(contentsOf:$0)} }
         data.append(Data("RIFF".utf8));u32(UInt32(36+samples.count*2));data.append(Data("WAVEfmt ".utf8));u32(16);u16(1);u16(1);u32(UInt32(rate));u32(UInt32(rate*2));u16(2);u16(16);data.append(Data("data".utf8));u32(UInt32(samples.count*2))
-        for sample in samples { u16(UInt16(bitPattern:Int16(max(-0.5,min(0.5,sample))*32767))) }
+        // Preserve the waveform when boosted or when chord notes overlap.
+        let peak=samples.reduce(0.0){max($0,abs($1))}
+        let gain=peak > 0.89 ? 0.89/peak : 1
+        for sample in samples { u16(UInt16(bitPattern:Int16(sample*gain*32767))) }
         players.removeAll{!$0.isPlaying}
         if players.count>=8 { players.removeFirst().stop() }
         if let player=try? AVAudioPlayer(data:data) { players.append(player);player.play() }

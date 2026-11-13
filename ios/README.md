@@ -198,3 +198,16 @@ Release installation does not require App Store publication. No recommendation
 above should be described as a proven latency improvement without measurement.
 
 Reference: https://developer.apple.com/documentation/Xcode/build-settings-reference
+
+## Playback loudness and native voices
+
+Version 1.1.67 raises the default musical-note gain by 6 dB and the web limiter
+ceiling to -1 dB. Native generated notes use peak scaling rather than hard
+clipping, with a -1 dB ceiling. Existing Notes/Voice percentages are preserved.
+Listen at a lower device volume initially and adjust the balance to taste.
+
+iPhone speech now uses AVSpeechSynthesizer even when locked-screen practice is
+off. The shared voice picker lists installed English native voices, including
+Enhanced/Premium quality labels. Download higher-quality voices in iOS speech
+accessibility settings, then reopen the app to refresh the list. Voice quality
+and speaker loudness still require a listening check on the physical phone.

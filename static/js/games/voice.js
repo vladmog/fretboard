@@ -1,4 +1,4 @@
-import {hasNativePlayback,nativeSpeech,cancelNativeSpeech} from '../core/native-playback.js';
+import {hasNativeSpeech,getNativeVoices,nativeSpeech,cancelNativeSpeech} from '../core/native-playback.js';
 /**
  * Voice announcements for game questions (Web Speech API).
  * One global setting shared by every game, persisted under
@@ -34,6 +34,8 @@ const KNOWN_GOOD = /^(ava|samantha|zoe|evan|allison|susan|tom|nathan|joelle|noel
 let voices = [];
 
 function loadVoices() {
+    const native=getNativeVoices();
+    if(native){voices=native;return;}
     if (!synth) return;
     voices = synth.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang));
 }
@@ -58,7 +60,7 @@ function voiceScore(v) {
 }
 
 function pickVoice() {
-    if (voices.length === 0) loadVoices();
+    loadVoices();
     if (settings.voiceURI) {
         const chosen = voices.find(v => v.voiceURI === settings.voiceURI);
         if (chosen) return chosen;
@@ -76,7 +78,7 @@ let lastText = '';
 let currentToken = 0;
 
 export function isEnabled() {
-    return !!((synth || hasNativePlayback()) && settings.enabled);
+    return !!((synth || hasNativeSpeech()) && settings.enabled);
 }
 
 /**
@@ -91,7 +93,7 @@ export function speak(text, onDone, { force = false } = {}) {
         currentToken++;
         if (onDone) onDone(success);
     };
-    if (text && (force || settings.enabled) && nativeSpeech(text,{rate:settings.rate,volume:voiceVolume(),voiceURI:settings.voiceURI},finish)) { lastText=text; return; }
+    if (text && (force || settings.enabled) && nativeSpeech(text,{rate:settings.rate,volume:voiceVolume(),voiceURI:pickVoice()?.voiceURI || settings.voiceURI},finish)) { lastText=text; return; }
     if (!text || !synth || (!force && !isEnabled())) {
         if (onDone) onDone(force && !synth ? false : undefined);
         return;

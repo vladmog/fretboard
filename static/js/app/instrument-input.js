@@ -1,4 +1,4 @@
-import {configureNativePlayback,finishNativeSpeech} from '../core/native-playback.js';
+import {configureNativePlayback,configureNativeSpeech,finishNativeSpeech} from '../core/native-playback.js';
 import { phraseTrailVisible, showPhraseNote, clearPhraseNote, setPhraseListening } from './phrase-trail.js';
 import { addFindAudioNote, clearFindMarkers } from './find-mode.js';
 import { createPlayedNoteInput } from './played-note-input.js';
@@ -16,6 +16,7 @@ export function initInstrumentInput() {
         const data = event.detail;
         if(data?.type==='listening'){setPhraseListening(data.active);return;}
         if(data?.type==='native-speech-ended'){finishNativeSpeech(data.id,data.success);return;}
+        if(data?.type==='native-voices'){configureNativeSpeech(data.voices);return;}
         if(data?.type==='background-mode'){configureNativePlayback(data.enabled);return;}
         if(data?.type==='background-running'){document.documentElement.dataset.backgroundPractice=data.active?'active':'';document.dispatchEvent(new Event('practice-background-change'));return;}
         if(data?.type==='background-ping'){document.dispatchEvent(new Event('practice-background-tick'));report({type:'background-pong',token:data.token,active:Games.getState().active});return;}

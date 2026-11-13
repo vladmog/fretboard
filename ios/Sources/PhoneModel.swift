@@ -14,6 +14,9 @@ import WebKit
     func updateBackgroundMode() {
         host.webView.configuration.preferences.inactiveSchedulingPolicy = backgroundPractice ? .none : .suspend
         host.send(["type":"background-mode","enabled":backgroundPractice])
+        host.send(["type":"native-voices","voices":AVSpeechSynthesisVoice.speechVoices().filter{$0.language.hasPrefix("en")}.map { voice in
+            ["voiceURI":voice.identifier,"name":voice.name + (voice.quality == .premium ? " (Premium)" : voice.quality == .enhanced ? " (Enhanced)" : ""),"lang":voice.language,"localService":true] as [String:Any]
+        }])
         if !backgroundPractice { playback.stop(); if inBackground { stop() } }
     }
     func sceneChanged(_ phase:ScenePhase) {
@@ -74,7 +77,7 @@ import WebKit
         playback.onSpeechEnd = { [weak self] id,success in self?.host.send(["type":"native-speech-ended","id":id,"success":success]) }
         host.onMessage = { [weak self] data in
             guard let self else { return }
-            if data["type"] as? String=="native-playback" && self.backgroundPractice && (!self.inBackground || self.running) { self.playback.receive(data) }
+            if data["type"] as? String=="native-playback" && (!self.inBackground || (self.backgroundPractice && self.running)) { self.playback.receive(data) }
             if data["type"] as? String=="background-pong", data["token"] as? Int == self.backgroundToken, self.inBackground {
                 if data["active"] as? Bool == true { self.lastGameReply=ProcessInfo.processInfo.systemUptime }
                 else { self.stop() }
