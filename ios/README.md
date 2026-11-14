@@ -262,3 +262,12 @@ clockwise for sharps and counterclockwise for flats: 30 degrees is one accidenta
 submit. Keyboard users can select a letter, adjust with left/right arrows, and
 press Enter. Audio cannot establish spelling, so the strict root stage requires
 the note control. Each Gauntlet step saves both options independently.
+
+## Spoken-answer permissions after a privacy reset
+
+The embedded WebKit spoken-answer feature needs speech-recognition authorization
+as well as microphone access. Version 1.1.76 adds the missing speech usage
+description, allowing WebKit to request permission when its state is unset.
+Update the existing installation, then tap Start voice answers and allow the
+permission prompts. This addresses a known permission-check failure path; a
+successful build alone does not verify recognition on the physical phone.
