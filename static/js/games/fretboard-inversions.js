@@ -1,0 +1,60 @@
+import {createFretboard} from '../core/fretboard.js';
+import {inversionQuestions,checkInversionStep,inversionOptions} from '../core/fretboard-inversions.js';
+import {inversionName} from '../core/chord-voicings.js';
+import {instrumentConfig} from '../core/voice-leading.js';
+import {CHORD_TYPES} from '../core/music-theory.js';
+import {attachRegionLayout} from './region-layout.js';
+import {beginPracticeQuestion} from './practice-log.js';
+import {routeNextRound} from './round-routing.js';
+import {gameState,setAwaitingAdvance} from './session.js';
+import * as Sound from '../core/sound.js';
+import * as Voice from './voice.js';
+const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e;};
+const button=(text,fn)=>{const b=el('button',text);b.type='button';b.addEventListener('click',fn);return b;};
+export function createFretboardInversions(getSettings,getInstrument){
+ let active=false,solved=false,q,selected=[],board,detach,status,counter,log,count=0,last='';
+ function cleanup(){active=false;solved=false;detach?.();detach=null;board=null;Voice.cancel();setAwaitingAdvance(false);}
+ function paint(){
+  board?.clearMarkers();if(!q)return;
+  board?.setMarker(q.anchor.string,q.anchor.fret,{text:q.root,color:'#333',borderColor:'#111',textColor:'#fff'});
+  selected.forEach((p,i)=>board?.setMarker(p.string,p.fret,{text:String(i+1),color:solved?'#32CD32':'#ddebd8',borderColor:'#167326',textColor:'#111'}));
+ }
+ function replay(){if(active)Voice.speak(`${Voice.spokenNote(q.root)} ${CHORD_TYPES[q.type].name}. ${inversionName(q.chord,q.inversion)}.`);}
+ function answer(position){
+  if(!active||solved)return;
+  const result=checkInversionStep(q,selected,position,getInstrument());
+  if(!result.correct){log(false);status.textContent=result.message;if(gameState.soundEnabled)Sound.playError();return;}
+  selected=result.selected;solved=result.complete;
+  if(solved){log(true);count++;counter.textContent=`${count} answered`;status.textContent='Correct';setAwaitingAdvance(true);if(gameState.soundEnabled)Sound.playSuccess();}
+  else status.textContent=`${selected.length} of ${q.chord.notes.length} notes entered`;
+  paint();
+ }
+ function round(){
+  if(routeNextRound())return;
+  cleanup();const settings=getSettings(),all=inversionQuestions(getInstrument(),settings.chordTypes,settings.inversions);
+  if(!all.length){document.getElementById('game-content').replaceChildren(el('p','No playable questions for these choices. Select a chord type and an available inversion.'));return false;}
+  const pool=all.length>1?all.filter(item=>item.id!==last):all;q=pool[Math.floor(Math.random()*pool.length)];last=q.id;selected=[];active=true;solved=false;
+  log=beginPracticeQuestion('fretboard-chord-inversions',[getInstrument(),q.type,String(q.inversion),q.root]);
+  const root=el('div','','note-region-round inversion-drill-round'),panel=el('div','','note-region-controls');
+  const heading=el('h2',`${q.root} ${CHORD_TYPES[q.type].name}`),target=el('p',inversionName(q.chord,q.inversion),'note-region-target');
+  status=el('p',`Enter ${q.chord.notes.length} notes, thickest string to thinnest. Include the marked root.`,'voice-leading-feedback');status.setAttribute('role','status');
+  counter=el('p',`${count} answered`,'game-round-counter');
+  const actions=el('div','','inversion-drill-actions');
+  actions.append(button('Undo',()=>{if(!solved&&selected.length){selected.pop();status.textContent=`${selected.length} of ${q.chord.notes.length} notes entered`;paint();}}),button('Clear',()=>{if(!solved){selected=[];status.textContent='Enter the bass note first.';paint();}}),button('Repeat',replay));
+  panel.append(heading,target,status,actions,counter,el('p','Tap positions. For instrument input, select the string you are playing in Audio Controls.','settings-hint'));
+  const host=el('div','','voice-leading-board');host.setAttribute('aria-label','Enter chord inversion from thickest to thinnest string');root.append(panel,host);document.getElementById('game-content').replaceChildren(root);
+  detach=attachRegionLayout(root,host,mobile=>{host.replaceChildren();board=createFretboard(host,{tuning:instrumentConfig(getInstrument()).tuning,frets:15,vertical:mobile,screenRotation:mobile?-(Number(root.dataset.markerTextRotation)||0):undefined,markerTextRotation:mobile?Number(root.dataset.markerTextRotation)||0:0});board.onFretClick((string,fret)=>answer({string,fret}));paint();});
+  replay();return true;
+ }
+ return {cleanup,repeatQuestion:replay,startRound(){count=0;last='';return round();},continueRound:round,advance(){if(solved)return round();},handleInstrument(event){if(event.type==='position'){answer(event);return status?.textContent||'Choose a fretboard position.';}if(event.type==='note')return 'Select the played string or tap the fretboard position.';}};
+}
+export function renderInversionSettings(body,settings,save){
+ for(const [key,title,values]of [['chordTypes','Chord types',inversionOptions.chordTypes],['inversions','Inversions',inversionOptions.inversions]]){
+  const group=el('div','','game-setting-group');group.append(el('p',title,'game-setting-label'));
+  for(const value of values){const label=el('label','','note-region-limit-toggle'),input=el('input');input.type='checkbox';input.checked=settings[key].includes(value);
+   input.addEventListener('change',()=>{settings[key]=input.checked?[...settings[key],value]:settings[key].filter(v=>v!==value);save();});
+   label.append(input,document.createTextNode(key==='chordTypes'?CHORD_TYPES[value].name:inversionName(null,value)));group.append(label);
+  }body.append(group);
+ }
+ body.append(el('p','Third inversion applies to seventh chords. Each question has a playable shape; other valid shapes are accepted too.','settings-hint'));
+}

@@ -20,9 +20,10 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
         {game:'note-id', seconds:60}
     ].filter(row => ids.includes(row.game));
     const store = createSettingsStore('fretboard-gauntlet-settings', {sequence:defaults, lastReport:[], name:'', routineId:'', routines:[], lastReportName:''}, settings => {
-        settings.sequence=sanitizeGauntletSequence(Array.isArray(settings.sequence)?settings.sequence:defaults,ids);
+        const fretboardDefaults=games['fretboard-drills']?.configuration?.get()||{};
+        settings.sequence=sanitizeGauntletSequence(Array.isArray(settings.sequence)?settings.sequence:defaults,ids,fretboardDefaults);
         settings.name=cleanGauntletName(settings.name);
-        settings.routines=(Array.isArray(settings.routines)?settings.routines:[]).filter(item=>item && typeof item.id==='string').map(item=>({id:item.id,name:cleanGauntletName(item.name)||'Untitled gauntlet',sequence:sanitizeGauntletSequence(item.sequence,ids)}));
+        settings.routines=(Array.isArray(settings.routines)?settings.routines:[]).filter(item=>item && typeof item.id==='string').map(item=>({id:item.id,name:cleanGauntletName(item.name)||'Untitled gauntlet',sequence:sanitizeGauntletSequence(item.sequence,ids,fretboardDefaults)}));
         if (!Array.isArray(settings.lastReport)) settings.lastReport=[];
     });
     store.load();

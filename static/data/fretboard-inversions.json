@@ -1,0 +1,6 @@
+{
+  "chordTypes": ["maj", "min", "dim", "aug", "maj7", "min7", "7", "min7b5", "dim7"],
+  "defaultChordTypes": ["maj", "min", "maj7", "min7", "7"],
+  "inversions": [0, 1, 2, 3],
+  "roots": ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
+}

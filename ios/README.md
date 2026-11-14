@@ -291,3 +291,17 @@ a retry without changing score or advancing. It does not speak a correction.
 Circle taps and instrument audio remain pitch-only. Generic tritone prompts
 accept either spelling; named compound intervals such as augmented eleventh
 require their specific spelling. The toggle is saved per Gauntlet step too.
+
+## Fretboard Drills modes
+
+**Note finding** keeps the original marked-note exercise. **Chord inversion
+finding** asks for a triad or seventh-chord inversion around a marked root.
+Enter one note per string from thickest to thinnest, in ascending pitch, including
+the marked root position. Select chord types and inversions in game settings.
+Undo and Clear let you revise unfinished answers. Touch answers specify positions;
+iRig answers need the played string selected in Audio Controls. Audio pitch alone
+does not establish a fretboard position.
+
+Existing Gauntlet sequences and saved routines without a mode are migrated to
+Note finding, preserving their durations and saved options. New steps can choose
+Chord inversion finding independently. The original game identifier stays intact.

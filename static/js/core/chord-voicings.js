@@ -12,8 +12,8 @@ export function getVoicingIntervals(chord, voicing = 'full') {
     return voicing === 'shell' ? getShellIntervals(chord.type) : chord.intervals;
 }
 export function getChordVoicings(chord, tuning = Theory.STANDARD_TUNING, midiBases, preferences = {}) {
-    const { voicing = 'full', stringCount = 3 } = preferences;
-    if (voicing === 'full' && ['maj','min','dim'].includes(chord.type)) {
+    const { voicing = 'full', stringCount = 3, maxFretSpan = 3 } = preferences;
+    if (voicing === 'full' && maxFretSpan === 3 && ['maj','min','dim'].includes(chord.type)) {
         return getTriadShapes(chord, tuning, midiBases, 15, stringCount);
     }
     const intervals = getVoicingIntervals(chord, voicing);
@@ -44,7 +44,7 @@ export function getChordVoicings(chord, tuning = Theory.STANDARD_TUNING, midiBas
             for(const p of choices[string]) {
                 if(used.has(p.label)) continue;
                 const nextLow=Math.min(low,p.fret), nextHigh=Math.max(high,p.fret);
-                if(nextHigh-nextLow>3) continue;
+                if(nextHigh-nextLow>maxFretSpan) continue;
                 visit(string+1,[...positions,p],new Set([...used,p.label]),nextLow,nextHigh);
             }
         }

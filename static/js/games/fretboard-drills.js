@@ -1,3 +1,5 @@
+import {createFretboardInversions,renderInversionSettings} from './fretboard-inversions.js';
+import {sanitizeInversionSettings} from '../core/fretboard-inversions.js';
 import {hearPlayCandidates} from '../core/hear-play-target.js';
 import { routeNextRound } from './round-routing.js';
 import {drillCandidates,sanitizeDrillDistance} from '../core/fretboard-drill-distance.js';
@@ -13,14 +15,19 @@ import {beginPracticeQuestion} from './practice-log.js';
 import {gameState,setAwaitingAdvance} from './session.js';
 import * as Sound from '../core/sound.js';
 export function createFretboardDrills(hear=false) {
-const store=createSettingsStore(hear?'fretboard-hear-play-settings':'fretboard-drills-settings',{maxFrets:2,maxStrings:1,showLabels:true,circlePortrait:0,circleLandscape:0,limitDistance:false,distance:1},s=>{s.showLabels=s.showLabels!==false;s.limitDistance=s.limitDistance===true;s.distance=sanitizeDrillDistance(s.distance);s.maxFrets=Math.max(1,Math.min(15,Math.round(Number(s.maxFrets)||2)));s.maxStrings=Math.max(0,Math.min(5,Math.round(Number(s.maxStrings)||0)));});
+const store=createSettingsStore(hear?'fretboard-hear-play-settings':'fretboard-drills-settings',{maxFrets:2,maxStrings:1,showLabels:true,circlePortrait:0,circleLandscape:0,limitDistance:false,distance:1},s=>{sanitizeInversionSettings(s);s.showLabels=s.showLabels!==false;s.limitDistance=s.limitDistance===true;s.distance=sanitizeDrillDistance(s.distance);s.maxFrets=Math.max(1,Math.min(15,Math.round(Number(s.maxFrets)||2)));s.maxStrings=Math.max(0,Math.min(5,Math.round(Number(s.maxStrings)||0)));});
+function loadSettings(){store.settings.mode='note-finding';store.load();sanitizeInversionSettings(store.settings);}
+const configuration={key:store.configuration.key,get(){loadSettings();return JSON.parse(JSON.stringify(store.settings));},set:value=>store.configuration.set({mode:'note-finding',...value})};
+const inversionGame=createFretboardInversions(()=>store.settings,()=>instrument);
+const isInversions=()=>!hear&&store.settings.mode==='chord-inversions';
 const el=(tag,text='',cls='')=>{const node=document.createElement(tag);node.textContent=text;node.className=cls;return node;};
 const names=['C','C♯ / D♭','D','D♯ / E♭','E','F','F♯ / G♭','G','G♯ / A♭','A','A♯ / B♭','B'];
 let history=[],reference=null;
 let instrument='guitar',active=false,solved=false,position,lastPosition='',count=0,board,detach,observer,circle,status,counter,log;
-function cleanup(){active=false;setAwaitingAdvance(false);detach?.();detach=null;observer?.disconnect();observer=null;board=null;}
-function replay(){if(active&&hear&&position)Sound.playNote(getNoteName(position.midi%12),Math.floor(position.midi/12)-1);}
+function cleanup(){inversionGame.cleanup();active=false;setAwaitingAdvance(false);detach?.();detach=null;observer?.disconnect();observer=null;board=null;}
+function replay(){if(isInversions())return inversionGame.repeatQuestion();if(active&&hear&&position)Sound.playNote(getNoteName(position.midi%12),Math.floor(position.midi/12)-1);}
 function handleInstrument(event){
+    if(isInversions())return inversionGame.handleInstrument(event);
     if(event.type==='note'){
         if(hear&&active&&!solved&&event.midi===reference?.midi){
             replay();
@@ -58,6 +65,7 @@ function paintCircle(){
     }
 }
 function round(){
+    if(isInversions())return inversionGame.continueRound();
     if(routeNextRound())return;
     cleanup();active=true;solved=false;
     if(hear)reference=position || notePositions(instrument)[Math.floor(Math.random()*notePositions(instrument).length)];
@@ -103,10 +111,18 @@ function round(){
     if(hear)replay();
     let width=host.clientWidth;observer=new ResizeObserver(()=>{if(width!==host.clientWidth){width=host.clientWidth;draw(root.classList.contains('note-region-mobile'));}});observer.observe(host);
 }
-function advance(){if(active&&solved)round();}
-function renderTitlePage(){cleanup();store.load();const root=el('div','','voice-leading');const start=el('button','Start practice');start.addEventListener('click',()=>{count=0;position=null;history=[];round();});root.append(el('h2',hear?'Hear It, Play It':'Fretboard Drills'),el('p',hear?'Hear a nearby note and answer by playing it, tapping its fretboard position, or choosing its note on the circle. Play the displayed reference note to replay the target without an incorrect answer. The target becomes your next reference. Audio and fretboard answers match the octave; the circle matches the note name.':'Identify the marked note using the chromatic circle.'),start);document.getElementById('game-content').replaceChildren(root);}
+function advance(){if(isInversions())return inversionGame.advance();if(active&&solved)round();}
+function renderTitlePage(){cleanup();loadSettings();const root=el('div','','voice-leading');const start=el('button','Start practice');start.addEventListener('click',()=>{count=0;position=null;history=[];if(isInversions())inversionGame.startRound();else round();});root.append(el('h2',hear?'Hear It, Play It':'Fretboard Drills'),el('p',hear?'Hear a nearby note and answer by playing it, tapping its fretboard position, or choosing its note on the circle. Play the displayed reference note to replay the target without an incorrect answer. The target becomes your next reference. Audio and fretboard answers match the octave; the circle matches the note name.':isInversions()?'Build the requested chord inversion around the marked root. Tap one note per string, from thickest to thinnest.':'Identify the marked note using the chromatic circle.'),start);document.getElementById('game-content').replaceChildren(root);}
 function renderSettings(body){
     body.replaceChildren();
+    if(!hear){
+        sanitizeInversionSettings(store.settings);
+        const label=el('label','Mode ','game-setting-label'),select=el('select','','game-setting-select');
+        for(const [value,text]of [['note-finding','Note finding'],['chord-inversions','Chord inversion finding']]){const option=el('option',text);option.value=value;select.append(option);}
+        select.value=store.settings.mode;select.setAttribute('aria-label','Fretboard drill mode');
+        select.addEventListener('change',()=>{store.settings.mode=select.value;store.save();renderTitlePage();renderSettings(body);});label.append(select);body.append(label);
+        if(isInversions()){renderInversionSettings(body,store.settings,()=>store.save());return;}
+    }
     if(hear){
         for(const [key,title,max,min] of [['maxFrets','Maximum fret distance',15,1],['maxStrings','Maximum string distance',5,0]]){
             const label=el('label',title+' ','note-region-distance'),input=el('input');input.type='number';input.min=String(min);input.max=String(max);input.value=String(store.settings[key]);input.setAttribute('aria-label',title);
@@ -126,7 +142,7 @@ function renderSettings(body){
     number.addEventListener('change',()=>{store.settings.distance=sanitizeDrillDistance(number.value);number.value=String(store.settings.distance);store.save();});
 }
 
-return {repeatQuestion:replay,handleInstrument,configuration:store.configuration,continueRound:round,startRound(){store.load();count=0;position=null;history=[];round();},configure(value){const nextInstrument=value.instrument||'guitar';if(nextInstrument!==instrument){position=null;history=[];}instrument=nextInstrument;},renderTitlePage,renderSettings,cleanup,advance,handleNoteKey:pitch=>answer(pitch)};
+return {repeatQuestion:replay,handleInstrument,configuration,continueRound:round,startRound(){loadSettings();if(isInversions())return inversionGame.startRound();count=0;position=null;history=[];round();},configure(value){const nextInstrument=value.instrument||'guitar';if(nextInstrument!==instrument){position=null;history=[];}instrument=nextInstrument;},renderTitlePage,renderSettings,cleanup,advance,handleNoteKey:pitch=>{if(!isInversions())answer(pitch);}};
 
 }
 export default createFretboardDrills();

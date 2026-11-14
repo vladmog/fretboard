@@ -1413,3 +1413,12 @@ html.amoled-on #games-panel {
 #games-panel .chord-root-note:focus-visible { outline:3px solid #2275d7; outline-offset:3px; }
 .chord-root-preview { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:36px; pointer-events:none; }
 .scale-chord-root-stage { text-align:center; font-weight:bold; }
+
+/* Chord-inversion mode shares the fretboard drill's responsive board. */
+.inversion-drill-round .note-region-controls { padding:1rem; }
+.inversion-drill-round .note-region-target { font-size:clamp(1.2rem,3vw,2rem); }
+.inversion-drill-actions { display:flex; flex-wrap:wrap; gap:0.4rem; }
+#games-panel .inversion-drill-actions button { min-height:44px; color:#111; background:#fff; border:1px solid #111; padding:0.5rem; }
+.inversion-drill-round.note-region-mobile[data-controls="right"] .note-region-controls { max-height:calc(100dvh - 100px); overflow-y:auto; }
+.inversion-drill-round.note-region-mobile:is([data-controls="top"],[data-controls="bottom"]) .inversion-drill-actions { grid-column:3;grid-row:1 / span 2; }
+.inversion-drill-round.note-region-mobile:is([data-controls="top"],[data-controls="bottom"]) .settings-hint { grid-column:1 / -1; }
