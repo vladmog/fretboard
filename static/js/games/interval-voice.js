@@ -54,7 +54,7 @@ export function createIntervalVoice({ getState, question, submit, next, strictAc
         const correct = note === expected();
         action();
         if (controller.enabled) {
-            const advance = correct && s.answered;
+            const advance = correct && getState().answered;
             const heard = Voice.spokenNote(Theory.getNoteName(note, Theory.shouldUseFlats(s.currentRoot)));
             controller.say(correct ? '' : `${heard} is wrong.`, advance ? () => {
                 Session.setAwaitingAdvance(false);
@@ -76,7 +76,7 @@ export function createIntervalVoice({ getState, question, submit, next, strictAc
             try{for(const item of notes)submit(item.note,(item.note-s.currentRootIndex+12)%12,item.spelling);}
             finally{batching=false;}
         }else if(outcomes.includes('wrong'))s.hadMistake=true;
-        const advance=correct&&s.answered;
+        const advance=correct&&getState().answered;
         controller.say('',advance?()=>{Session.setAwaitingAdvance(false);next();}:undefined,async isCurrent=>{
             if(!Session.getState().soundEnabled)return;
             for(const outcome of outcomes){

@@ -72,3 +72,14 @@ test('spoken batches give ordered sound-only feedback and apply only an entirely
  assert.deepEqual(submissions,[9,1,4]);assert.equal(calls.length,1);assert.equal(state.answered,true);assert.equal(next,0);
  await calls[0][2](()=>true);calls[0][1]();assert.equal(next,1);assert.deepEqual(cues,['correct','correct','correct']);
 });
+
+test('snapshot-based games advance after correct voice answers without a next command',()=>{
+ globalThis.window={addEventListener(){}};globalThis.document={addEventListener(){}};
+ let answered=false,next=0,callbacks,game;const calls=[];
+ const controller={enabled:true,say:(...args)=>calls.push(args)};
+ game=createIntervalVoice({getState:()=>({activeMode:'scale-builder',currentRoot:'C',currentRootIndex:0,scaleNotes:[4],currentDegreeIndex:0,answered,inputLocked:false}),question:()=>'',submit:note=>game.answer(note,()=>{answered=note===4;}),next:()=>{next++;answered=false;},restart(){},roundSounds(){},inputFactory:o=>(callbacks=o,controller)});
+ callbacks.onAnswer(5,'F');assert.equal(calls.at(-1)[1],undefined);assert.equal(next,0);
+ callbacks.onAnswer(4,'E');assert.equal(calls.at(-1)[0],'');assert.equal(typeof calls.at(-1)[1],'function');assert.equal(next,0);
+ calls.at(-1)[1]();assert.equal(next,1);assert.equal(answered,false);
+ controller.enabled=false;const before=calls.length;callbacks.onAnswer(4,'E');assert.equal(calls.length,before);assert.equal(next,1);
+});
