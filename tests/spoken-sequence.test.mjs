@@ -8,7 +8,7 @@ test('spoken phrases preserve ordered codewords, accidentals, repeats and double
  assert.deepEqual(parseSpokenSequence('A, C sharp, and E'),parseSpokenSequence('Alpha Charlie sharp Echo'));
  assert.deepEqual(parseSpokenSequence('Bravo double flat alpha alpha'),[{note:9,spelling:'Bbb'},{note:9,spelling:'A'},{note:9,spelling:'A'}]);
  for(const text of ['repeat','next','C or D','alpha sharp nonsense echo','alpha double echo','alpha and'])assert.equal(parseSpokenSequence(text),null,text);
- assert.equal(resolveSpokenSequence([{transcript:'alpha charlie sharp echo'},{transcript:'alpha delta flat echo'}]),null);
+ assert.deepEqual(resolveSpokenSequence([{transcript:'alpha charlie sharp echo'},{transcript:'alpha delta flat echo'}]),parseSpokenSequence('alpha charlie sharp echo'));
 });
 test('batch grading keeps later positions aligned after errors, checks spelling only when strict, and rejects extra notes',()=>{
  const notes=parseSpokenSequence('alpha delta flat foxtrot');
@@ -26,4 +26,11 @@ test('full scales and extended chords retain every slot and spelling',()=>{
  assert.deepEqual(gradeSpokenSequence(scale,notes,true),Array(7).fill('correct'));
  const extended={activeMode:'chord-builder',currentRoot:'C',currentDegreeIndex:0,chordNotes:[0,4,7,11,2,5,9],scaleChordQuestion:{notes:['C','E','G','B','D','F','A']}};
  assert.deepEqual(gradeSpokenSequence(extended,parseSpokenSequence('charlie echo golf bravo delta foxtrot alpha'),true),Array(7).fill('correct'));
+});
+
+test('hidden alternatives cannot veto or replace the displayed diminished-chord answer',()=>{
+ const spoken=resolveSpokenSequence([{transcript:'Alpha Charlie Echo Flat'},{transcript:'Alpha Charlie Echo'},{transcript:'Alpha Charlie Delta sharp'}]);
+ assert.deepEqual(spoken,[{note:9,spelling:'A'},{note:0,spelling:'C'},{note:3,spelling:'Eb'}]);
+ assert.deepEqual(gradeSpokenSequence({activeMode:'chord-builder',currentRoot:'A',currentChordType:'dim',chordNotes:[9,0,3],currentDegreeIndex:0},spoken,true),['correct','correct','correct']);
+ assert.equal(resolveSpokenSequence([{transcript:'unclear words'},{transcript:'Alpha Charlie Echo flat'}]),null);
 });

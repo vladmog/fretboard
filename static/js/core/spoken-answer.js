@@ -97,8 +97,7 @@ export function parseSpokenSequence(text) {
     return notes.length>1&&notes.length<=15?notes:null;
 }
 export function resolveSpokenSequence(alternatives){
-    const top=parseSpokenSequence(alternatives[0]?.transcript);
-    if(!top)return null;
-    const conflict=alternatives.slice(1).some(a=>{const notes=parseSpokenSequence(a.transcript);return notes&&JSON.stringify(notes)!==JSON.stringify(top);});
-    return conflict?null:top;
+    // Grade exactly the displayed, top-ranked transcript. Hidden alternatives
+    // must not veto a valid phrase or change its notes/spelling.
+    return parseSpokenSequence(alternatives[0]?.transcript);
 }

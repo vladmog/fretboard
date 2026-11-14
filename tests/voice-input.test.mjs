@@ -194,7 +194,7 @@ test('one final recognition event delivers the whole sequence once and bounds lo
  class Recognition{constructor(){recognizer=this;}start(){}abort(){}}
  const voice=createVoiceInput({Recognition,speak(){},cancelSpeech(){},onAnswer(){throw Error('Must not submit a single note');},onCommand(){},onStatus(){},acceptsSequence:()=>true,onSequence:notes=>{sequence=notes;submitted++;},isHidden:()=>false,setTimer:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimer(){}});
  voice.start();const callback=recognizer.onresult;
- const result=[{transcript:'alpha charlie sharp echo'}];result.isFinal=true;
+ const result=[{transcript:'alpha charlie sharp echo'},{transcript:'alpha charlie echo'},{transcript:'alpha delta flat echo'}];result.isFinal=true;
  callback({resultIndex:0,results:[result]});callback({resultIndex:0,results:[result]});
  assert.equal(submitted,1);assert.deepEqual(sequence.map(n=>n.spelling),['A','C#','E']);
  voice.say('',undefined,()=>new Promise(()=>{}),false,12000);timers.at(-1).fn();assert.equal(timers.at(-1).ms,12000);
