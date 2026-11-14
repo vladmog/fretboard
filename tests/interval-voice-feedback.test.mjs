@@ -83,3 +83,14 @@ test('snapshot-based games advance after correct voice answers without a next co
  calls.at(-1)[1]();assert.equal(next,1);assert.equal(answered,false);
  controller.enabled=false;const before=calls.length;callbacks.onAnswer(4,'E');assert.equal(calls.length,before);assert.equal(next,1);
 });
+
+test('degree patterns accept a whole spoken phrase and advance with snapshot state',()=>{
+ globalThis.window={addEventListener(){}};globalThis.document={addEventListener(){}};
+ let index=0,next=0,mistakes=0,callbacks,game;const calls=[];
+ const controller={enabled:true,say:(...args)=>calls.push(args)};
+ game=createIntervalVoice({getState:()=>({activeMode:'scale-builder',currentRoot:'D',currentRootIndex:2,scaleNotes:[2,5,9],currentDegreeIndex:index,answered:index===3,inputLocked:false}),question:()=>'',onSequenceMistake:()=>mistakes++,submit:note=>game.answer(note,()=>index++),next:()=>next++,restart(){},roundSounds(){},inputFactory:o=>(callbacks=o,controller)});
+ callbacks.onSequence([{note:2,spelling:'D'},{note:7,spelling:'G'},{note:9,spelling:'A'}]);
+ assert.equal(index,0);assert.equal(mistakes,1);assert.equal(calls.at(-1)[1],undefined);
+ callbacks.onSequence([{note:2,spelling:'D'},{note:5,spelling:'F'},{note:9,spelling:'A'}]);
+ assert.equal(index,3);assert.equal(typeof calls.at(-1)[1],'function');calls.at(-1)[1]();assert.equal(next,1);
+});

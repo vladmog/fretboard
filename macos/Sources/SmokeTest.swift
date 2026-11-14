@@ -106,6 +106,35 @@ for(const [id,game]of [['scale-chord-builder',ScaleChordBuilder],['interval-trai
 if(rows.length!==2)throw Error("Builder reset checks incomplete");
 
         }
+        {
+const {default:game}=await import('./static/js/games/scale-degree-counting.js');
+const {DEGREE_LETTERS}=await import('./static/js/core/degree-counting.js');
+const {getNoteIndex}=await import('./static/js/core/music-theory.js');
+const {isAwaitingAdvance}=await import('./static/js/games/session.js');
+const oldDegreeSettings=localStorage.getItem('fretboard-degree-counting-settings');
+const oldDegreeGauntlet=localStorage.getItem('fretboard-gauntlet-settings');
+const mode=document.getElementById('mode-select');mode.value='games';mode.dispatchEvent(new Event('change',{bubbles:true}));
+const picker=document.getElementById('games-select');picker.value='scale-degree-counting';picker.dispatchEvent(new Event('change',{bubbles:true}));
+localStorage.setItem('fretboard-degree-counting-settings',JSON.stringify({mode:'patterns',patterns:['1-3-5-7'],showLabels:true}));game.startRound();
+const root=document.querySelector('.degree-pattern-root').textContent.split(' ')[1];
+const answers=[1,3,5,7].map(n=>DEGREE_LETTERS[(DEGREE_LETTERS.indexOf(root)+n-1)%7]);
+for(let i=0;i<answers.length;i++){
+ document.querySelector(`.degree-counting-circle button[aria-label="${answers[i]}"]`).click();
+ if(isAwaitingAdvance()!==(i===answers.length-1))throw Error('Wrong pattern completion timing');
+}
+if([...document.querySelectorAll('.degree-counting-answer')].map(e=>e.textContent).join('')!==answers.join(''))throw Error('Missing completed pattern');
+game.advance();if(document.querySelectorAll('.degree-counting-answer').length!==4||[...document.querySelectorAll('.degree-counting-answer')].some(e=>e.textContent!=='?'))throw Error('Pattern did not clear');
+const body=document.createElement('div');game.renderSettings(body);const select=body.querySelector('select');if(select.value!=='patterns')throw Error('Mode not saved');
+const textarea=body.querySelector('textarea');textarea.value='1 4 5\n5 3 1';textarea.dispatchEvent(new Event('change'));if(game.configuration.get().customPatterns.length!==2)throw Error('Custom patterns not saved');
+localStorage.setItem('fretboard-gauntlet-settings',JSON.stringify({sequence:[{game:'scale-degree-counting',seconds:60}]}));
+picker.value='gauntlet';picker.dispatchEvent(new Event('change',{bubbles:true}));
+[...document.querySelectorAll('#game-content button')].find(b=>b.textContent==='Start gauntlet').click();
+if(document.querySelector('.degree-counting-pattern')||document.querySelectorAll('.degree-counting-answer').length!==1)throw Error('Legacy degree gauntlet changed modes');
+picker.value='scale-degree-counting';picker.dispatchEvent(new Event('change',{bubbles:true}));
+for(const [key,value]of [['fretboard-degree-counting-settings',oldDegreeSettings],['fretboard-gauntlet-settings',oldDegreeGauntlet]]){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}
+game.cleanup();game.configuration.set({mode:'single'});
+
+        }
         const {default:ScaleChordDrills}=await import('./static/js/games/scale-chord-drills.js');
         const drillsConfig={size:3,roots:['C'],scales:['major']};
         const solveDrills=(count=3,wrongFirst=false)=>{
@@ -129,10 +158,10 @@ if(rows.length!==2)throw Error("Builder reset checks incomplete");
             if(option.value==='random') {
                 document.getElementById('games-menu-btn').click();
                 for(const input of document.querySelectorAll('#game-settings-body input[type=checkbox]')) {
-                    input.checked=input.closest('label').textContent.includes('Scale Degree Counting');
+                    input.checked=input.closest('label').textContent.includes('Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.84')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.85')) throw new Error('Displayed version is stale');
                 if(!document.querySelector('.voice-settings-voice select')?.selectedOptions[0]?.textContent.includes('Faye'))throw new Error('Bundled Faye is not the default voice');
                 document.getElementById('game-settings-close').click();
             }

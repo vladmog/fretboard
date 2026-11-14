@@ -341,3 +341,14 @@ Validation includes bridge lifecycle/cancellation tests, full spoken-sequence
 parsing and grading tests, and simulator gameplay checks. Continuous recognition
 with the physical iPhone locked must still be checked on device; simulator and
 build checks cannot establish background reliability or microphone accuracy.
+
+### Degree Counting patterns
+
+The existing Scale Degree Counting game is now displayed as Degree Counting,
+keeping its internal ID and saved data. Settings offers Single Degree (the
+original exercise) and Degree Patterns. Select preset formulas or enter custom
+patterns, one per line, with 2–7 degrees from 1 to 7. These count natural letter
+names only: D with 1–3–5 expects D, F, A. Tap or type each letter in order, or
+speak a whole phrase with the shared per-note feedback and automatic advancement.
+Existing Gauntlet entries and saved routines without an explicit mode remain
+Single Degree; new pattern steps keep their own pattern selections.

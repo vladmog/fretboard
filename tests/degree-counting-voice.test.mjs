@@ -1,3 +1,4 @@
+import {degreePatternQuestions,sanitizeDegreeSettings} from '../static/js/core/degree-patterns.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -8,7 +9,7 @@ test('degree questions announce root then degree, repeat, obey voice off, and ca
  let spoken=[],enabled=true,cancelled=0;
  class E{constructor(){this.children=[];this.style={};this.dataset={};}append(...c){this.children.push(...c);}replaceChildren(...c){this.children=c;}setAttribute(){}addEventListener(k,f){this[k]=f;}querySelector(){return this.children.find(c=>c.className==='degree-counting-prompt');}}
  const root=new E();
- const c=vm.createContext({createIntervalVoice:options=>({enabled:false,mount(){},stop(){},announce(){c.Voice.speak(options.question());},answer(pitch,action){action();}}),getNoteIndex,routeNextRound:()=>false,DEGREE_LETTERS,degreeQuestions,Math,createSettingsStore:(_,settings)=>({settings,load(){},save(){}}),beginPracticeQuestion:()=>()=>{},gameState:{soundEnabled:false},setAwaitingAdvance(){},Sound:{},getIntervalColor(){},document:{createElement:()=>new E(),getElementById:()=>root},Voice:{cancel(){cancelled++;},spokenNote:n=>n,spokenName:n=>n,speak:t=>{if(enabled)spoken.push(t);}}});
+ const c=vm.createContext({degreePatternQuestions,sanitizeDegreeSettings,createIntervalVoice:options=>({enabled:false,mount(){},stop(){},announce(){c.Voice.speak(options.question());},answer(pitch,action){action();}}),getNoteIndex,routeNextRound:()=>false,DEGREE_LETTERS,degreeQuestions,Math,createSettingsStore:(_,settings)=>({settings,load(){},save(){},configuration:{key:"test",set(){}}}),beginPracticeQuestion:()=>()=>{},gameState:{soundEnabled:false},setAwaitingAdvance(){},Sound:{},getIntervalColor(){},document:{createElement:()=>new E(),getElementById:()=>root},Voice:{cancel(){cancelled++;},spokenNote:n=>n,spokenName:n=>n,speak:t=>{if(enabled)spoken.push(t);}}});
  const source=readFileSync(new URL('../static/js/games/scale-degree-counting.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export default','globalThis.game=');vm.runInContext(source,c);
  c.game.renderTitlePage();root.children[0].children.at(-1).click();
  assert.equal(spoken.length,1);assert.match(spoken[0],/^[a-g]\n[2-7]$/);
@@ -24,7 +25,7 @@ test('degree counting wires spoken answers, preserves listening across rounds, a
  class E{constructor(){this.children=[];this.style={};this.dataset={};}append(...c){this.children.push(...c);}replaceChildren(...c){this.children=c;}setAttribute(){}addEventListener(k,f){this[k]=f;}querySelector(){return this.children.find(c=>c.className==='degree-counting-prompt');}}
  const root=new E();
  const controller={enabled:true,mount(){},stop(){stops++;this.enabled=false;},announce(){spoken.push(options.question());},answer(pitch,action){action();}};
- const c=vm.createContext({createIntervalVoice:o=>(options=o,controller),getNoteIndex,routeNextRound:()=>false,DEGREE_LETTERS,degreeQuestions,Math,createSettingsStore:(_,settings)=>({settings,load(){},save(){}}),beginPracticeQuestion:()=>correct=>grades.push(correct),gameState:{soundEnabled:false},setAwaitingAdvance:v=>awaiting=v,Sound:{},getIntervalColor(){},document:{createElement:()=>new E(),getElementById:()=>root},Voice:{cancel(){},spokenNote:n=>n,spokenName:n=>n}});
+ const c=vm.createContext({degreePatternQuestions,sanitizeDegreeSettings,createIntervalVoice:o=>(options=o,controller),getNoteIndex,routeNextRound:()=>false,DEGREE_LETTERS,degreeQuestions,Math,createSettingsStore:(_,settings)=>({settings,load(){},save(){},configuration:{key:"test",set(){}}}),beginPracticeQuestion:()=>correct=>grades.push(correct),gameState:{soundEnabled:false},setAwaitingAdvance:v=>awaiting=v,Sound:{},getIntervalColor(){},document:{createElement:()=>new E(),getElementById:()=>root},Voice:{cancel(){},spokenNote:n=>n,spokenName:n=>n}});
  const source=readFileSync(new URL('../static/js/games/scale-degree-counting.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export default','globalThis.game=');vm.runInContext(source,c);
  c.game.startRound();assert.equal(spoken.length,1);assert.equal(stops,0);
  let expected=options.getState().scaleNotes[0];

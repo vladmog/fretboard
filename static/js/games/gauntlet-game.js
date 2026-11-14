@@ -21,9 +21,10 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
     ].filter(row => ids.includes(row.game));
     const store = createSettingsStore('fretboard-gauntlet-settings', {sequence:defaults, lastReport:[], name:'', routineId:'', routines:[], lastReportName:''}, settings => {
         const fretboardDefaults=games['fretboard-drills']?.configuration?.get()||{};
-        settings.sequence=sanitizeGauntletSequence(Array.isArray(settings.sequence)?settings.sequence:defaults,ids,fretboardDefaults);
+        const degreeDefaults=games['scale-degree-counting']?.configuration?.get()||{};
+        settings.sequence=sanitizeGauntletSequence(Array.isArray(settings.sequence)?settings.sequence:defaults,ids,fretboardDefaults,degreeDefaults);
         settings.name=cleanGauntletName(settings.name);
-        settings.routines=(Array.isArray(settings.routines)?settings.routines:[]).filter(item=>item && typeof item.id==='string').map(item=>({id:item.id,name:cleanGauntletName(item.name)||'Untitled gauntlet',sequence:sanitizeGauntletSequence(item.sequence,ids,fretboardDefaults)}));
+        settings.routines=(Array.isArray(settings.routines)?settings.routines:[]).filter(item=>item && typeof item.id==='string').map(item=>({id:item.id,name:cleanGauntletName(item.name)||'Untitled gauntlet',sequence:sanitizeGauntletSequence(item.sequence,ids,fretboardDefaults,degreeDefaults)}));
         if (!Array.isArray(settings.lastReport)) settings.lastReport=[];
     });
     store.load();

@@ -7,7 +7,7 @@ import { createVoiceInput } from './voice-input.js';
 import {playError,playSpellingRetry} from '../core/sound.js';
 import { unlockVoiceCue, playVoiceCue, playPositiveCue, nativeListeningCue } from './voice-cue.js';
 
-export function createIntervalVoice({ getState, question, submit, next, strictAccidentals = () => false, restart, roundSounds, inputFactory = createVoiceInput, positiveSound = playPositiveCue, spellingSound = playSpellingRetry, errorSound = playError, wait = ms => new Promise(resolve=>setTimeout(resolve,ms)) }) {
+export function createIntervalVoice({ getState, question, submit, next, strictAccidentals = () => false, onSequenceMistake = () => {}, restart, roundSounds, inputFactory = createVoiceInput, positiveSound = playPositiveCue, spellingSound = playSpellingRetry, errorSound = playError, wait = ms => new Promise(resolve=>setTimeout(resolve,ms)) }) {
     let roundComplete = false, batching = false;
     let bar = null, button = null, label = null, lastStatus = 'Voice answers off.';
     const recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -79,7 +79,7 @@ export function createIntervalVoice({ getState, question, submit, next, strictAc
             batching=true;
             try{for(const item of notes)submit(item.note,(item.note-s.currentRootIndex+12)%12,item.spelling);}
             finally{batching=false;}
-        }else if(outcomes.includes('wrong'))s.hadMistake=true;
+        }else if(outcomes.includes('wrong')){s.hadMistake=true;onSequenceMistake();}
         const advance=correct&&getState().answered;
         controller.say('',advance?()=>{Session.setAwaitingAdvance(false);next();}:undefined,async isCurrent=>{
             if(!Session.getState().soundEnabled)return;

@@ -1422,3 +1422,11 @@ html.amoled-on #games-panel {
 .inversion-drill-round.note-region-mobile[data-controls="right"] .note-region-controls { max-height:calc(100dvh - 100px); overflow-y:auto; }
 .inversion-drill-round.note-region-mobile:is([data-controls="top"],[data-controls="bottom"]) .inversion-drill-actions { grid-column:3;grid-row:1 / span 2; }
 .inversion-drill-round.note-region-mobile:is([data-controls="top"],[data-controls="bottom"]) .settings-hint { grid-column:1 / -1; }
+
+/* Degree Counting pattern answer slots */
+.degree-counting-prompt.degree-counting-pattern { display:flex; flex-direction:column; left:22%; right:22%; gap:0.45rem; font-size:clamp(15px,3vmin,24px); }
+.degree-pattern-root { font-size:0.75em; }
+.degree-pattern-slots { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:3px; }
+.degree-pattern-slot { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.degree-pattern-slot .degree-counting-answer { padding:0.1em 0; }
+.degree-pattern-custom textarea { display:block; width:100%; box-sizing:border-box; margin-top:0.5rem; font:inherit; }

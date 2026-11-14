@@ -78,7 +78,7 @@ export const Games = (function() {
         'chromatic-circle-drills': 'Chromatic Circle Drills',
         'fretboard-drills': 'Fretboard Drills',
         'hear-play': 'Hear It, Play It',
-        'scale-degree-counting': 'Scale Degree Counting',
+        'scale-degree-counting': 'Degree Counting',
         'interval-id': 'Interval ID',
         'note-id': 'Note ID',
         'interval-locator': 'Interval Locator',
