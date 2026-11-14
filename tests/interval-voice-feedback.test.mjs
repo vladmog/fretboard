@@ -39,3 +39,14 @@ test('listening chime resumes interrupted audio and never plays a late cue after
     audio.state='interrupted';audio.resume=async()=>{throw new Error('unavailable');};
     assert.equal(await playVoiceCue(),false);
 });
+
+test('spelling retry has only a neutral cue, no speech, grading, or advance',async()=>{
+ globalThis.window={addEventListener(){}};globalThis.document={addEventListener(){}};
+ let callbacks,cues=0,submitted;
+ const calls=[];
+ const controller={enabled:true,say:(...args)=>calls.push(args)};
+ const game=createIntervalVoice({getState:()=>({currentRootIndex:0}),question:()=>'',submit:(...args)=>submitted=args,next(){throw Error('Must not advance');},restart(){},roundSounds(){},inputFactory:options=>(callbacks=options,controller),spellingSound:()=>cues++});
+ callbacks.onAnswer(6,'Gb');assert.deepEqual(submitted,[6,6,'Gb']);
+ game.retrySpelling();assert.equal(calls.length,1);assert.equal(calls[0][0],'');assert.equal(calls[0][1],undefined);
+ await calls[0][2](()=>true);assert.equal(cues,1);
+});

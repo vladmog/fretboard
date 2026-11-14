@@ -14,19 +14,19 @@ test('codeword parser handles enharmonics and commands without answer bias',()=>
     assert.deepEqual(resolveSpokenAlternatives([{transcript:'Charlie sharp'},{transcript:'Delta flat'}]),{note:1});
 });
 function harness(onListening = () => {}) {
-    const instances=[], answers=[], commands=[], states=[], speech=[], timers=new Map(); let sequence=0, hidden=false;
+    const instances=[], answers=[], spellings=[], commands=[], states=[], speech=[], timers=new Map(); let sequence=0, hidden=false;
     class Recognition {
         constructor(){instances.push(this);}
         start(){this.started=true;}
         abort(){this.aborted=true;}
     }
     const voice=createVoiceInput({Recognition,onListening,speak:(text,done)=>speech.push({text,done}),cancelSpeech(){},
-        onAnswer:n=>answers.push(n),onCommand:c=>commands.push(c),onStatus:s=>states.push(s),
+        onAnswer:(n,spelling)=>{answers.push(n);spellings.push(spelling);},onCommand:c=>commands.push(c),onStatus:s=>states.push(s),
         setTimer:(fn,ms)=>{const id=++sequence;timers.set(id,{fn,ms});return id;},clearTimer:id=>timers.delete(id),isHidden:()=>hidden});
     const tick=ms=>{for(const [id,t] of [...timers])if(t.ms===ms){timers.delete(id);t.fn();}};
     const final=(r,text)=>{const result=text==='ambiguous'?[{transcript:'Charlie sharp'},{transcript:'Golf'}]:[{transcript:text}];result.isFinal=true;r.onresult?.({resultIndex:0,results:[result]});};
     const done=()=>{tick(250);speech.at(-1).done(true);tick(450);};
-    return {voice,instances,answers,commands,states,speech,timers,tick,final,done,setHidden:v=>hidden=v};
+    return {voice,instances,answers,spellings,commands,states,speech,timers,tick,final,done,setHidden:v=>hidden=v};
 }
 test('microphone is acquired by start, then released for question, then resumes; interim never scores',()=>{
     const h=harness();h.voice.start('Find the third of C');const first=h.instances[0];assert.ok(first.started);
@@ -178,4 +178,13 @@ test('spoken corrections grade only the last answer after no',()=>{
     assert.deepEqual(resolveSpokenAlternatives([{transcript:'Charlie no Delta'},{transcript:'Charlie'}]),{note:2});
     const h=harness();h.voice.start();h.final(h.instances[0],'Charlie no Delta');
     assert.deepEqual(h.answers,[2]);
+});
+
+test('spoken spelling survives recognition and confirmation, including double accidentals',()=>{
+ for(const [text,note,spelling]of [['Foxtrot sharp',6,'F#'],['Golf flat',6,'Gb'],['Echo double flat',2,'Ebb'],['Foxtrot double sharp',7,'F##']]){
+  assert.deepEqual(resolveSpokenAlternatives([{transcript:text}],{preserveSpelling:true}),{note,spelling});
+  const h=harness();h.voice.start();h.final(h.instances.at(-1),text);assert.deepEqual(h.spellings,[spelling]);
+ }
+ const h=harness();h.voice.start();h.final(h.instances.at(-1),'ambiguous');h.done();h.final(h.instances.at(-1),'yes');assert.deepEqual(h.spellings,['C#']);
+ assert.deepEqual(resolveSpokenAlternatives([{transcript:'Foxtrot sharp'},{transcript:'Golf flat'}],{preserveSpelling:true}),{note:6,spelling:'F#'});
 });

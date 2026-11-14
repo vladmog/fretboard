@@ -31,12 +31,13 @@ function candidates(text) {
     const value=correctedAnswer(text).replace(/^(?:my answer is|the answer is|answer|note|it's|it is) /,'');
     // Confirmation words must never accidentally grade as notes (e.g. "correct" as C).
     if (parseConfirmation(value) !== null || command(value)) return [];
-    const match=/^([a-g][a-z]*)(?: ([a-z]+))?$/.exec(value);
+    const match=/^([a-g][a-z]*)(?: (?:(double) )?([a-z]+))?$/.exec(value);
     if (!match) return [];
-    const letter=match[1][0], modifier=accidental(match[2]);
-    if (modifier === null) return [];
-    const offset=modifier==='sharp'?1:modifier==='flat'?-1:0;
-    return [{note:(roots[letter]+offset+12)%12,label:`${letter.toUpperCase()} ${modifier}`.trim(),score:0}];
+    const letter=match[1][0], modifier=accidental(match[3]);
+    if (modifier === null || (match[2]&&(!modifier||modifier==='natural'))) return [];
+    const steps=match[2]?2:1;
+    const offset=(modifier==='sharp'?1:modifier==='flat'?-1:0)*steps;
+    return [{note:(roots[letter]+offset+12)%12,label:`${letter.toUpperCase()} ${match[2]?'double ':''}${modifier}`.trim(),spelling:letter.toUpperCase()+(modifier==='sharp'?'#':modifier==='flat'?'b':'').repeat(steps),score:0}];
 }
 function command(text) {
     const value=normalize(text);
@@ -50,7 +51,8 @@ export function parseSpokenAnswer(text) {
     const matches=candidates(text), best=matches[0];
     return best?.score===0 ? {note:best.note} : null;
 }
-export function resolveSpokenAlternatives(alternatives) {
+export function resolveSpokenAlternatives(alternatives,{preserveSpelling=false}={}) {
+    const result=(candidate,confirm=false)=>({...confirm?{confirm:candidate.note,label:candidate.label}:{note:candidate.note},...preserveSpelling?{spelling:candidate.spelling}:{}});
     const first=alternatives[0]?.transcript;
     // Never resurrect an abandoned answer from a recognition alternative.
     if (/\bno\b/.test(normalize(first))) {
@@ -63,12 +65,12 @@ export function resolveSpokenAlternatives(alternatives) {
     const top=ranked[0]?.[0];
     if(!top) {
         const lower=ranked.slice(1).flat().filter(c=>c.score===0);
-        return lower.length && lower.every(c=>c.note===lower[0].note) ? {confirm:lower[0].note,label:lower[0].label} : null;
+        return lower.length && lower.every(c=>c.note===lower[0].note&&(!preserveSpelling||c.spelling===lower[0].spelling)) ? result(lower[0],true) : null;
     }
     // Equal phonetic matches cannot be resolved safely, even with only one transcript.
     if(ranked[0].some(c=>c.note!==top.note && c.score===top.score)) return null;
     const conflict=ranked.slice(1).some(list=>list[0] && list[0].note!==top.note && list[0].score<=top.score);
-    return top.score===0 && !conflict ? {note:top.note} : {confirm:top.note,label:top.label};
+    return top.score===0 && !conflict ? result(top) : result(top,true);
 }
 export function parseConfirmation(text) {
     const value=normalize(text);

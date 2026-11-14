@@ -102,7 +102,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
                     input.checked=input.closest('label').textContent.includes('Scale Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.77')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.78')) throw new Error('Displayed version is stale');
                 if(!document.querySelector('.voice-settings-voice select')?.selectedOptions[0]?.textContent.includes('Faye'))throw new Error('Bundled Faye is not the default voice');
                 document.getElementById('game-settings-close').click();
             }
@@ -159,6 +159,20 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
             observeRounds(null);
             games.push({id:option.value,diagnostic,started:!!document.querySelector('#game-content svg, #game-content .ear-training-btn, #game-content .degree-counting-round, #game-content .scale-chord-drill'),answered,advanced,consumedPluck,title:text.trim().slice(0,60)});
         }
+        const {IntervalTraining:StrictInterval}=await import('./static/js/games/interval-training.js');
+        const beforeStrict=StrictInterval.configuration.get();
+        picker.value='interval-training';picker.dispatchEvent(new Event('change',{bubbles:true}));
+        StrictInterval.configuration.set({...beforeStrict,gameMode:'root-to-interval',enabledRoots:['C'],enabledIntervals:[3],strictAccidentals:true});
+        StrictInterval.startRound();
+        const spellingEvents=[];observeRounds(event=>spellingEvents.push(event));
+        const promptBefore=document.querySelector('#game-content .question-interval').textContent;
+        StrictInterval.handleNoteKey(3,'D#');
+        if(isAwaitingAdvance()||spellingEvents.some(e=>e.type==='answered'))throw new Error('Spelling-only retry changed grading');
+        if(document.querySelector('#game-content .question-interval').textContent!==promptBefore)throw new Error('Spelling retry replaced the prompt');
+        StrictInterval.handleNoteKey(3,'Eb');if(!isAwaitingAdvance())throw new Error('Correct interval spelling rejected');
+        StrictInterval.configuration.set({...beforeStrict,gameMode:'root-to-interval',enabledRoots:['C'],enabledIntervals:[3],strictAccidentals:false});
+        StrictInterval.startRound();StrictInterval.handleNoteKey(3,'D#');if(!isAwaitingAdvance())throw new Error('Strict-off did not accept enharmonic answer');
+        observeRounds(null);StrictInterval.configuration.set(beforeStrict);
         picker.value='scale-chord-drills';picker.dispatchEvent(new Event('change',{bubbles:true}));
         for(const rootInput of ['circle','spelling']){
             ScaleChordDrills.configuration.set({...drillsConfig,roots:['C#'],scales:['lydian'],askRoot:true,rootInput});

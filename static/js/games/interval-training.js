@@ -73,6 +73,7 @@ function createIntervalTrainingGame(config) {
         showLabels: true,
         showIntervalLabels: false,
         sayRootFirst: false,
+        strictAccidentals: false,
         romanDegrees: false,
         showReferenceCross: false,
         freeReferenceCross: false,
@@ -822,6 +823,14 @@ function createIntervalTrainingGame(config) {
     function renderSettings(modalBody) {
         modalBody.innerHTML = '';
         renderAnnouncementOrder(modalBody, settings, saveSettings);
+        const strictLabel=document.createElement('label');strictLabel.className='game-setting-label';
+        const strictToggle=document.createElement('input');strictToggle.type='checkbox';strictToggle.checked=settings.strictAccidentals===true;
+        strictToggle.addEventListener('change',()=>{settings.strictAccidentals=strictToggle.checked;saveSettings();});
+        strictLabel.append(strictToggle,' Strict accidentals');modalBody.append(strictLabel);
+        const strictHint=document.createElement('p');strictHint.className='settings-hint';
+        strictHint.textContent='Keyboard and spoken answers must use the expected spelling. A right pitch with another spelling gets a neutral retry cue, without a score penalty. Circle taps and instrument pitches remain pitch-only. Tritone prompts allow either spelling.';
+        modalBody.append(strictHint);
+
         if (config.scaleChords) {
             renderChordSizes(modalBody,settings,()=>{saveSettings();gameState.questionQueue=[];if(gameState.circleApi?.svg.isConnected)startGame();});
             const group = document.createElement('label');
@@ -1576,20 +1585,20 @@ function createIntervalTrainingGame(config) {
         const api = gameState.circleApi;
         if (!api || !api.svg.isConnected || gameState.answered) return;
         if (gameState.inputLocked) return;
-        if (needsSpellingRetry(gameState, noteIndex, spelling)) {
-            if (GameSession.getState()?.soundEnabled) Sound.playSpellingRetry();
-            const label = api.questionGroup.querySelector('.question-interval');
-            if (label) label.textContent = 'Right pitch — try the correct spelling';
+        handleNoteClick(noteIndex, (noteIndex - gameState.currentRootIndex + 12) % 12,spelling);
+    }
+
+    function handleNoteClick(noteIndex, semitone, spelling) {
+        if(gameState.answered||gameState.inputLocked)return;
+        if(settings.strictAccidentals&&needsSpellingRetry(gameState,noteIndex,spelling)){
+            voiceInput.retrySpelling();
             return;
         }
         updateQuestionText();
-        handleNoteClick(noteIndex, (noteIndex - gameState.currentRootIndex + 12) % 12);
-    }
-
-    function handleNoteClick(noteIndex, semitone) {
         if(instrumentAnswer)processNoteClick(noteIndex,semitone);
         else voiceInput.answer(noteIndex, () => processNoteClick(noteIndex, semitone));
     }
+
     function processNoteClick(noteIndex, semitone) {
         if (gameState.answered || gameState.inputLocked) return;
 

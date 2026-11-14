@@ -286,17 +286,20 @@ async function playError() {
 }
 
 // A quiet, rounded cue for correct pitch with incorrect notation.
-async function playSpellingRetry() {
-    if(nativePlayback({action:'notes',notes:[{midi:64,at:0,duration:0.12}],volume:0.06,oscillator:'sine'}))return;
-    if (!await preparePlayback()) return;
+async function playSpellingRetry(isCurrent=()=>true) {
+    if(!isCurrent())return;
+    if(nativePlayback({action:'notes',notes:[{midi:64,at:0,duration:0.10},{midi:62,at:0.14,duration:0.10}],volume:0.12,oscillator:'sine'}))return;
+    if (!await preparePlayback()||!isCurrent()) return;
     if (!spellingSynth) {
         spellingSynth = new Tone.Synth({
             oscillator: { type: 'sine' },
-            envelope: { attack: 0.01, decay: 0.08, sustain: 0, release: 0.12 }
+            envelope: { attack: 0.01, decay: 0.08, sustain: 0, release: 0.08 }
         }).connect(limiter);
-        spellingSynth.volume.value = -24;
+        spellingSynth.volume.value = -18;
     }
-    spellingSynth.triggerAttackRelease('E4', 0.12, Tone.now());
+    const now=Tone.now();
+    spellingSynth.triggerAttackRelease('E4',0.10,now);
+    spellingSynth.triggerAttackRelease('D4',0.10,now+0.14);
 }
 
 export { playSpellingRetry, playChord, playNote, playInterval, playArpeggio, playError, getParams, getDefaults, setParam };

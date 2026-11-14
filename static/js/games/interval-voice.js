@@ -2,9 +2,10 @@ import * as Voice from './voice.js';
 import * as Theory from '../core/music-theory.js';
 import * as Session from './session.js';
 import { createVoiceInput } from './voice-input.js';
+import {playSpellingRetry} from '../core/sound.js';
 import { unlockVoiceCue, playVoiceCue, playPositiveCue } from './voice-cue.js';
 
-export function createIntervalVoice({ getState, question, submit, next, restart, roundSounds, inputFactory = createVoiceInput, positiveSound = playPositiveCue }) {
+export function createIntervalVoice({ getState, question, submit, next, restart, roundSounds, inputFactory = createVoiceInput, positiveSound = playPositiveCue, spellingSound = playSpellingRetry }) {
     let roundComplete = false;
     let bar = null, button = null, label = null, lastStatus = 'Voice answers off.';
     const recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -16,7 +17,7 @@ export function createIntervalVoice({ getState, question, submit, next, restart,
             if (label) label.textContent = message;
             if (button) button.textContent = enabled ? 'Pause voice' : 'Resume voice';
         },
-        onAnswer(note) { if (roundComplete) { controller.say('Say next to start another round.'); return; } submit(note, (note - getState().currentRootIndex + 12) % 12); },
+        onAnswer(note,spelling) { if (roundComplete) { controller.say('Say next to start another round.'); return; } submit(note, (note - getState().currentRootIndex + 12) % 12,spelling); },
         onCommand(command) {
             if (command === 'repeat') { if (roundComplete) controller.say('Round complete. Say next to start another round.'); else announce(); }
             if (command === 'next') {
@@ -88,6 +89,10 @@ export function createIntervalVoice({ getState, question, submit, next, restart,
     });
     document.addEventListener('visibilitychange',()=>{if(document.hidden && controller.enabled)controller.pause('Paused in the background. Tap Resume voice when ready.');});
     return { mount, announce, answer,
+        retrySpelling() {
+            if(controller.enabled)controller.say('',undefined,isCurrent=>Session.getState().soundEnabled?spellingSound(isCurrent):undefined);
+            else if(Session.getState().soundEnabled)spellingSound();
+        },
         get enabled() { return controller.enabled; },
         pause: () => { if(controller.enabled) controller.pause(); },
         stop: () => { controller.stop(); roundComplete = false; bar = button = label = null; lastStatus = 'Voice answers off.'; },

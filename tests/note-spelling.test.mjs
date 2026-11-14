@@ -18,3 +18,16 @@ test('scale spelling follows the key, including enharmonic naturals', () => {
  assert.equal(needsSpellingRetry(flat,10,'A#'),true);
  assert.equal(needsSpellingRetry(flat,10,'Bb'),false);
 });
+
+test('interval prompts spell the requested degree and roots, including compound intervals',()=>{
+ const base={activeMode:'root-to-interval',currentRoot:'C',currentSemitone:3};
+ assert.equal(needsSpellingRetry(base,3,'D#'),true);
+ assert.equal(needsSpellingRetry(base,3,'Eb'),false);
+ assert.equal(needsSpellingRetry({...base,currentRoot:'D#',currentSemitone:4},7,'G'),true);
+ assert.equal(needsSpellingRetry({...base,currentRoot:'D#',currentSemitone:4},7,'F##'),false);
+ assert.equal(needsSpellingRetry({...base,currentSemitone:6},6,'F#'),false);
+ assert.equal(needsSpellingRetry({...base,currentSemitone:6},6,'Gb'),false);
+ assert.equal(needsSpellingRetry({...base,activeMode:'interval-to-interval',targetSemitone:18},6,'Gb'),true);
+ assert.equal(needsSpellingRetry({...base,activeMode:'interval-to-root',currentRoot:'F#'},6,'Gb'),true);
+ assert.equal(needsSpellingRetry({...base,activeMode:'interval-to-root',currentRoot:'F#'},6,'F#'),false);
+});

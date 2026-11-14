@@ -102,12 +102,12 @@ export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, o
                 }
                 submitted = true;
                 const confirmation = pending && parseConfirmation(result[0]?.transcript);
-                const answer = resolveSpokenAlternatives(Array.from(result));
+                const answer = resolveSpokenAlternatives(Array.from(result),{preserveSpelling:true});
                 const heard = result[0]?.transcript || '';
                 clear(); failures = 0;
                 if (pending && confirmation !== null) {
-                    const note = pending.note; pending = null;
-                    if (confirmation) onAnswer(note);
+                    const {note,spelling} = pending; pending = null;
+                    if (confirmation) onAnswer(note,spelling);
                     else say('Please say the note again.');
                     return;
                 }
@@ -117,13 +117,13 @@ export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, o
                 pending = null;
                 if (!answer) { say('Say that again?'); return; }
                 if (answer.confirm !== undefined) {
-                    pending = {note:answer.confirm,label:answer.label};
+                    pending = {note:answer.confirm,label:answer.label,spelling:answer.spelling};
                     say(`Did you say ${answer.label}? Say yes or no.`, undefined, undefined, true); return;
                 }
                 status('processing',`Heard: ${heard}`);
                 if (answer.command === 'pause') { pause(); return; }
                 if (answer.command) onCommand(answer.command);
-                else onAnswer(answer.note);
+                else onAnswer(answer.note,answer.spelling);
                 return;
             }
         };

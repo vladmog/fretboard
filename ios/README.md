@@ -281,3 +281,13 @@ and pause commands use the same behavior as the other voice-enabled games.
 Leaving the game stops recognition; switching questions keeps voice enabled.
 This uses WebKit recognition and requires the speech and microphone permissions
 above. Simulator checks do not prove recognition on the physical iPhone.
+
+## Strict accidentals
+
+Interval Training settings include **Strict accidentals** (off by default).
+When enabled, keyboard and spoken answers preserve their note spelling. A correct
+pitch with the wrong spelling plays a soft descending two-tone cue and waits for
+a retry without changing score or advancing. It does not speak a correction.
+Circle taps and instrument audio remain pitch-only. Generic tritone prompts
+accept either spelling; named compound intervals such as augmented eleventh
+require their specific spelling. The toggle is saved per Gauntlet step too.
