@@ -76,6 +76,36 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
             if(!isAwaitingAdvance())throw new Error('Scale chord did not accept instrument triad: '+JSON.stringify({heading,notes,settings:ScaleChordBuilder.configuration.get(),text:document.getElementById('game-content').textContent}));
             return {notes,wrongFirst};
         };
+        {
+const {ScaleChordBuilder,IntervalTraining}=await import('./static/js/games/interval-training.js');
+const {buildScale,getNoteIndex}=await import('./static/js/core/music-theory.js');
+const mode=document.getElementById('mode-select');mode.value='games';mode.dispatchEvent(new Event('change',{bubbles:true}));
+const rows=[];
+for(const [id,game]of [['scale-chord-builder',ScaleChordBuilder],['interval-training',IntervalTraining]]){
+ const saved=game.configuration.get();
+ game.configuration.set({...saved,gameMode:'chord-builder',enabledRoots:['C'],enabledScales:['major'],enabledChords:['maj'],chordSize:3,romanDegrees:false});
+ const picker=document.getElementById('games-select');picker.value=id;picker.dispatchEvent(new Event('change',{bubbles:true}));game.startRound();
+ const notes=()=>{if(id==='interval-training')return [0,4,7];const degree=Number(document.querySelector('.question-interval').textContent.split('·')[1].trim());const scale=buildScale('C','major').notes.map(getNoteIndex);return [0,2,4].map(offset=>scale[(degree-1+offset)%7]);};
+ for(let i=0;i<3;i++){
+  for(const note of notes())game.handleNoteKey(note);
+  const old=document.querySelector('#game-content .game-circle-container svg');
+  if(!document.querySelector('.question-notes').textContent)throw Error(id+' did not show completed answer');
+  game.advance();
+  if(old.isConnected||old.childNodes.length)throw Error(id+' retained old circle');
+  if(document.querySelector('.question-notes').textContent)throw Error(id+' retained old answer');
+  if(document.querySelector('.interval-voice-controls small'))throw Error('Instructions still visible');
+ }
+ // A wrong-answer timer must not clear progress on a newer question.
+ game.handleNoteKey((notes()[0]+1)%12);game.advance();game.handleNoteKey(notes()[0]);
+ const partial=document.querySelector('.question-notes').textContent;
+ await new Promise(r=>setTimeout(r,500));
+ if(!partial||document.querySelector('.question-notes').textContent!==partial)throw Error(id+' stale feedback reset new progress');
+ rows.push({id,rounds:3,oldSvgCleared:true,staleFeedbackBlocked:true,instructionsRemoved:true});
+ game.cleanup();game.configuration.set(saved);
+}
+if(rows.length!==2)throw Error("Builder reset checks incomplete");
+
+        }
         const {default:ScaleChordDrills}=await import('./static/js/games/scale-chord-drills.js');
         const drillsConfig={size:3,roots:['C'],scales:['major']};
         const solveDrills=(count=3,wrongFirst=false)=>{
@@ -102,7 +132,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
                     input.checked=input.closest('label').textContent.includes('Scale Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.80')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.81')) throw new Error('Displayed version is stale');
                 if(!document.querySelector('.voice-settings-voice select')?.selectedOptions[0]?.textContent.includes('Faye'))throw new Error('Bundled Faye is not the default voice');
                 document.getElementById('game-settings-close').click();
             }

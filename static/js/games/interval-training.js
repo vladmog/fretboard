@@ -1,3 +1,4 @@
+import {retireQuestionView} from './question-view.js';
 import {renderChordSizes,chordSizeName,selectedChordSize} from './scale-chord-settings.js';
 import { readGameSettings, writeGameSettings } from './settings-context.js';
 import { beginObservedRound } from './round-observer.js';
@@ -1477,7 +1478,8 @@ function createIntervalTrainingGame(config) {
         const content = document.getElementById('game-content');
         if (!content) return;
 
-        content.innerHTML = '';
+        retireQuestionView(content, gameState.circleApi);
+        gameState.circleApi = null;
 
         const wrapper = document.createElement('div');
         wrapper.className = 'game-play-area';
@@ -1814,6 +1816,7 @@ function createIntervalTrainingGame(config) {
             const degreeLabel = gameState.scaleDegrees[gameState.currentDegreeIndex];
 
             setTimeout(() => {
+                if (gameState.circleApi !== api || !api.svg.isConnected) return;
                 if (config.scaleChords) { if (gameState.circleApi === api) paintScaleChordCircle(); return; }
                 // Always reveal interval color on correct answer
                 const colors = MusicTheory.getIntervalColor(degreeLabel);
@@ -1864,6 +1867,7 @@ function createIntervalTrainingGame(config) {
         });
 
         setTimeout(() => {
+                if (gameState.circleApi !== api || !api.svg.isConnected) return;
             // Restore all markers to appropriate colors
             api.noteGroups.forEach((g, i) => {
                 const idx = parseInt(g.getAttribute('data-note-index'));
@@ -2008,6 +2012,7 @@ function createIntervalTrainingGame(config) {
             const degreeLabel = gameState.chordIntervals[gameState.currentDegreeIndex];
 
             setTimeout(() => {
+                if (gameState.circleApi !== api || !api.svg.isConnected) return;
                 if (config.scaleChords) { if (gameState.circleApi === api) paintScaleChordCircle(); return; }
                 // Always reveal interval color on correct answer
                 const colors = MusicTheory.getIntervalColor(degreeLabel);
@@ -2053,6 +2058,7 @@ function createIntervalTrainingGame(config) {
         });
 
         setTimeout(() => {
+                if (gameState.circleApi !== api || !api.svg.isConnected) return;
             // Restore all markers to appropriate colors
             api.noteGroups.forEach(g => {
                 const idx = parseInt(g.getAttribute('data-note-index'));

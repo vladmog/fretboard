@@ -104,9 +104,7 @@ export function createIntervalVoice({ getState, question, submit, next, strictAc
             }
         });
         bar.addEventListener('click',event=>event.stopPropagation());
-        const help = document.createElement('small');
-        help.textContent = 'For scale and chord builders, you can say several notes in order in one phrase. Each gets a bell, wrong-note buzz, or spelling-retry tone. If any need correction, repeat that phrase; none of that phrase is entered until all are correct. After the listening chime, say any single word starting with A through G, followed by sharp or flat if needed (apple sharp = A sharp). Repeat, next, continue, and pause remain commands; yes/no and correct are confirmations. Correct answers advance automatically. Keep the app open. Your browser’s speech service may process audio online.';
-        bar.append(button,label,help); container.append(bar);
+        bar.append(button,label); container.append(bar);
     }
     window.addEventListener('resize',()=>{
         const container = bar?.parentElement;
