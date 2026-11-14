@@ -188,3 +188,15 @@ test('spoken spelling survives recognition and confirmation, including double ac
  const h=harness();h.voice.start();h.final(h.instances.at(-1),'ambiguous');h.done();h.final(h.instances.at(-1),'yes');assert.deepEqual(h.spellings,['C#']);
  assert.deepEqual(resolveSpokenAlternatives([{transcript:'Foxtrot sharp'},{transcript:'Golf flat'}],{preserveSpelling:true}),{note:6,spelling:'F#'});
 });
+
+test('one final recognition event delivers the whole sequence once and bounds long feedback',()=>{
+ let recognizer,sequence,submitted=0;const timers=[];
+ class Recognition{constructor(){recognizer=this;}start(){}abort(){}}
+ const voice=createVoiceInput({Recognition,speak(){},cancelSpeech(){},onAnswer(){throw Error('Must not submit a single note');},onCommand(){},onStatus(){},acceptsSequence:()=>true,onSequence:notes=>{sequence=notes;submitted++;},isHidden:()=>false,setTimer:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimer(){}});
+ voice.start();const callback=recognizer.onresult;
+ const result=[{transcript:'alpha charlie sharp echo'}];result.isFinal=true;
+ callback({resultIndex:0,results:[result]});callback({resultIndex:0,results:[result]});
+ assert.equal(submitted,1);assert.deepEqual(sequence.map(n=>n.spelling),['A','C#','E']);
+ voice.say('',undefined,()=>new Promise(()=>{}),false,12000);timers.at(-1).fn();assert.equal(timers.at(-1).ms,12000);
+ voice.stop();
+});

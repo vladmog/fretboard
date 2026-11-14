@@ -305,3 +305,15 @@ does not establish a fretboard position.
 Existing Gauntlet sequences and saved routines without a mode are migrated to
 Note finding, preserving their durations and saved options. New steps can choose
 Chord inversion finding independently. The original game identifier stays intact.
+
+### Spoken note sequences
+
+Scale Chord Builder and Interval Training's scale/chord builder modes accept
+several notes in one utterance, for example “Alpha, Charlie sharp, Echo.” Notes
+are graded in order, preserving spoken accidentals (including doubles). Each
+submitted note gets a bell, wrong-note buzz, or neutral spelling cue when Strict
+accidentals is enabled. There is no spoken correction for a batch. A phrase with
+any errors stays unentered so the player can repeat it; previous accepted notes
+remain. A completely correct phrase enters its notes and advances normally when
+it completes the question. Single-note speech still works. Speech recognition
+still requires on-device testing and may use the browser's online service.

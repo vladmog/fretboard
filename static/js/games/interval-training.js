@@ -118,7 +118,7 @@ function createIntervalTrainingGame(config) {
 
     const { questionSpeech, playRoundStartSounds } = createIntervalPrompts(gameState, LONG_NAMES, GAME_OCTAVE, getNoteOctave, () => settings.sayRootFirst === true);
     const voiceInput = createIntervalVoice({ getState: () => gameState, question: questionSpeech,
-        submit: handleNoteClick, next: nextQuestion, restart: () => { commitSessionStats(); startGame(); }, roundSounds: playRoundStartSounds });
+        submit: handleNoteClick, strictAccidentals: () => settings.strictAccidentals === true, next: nextQuestion, restart: () => { commitSessionStats(); startGame(); }, roundSounds: playRoundStartSounds });
 
     // Stats
     let stats = {};

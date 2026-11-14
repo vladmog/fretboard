@@ -1,7 +1,7 @@
-import { resolveSpokenAlternatives, parseConfirmation } from '../core/spoken-answer.js';
+import { resolveSpokenAlternatives, parseConfirmation, resolveSpokenSequence } from '../core/spoken-answer.js';
 
 /** One recognition owner; generation guards invalidate every delayed event after a transition. */
-export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, onCommand, onStatus, onListening = () => {},
+export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, onCommand, onStatus, onListening = () => {}, onSequence, acceptsSequence = () => false,
     setTimer = setTimeout, clearTimer = clearTimeout, isHidden = () => document.hidden }) {
     let pending = null;
     let enabled = false, generation = 0, recognizer = null, timer = null, cueTimer = null, failures = 0;
@@ -24,7 +24,7 @@ export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, o
         const token = generation;
         timer = setTimer(() => { if (generation === token) speak(message,()=>{}); },250);
     }
-    function say(text, after, beforeSpeech, preserveConfirmation = false) {
+    function say(text, after, beforeSpeech, preserveConfirmation = false, cueTimeout = 2000) {
         if (!preserveConfirmation) pending = null;
         if (!enabled) return;
         clear(); cancelSpeech();
@@ -55,7 +55,7 @@ export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, o
                 clearTimer(cueTimer); cueTimer = null;
                 speakNow();
             };
-            cueTimer = setTimer(finishCue, 2000);
+            cueTimer = setTimer(finishCue, cueTimeout);
             try { Promise.resolve(beforeSpeech(() => enabled && token === generation)).then(finishCue, finishCue); }
             catch { finishCue(); }
 
@@ -102,6 +102,7 @@ export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, o
                 }
                 submitted = true;
                 const confirmation = pending && parseConfirmation(result[0]?.transcript);
+                const sequence = !pending && acceptsSequence() ? resolveSpokenSequence(Array.from(result)) : null;
                 const answer = resolveSpokenAlternatives(Array.from(result),{preserveSpelling:true});
                 const heard = result[0]?.transcript || '';
                 clear(); failures = 0;
@@ -115,6 +116,7 @@ export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, o
                     say(`Did you say ${pending.label}? Say yes or no.`, undefined, undefined, true); return;
                 }
                 pending = null;
+                if(sequence){status('processing',`Heard: ${heard}`);onSequence(sequence);return;}
                 if (!answer) { say('Say that again?'); return; }
                 if (answer.confirm !== undefined) {
                     pending = {note:answer.confirm,label:answer.label,spelling:answer.spelling};

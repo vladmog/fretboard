@@ -1,16 +1,19 @@
+import {gradeSpokenSequence} from './spoken-sequence.js';
 import * as Voice from './voice.js';
 import * as Theory from '../core/music-theory.js';
 import * as Session from './session.js';
 import { createVoiceInput } from './voice-input.js';
-import {playSpellingRetry} from '../core/sound.js';
+import {playError,playSpellingRetry} from '../core/sound.js';
 import { unlockVoiceCue, playVoiceCue, playPositiveCue } from './voice-cue.js';
 
-export function createIntervalVoice({ getState, question, submit, next, restart, roundSounds, inputFactory = createVoiceInput, positiveSound = playPositiveCue, spellingSound = playSpellingRetry }) {
-    let roundComplete = false;
+export function createIntervalVoice({ getState, question, submit, next, strictAccidentals = () => false, restart, roundSounds, inputFactory = createVoiceInput, positiveSound = playPositiveCue, spellingSound = playSpellingRetry, errorSound = playError, wait = ms => new Promise(resolve=>setTimeout(resolve,ms)) }) {
+    let roundComplete = false, batching = false;
     let bar = null, button = null, label = null, lastStatus = 'Voice answers off.';
     const recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const controller = inputFactory({
         Recognition: recognition, onListening: playVoiceCue,
+        acceptsSequence: () => { const s=getState();return (s.activeMode==='scale-builder'?s.scaleNotes:s.activeMode==='chord-builder'?s.chordNotes:[])?.length>1; },
+        onSequence: answerSequence,
         speak: (text, done) => Voice.speak(text, done, { force:true }), cancelSpeech: Voice.cancel,
         onStatus({ message, enabled }) {
             lastStatus = message;
@@ -42,7 +45,7 @@ export function createIntervalVoice({ getState, question, submit, next, restart,
         return (s.currentRootIndex + (s.activeMode === 'interval-to-interval' ? s.targetSemitone : s.currentSemitone)) % 12;
     }
     function answer(note, action) {
-        if (!controller.enabled) { action(); return; }
+        if (batching || !controller.enabled) { action(); return; }
         const s = getState();
         if (s.answered || s.inputLocked) {
             if (controller.enabled) controller.say(s.answered ? 'Say next for the next question.' : 'Please try again.');
@@ -63,6 +66,28 @@ export function createIntervalVoice({ getState, question, submit, next, restart,
             } : undefined);
         }
     }
+    function answerSequence(notes) {
+        const s=getState();
+        if(roundComplete||s.answered||s.inputLocked){controller.say('Say next to continue.');return;}
+        const outcomes=gradeSpokenSequence(s,notes,strictAccidentals());
+        const correct=outcomes.every(value=>value==='correct');
+        if(correct){
+            batching=true;
+            try{for(const item of notes)submit(item.note,(item.note-s.currentRootIndex+12)%12,item.spelling);}
+            finally{batching=false;}
+        }else if(outcomes.includes('wrong'))s.hadMistake=true;
+        const advance=correct&&s.answered;
+        controller.say('',advance?()=>{Session.setAwaitingAdvance(false);next();}:undefined,async isCurrent=>{
+            if(!Session.getState().soundEnabled)return;
+            for(const outcome of outcomes){
+                if(!isCurrent())return;
+                if(outcome==='correct')await positiveSound(isCurrent);
+                else if(outcome==='spelling')await spellingSound(isCurrent);
+                else await errorSound(isCurrent);
+                await wait(750);
+            }
+        },false,Math.max(2000,outcomes.length*1500));
+    }
     function mount(container) {
         container.classList.toggle('interval-voice-calibrated',!!container.querySelector('.magsafe-circle'));
         bar = document.createElement('div'); bar.className = 'interval-voice-controls';
@@ -80,7 +105,7 @@ export function createIntervalVoice({ getState, question, submit, next, restart,
         });
         bar.addEventListener('click',event=>event.stopPropagation());
         const help = document.createElement('small');
-        help.textContent = 'After the listening chime, say any single word starting with A through G, followed by sharp or flat if needed (apple sharp = A sharp). Repeat, next, continue, and pause remain commands; yes/no and correct are confirmations. Correct answers advance automatically. Keep the app open. Your browser’s speech service may process audio online.';
+        help.textContent = 'For scale and chord builders, you can say several notes in order in one phrase. Each gets a bell, wrong-note buzz, or spelling-retry tone. If any need correction, repeat that phrase; none of that phrase is entered until all are correct. After the listening chime, say any single word starting with A through G, followed by sharp or flat if needed (apple sharp = A sharp). Repeat, next, continue, and pause remain commands; yes/no and correct are confirmations. Correct answers advance automatically. Keep the app open. Your browser’s speech service may process audio online.';
         bar.append(button,label,help); container.append(bar);
     }
     window.addEventListener('resize',()=>{

@@ -78,3 +78,27 @@ export function parseConfirmation(text) {
     if(/^(no|nope|incorrect|that's wrong)$/.test(value)) return false;
     return null;
 }
+
+/** Parse an ordered phrase without consulting the expected answer. */
+export function parseSpokenSequence(text) {
+    const value=correctedAnswer(text).replace(/^(?:my answer is|the answer is|answer|note|it's|it is) /,'');
+    if(command(value)||parseConfirmation(value)!==null)return null;
+    const words=value.split(' '), notes=[];
+    for(let i=0;i<words.length;){
+        const start=i++;
+        if(!/^[a-g][a-z]*$/.test(words[start])||['and','double','flat'].includes(words[start]))return null;
+        if(words[i]==='double'){i++;if(!['sharp','flat'].includes(accidental(words[i])))return null;i++;}
+        else if(words[i]&&accidental(words[i])!==null)i++;
+        const note=candidates(words.slice(start,i).join(' '))[0];
+        if(!note)return null;
+        notes.push({note:note.note,spelling:note.spelling});
+        if(words[i]==='and'){i++;if(i===words.length)return null;}
+    }
+    return notes.length>1&&notes.length<=15?notes:null;
+}
+export function resolveSpokenSequence(alternatives){
+    const top=parseSpokenSequence(alternatives[0]?.transcript);
+    if(!top)return null;
+    const conflict=alternatives.slice(1).some(a=>{const notes=parseSpokenSequence(a.transcript);return notes&&JSON.stringify(notes)!==JSON.stringify(top);});
+    return conflict?null:top;
+}

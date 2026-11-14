@@ -271,7 +271,8 @@ async function playArpeggio(noteNames) {
  * Play a short "wrong answer" buzz: two quick descending square-wave tones
  * a tritone apart, dry (no reverb) so it reads as a signal, not music.
  */
-async function playError() {
+async function playError(isCurrent = () => true) {
+    if (!isCurrent()) return;
     // The file is the original web synth rendered offline at 4x gain for headroom.
     // Both playback paths compensate by 1/4, preserving the original level.
     if(nativePlayback({action:'error-buzz',volume:noteLevel/4}))return;
@@ -281,6 +282,7 @@ async function playError() {
         errorLoaded = errorPlayer.load(new URL('../../audio/error-buzz.wav',import.meta.url).href);
     }
     await errorLoaded;
+    if (!isCurrent()) return;
     errorPlayer.volume.value = noteLevel ? 20*Math.log10(noteLevel/4) : -Infinity;
     errorPlayer.start();
 }

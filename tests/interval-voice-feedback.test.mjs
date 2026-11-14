@@ -50,3 +50,25 @@ test('spelling retry has only a neutral cue, no speech, grading, or advance',asy
  game.retrySpelling();assert.equal(calls.length,1);assert.equal(calls[0][0],'');assert.equal(calls[0][1],undefined);
  await calls[0][2](()=>true);assert.equal(cues,1);
 });
+
+test('spoken batches give ordered sound-only feedback and apply only an entirely correct phrase',async()=>{
+ globalThis.window={addEventListener(){}};globalThis.document={addEventListener(){}};
+ const state={currentRoot:'A',currentRootIndex:9,currentChordType:'maj',activeMode:'chord-builder',chordNotes:[9,1,4],currentDegreeIndex:0,answered:false};
+ let callbacks,game,next=0;const calls=[],cues=[],submissions=[];
+ const controller={enabled:true,say:(...args)=>calls.push(args)};
+ game=createIntervalVoice({getState:()=>state,strictAccidentals:()=>true,question:()=>'',
+  submit:(note)=>game.answer(note,()=>{submissions.push(note);state.currentDegreeIndex++;state.answered=state.currentDegreeIndex===3;}),next:()=>next++,restart(){},roundSounds(){},
+  inputFactory:o=>(callbacks=o,controller),positiveSound:()=>cues.push('correct'),spellingSound:()=>cues.push('spelling'),errorSound:()=>cues.push('wrong'),wait:async()=>{}});
+ assert.equal(callbacks.acceptsSequence(),true);
+ callbacks.onSequence([{note:9,spelling:'A'},{note:1,spelling:'Db'},{note:5,spelling:'F'}]);
+ assert.deepEqual(submissions,[]);assert.equal(state.hadMistake,true);assert.equal(calls.length,1);assert.equal(calls[0][0],'');assert.equal(calls[0][1],undefined);
+ await calls[0][2](()=>true);assert.deepEqual(cues,['correct','spelling','wrong']);
+ cues.length=0;calls.length=0;state.hadMistake=false;
+ callbacks.onSequence([{note:9,spelling:'A'},{note:1,spelling:'Db'},{note:4,spelling:'E'}]);
+ assert.equal(state.hadMistake,false);assert.equal(state.currentDegreeIndex,0);
+ await calls[0][2](()=>false);assert.deepEqual(cues,[]);
+ calls.length=0;
+ callbacks.onSequence([{note:9,spelling:'A'},{note:1,spelling:'C#'},{note:4,spelling:'E'}]);
+ assert.deepEqual(submissions,[9,1,4]);assert.equal(calls.length,1);assert.equal(state.answered,true);assert.equal(next,0);
+ await calls[0][2](()=>true);calls[0][1]();assert.equal(next,1);assert.deepEqual(cues,['correct','correct','correct']);
+});
