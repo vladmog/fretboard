@@ -1,8 +1,9 @@
+import {createIntervalVoice} from './interval-voice.js';
 import { routeNextRound } from './round-routing.js';
 import * as Voice from './voice.js';
 import {createSettingsStore} from './storage.js';
 import {DEGREE_LETTERS,degreeQuestions} from '../core/degree-counting.js';
-import {getIntervalColor} from '../core/music-theory.js';
+import {getIntervalColor,getNoteIndex} from '../core/music-theory.js';
 import {beginPracticeQuestion} from './practice-log.js';
 import {gameState,setAwaitingAdvance} from './session.js';
 import * as Sound from '../core/sound.js';
@@ -11,18 +12,25 @@ const natural={0:'C',2:'D',4:'E',5:'F',7:'G',9:'A',11:'B'};
 const store=createSettingsStore('fretboard-degree-counting-settings',{showColors:false,showLabels:true,showDegrees:false});
 let circle,answerCell,feedback=null;
 let active=false,solved=false,question,last='',count=0,status,counter,log;
-function cleanup(){active=false;setAwaitingAdvance(false);Voice.cancel();}
-function repeatQuestion(){if(active&&!solved)Voice.speak(`${Voice.spokenNote(question.root).toLowerCase()}\n${Voice.spokenName(String(question.degree))}`);}
+const voice=createIntervalVoice({
+ getState:()=>({currentRoot:question?.root||'C',currentRootIndex:getNoteIndex(question?.root||'C'),activeMode:'scale-builder',scaleNotes:[getNoteIndex(question?.answer||'C')],currentDegreeIndex:0,answered:solved,inputLocked:!active}),
+ question:()=>`${Voice.spokenNote(question.root).toLowerCase()}\n${Voice.spokenName(String(question.degree))}`,
+ submit:pitch=>answer(pitch),next:()=>round(),restart:()=>round(),roundSounds:()=>{}
+});
+function cleanup(){active=false;voice.stop();setAwaitingAdvance(false);Voice.cancel();}
+function repeatQuestion(){if(active&&!solved)voice.announce();}
 function answer(pitch,spelling){
     if(!active||solved)return;
+    voice.answer(pitch,()=>{
     const correct=natural[pitch]===question.answer&&(!spelling||spelling.toUpperCase()===question.answer);
     log(correct);feedback={pitch,correct};status.textContent=correct?'Correct':'Try again';paintCircle();
     if(correct){solved=true;answerCell.textContent=question.answer;count++;counter.textContent=`${count} answered`;setAwaitingAdvance(true);}
-    if(gameState.soundEnabled){if(correct)Sound.playNote(question.answer+'4');else Sound.playError();}
+    if(gameState.soundEnabled){if(correct){if(!voice.enabled)Sound.playNote(question.answer+'4');}else Sound.playError();}
+    });
 }
 function round(){
     if(routeNextRound())return;
-    cleanup();active=true;solved=false;feedback=null;
+    setAwaitingAdvance(false);Voice.cancel();active=true;solved=false;feedback=null;
     const pool=degreeQuestions().filter(q=>q.root+q.degree!==last);question=pool[Math.floor(Math.random()*pool.length)];last=question.root+question.degree;
     log=beginPracticeQuestion('scale-degree-counting',[question.root,String(question.degree)]);
     const root=el('div','','game-play-area degree-counting-round');
@@ -33,7 +41,7 @@ function round(){
     circle=el('div','','fret-identify-circle degree-counting-circle');circle.setAttribute('aria-label','Choose the natural note letter');paintCircle();
     status=el('p','','degree-counting-announcement');status.setAttribute('role','status');counter=el('p',`${count} answered`,'game-round-counter');
     circle.append(prompt);root.append(counter,circle,status);document.getElementById('game-content').replaceChildren(root);
-    repeatQuestion();
+    voice.mount(root);repeatQuestion();
 }
 function paintCircle(){
     if(!circle||!active)return;const prompt=circle.querySelector('.degree-counting-prompt');circle.replaceChildren();if(prompt)circle.append(prompt);
@@ -51,7 +59,7 @@ function paintCircle(){
     }
 }
 function advance(){if(active&&solved)round();}
-function renderTitlePage(){cleanup();store.load();const root=el('div','','voice-leading');const start=el('button','Start practice');start.addEventListener('click',()=>{count=0;round();});root.append(el('h2','Scale Degree Counting'),el('p','Find the letter for degree 2–7 of the given root. No accidentals.'),start);document.getElementById('game-content').replaceChildren(root);}
+function renderTitlePage(){cleanup();store.load();const root=el('div','','voice-leading');const start=el('button','Start practice');start.addEventListener('click',()=>{count=0;round();});root.append(el('h2','Scale Degree Counting'),el('p','Find the letter for degree 2–7 of the given root. No accidentals. Use Start voice answers to answer aloud.'),start);document.getElementById('game-content').replaceChildren(root);}
 export default {configuration:store.configuration,continueRound:round,startRound(){store.load();count=0;round();},renderTitlePage,cleanup,advance,repeatQuestion,handleNoteKey:answer,renderSettings(body){
     body.replaceChildren();
     for(const [key,title] of [['showColors','Show colors'],['showLabels','Show note labels'],['showDegrees','Show degree labels']]){

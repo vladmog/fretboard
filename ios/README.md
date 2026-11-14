@@ -271,3 +271,13 @@ description, allowing WebKit to request permission when its state is unset.
 Update the existing installation, then tap Start voice answers and allow the
 permission prompts. This addresses a known permission-check failure path; a
 successful build alone does not verify recognition on the physical phone.
+
+## Spoken answers in Scale Degree Counting
+
+Start practice, then choose **Start voice answers**. The existing speech-answer
+controller announces the root and degree, plays its listening cue, accepts a
+spoken natural-note answer, and advances after a correct answer. Repeat, next,
+and pause commands use the same behavior as the other voice-enabled games.
+Leaving the game stops recognition; switching questions keeps voice enabled.
+This uses WebKit recognition and requires the speech and microphone permissions
+above. Simulator checks do not prove recognition on the physical iPhone.

@@ -2,12 +2,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {getNoteIndex} from '../static/js/core/music-theory.js';
 import {DEGREE_LETTERS,degreeQuestions} from '../static/js/core/degree-counting.js';
 test('degree questions announce root then degree, repeat, obey voice off, and cancel on exit',()=>{
  let spoken=[],enabled=true,cancelled=0;
  class E{constructor(){this.children=[];this.style={};this.dataset={};}append(...c){this.children.push(...c);}replaceChildren(...c){this.children=c;}setAttribute(){}addEventListener(k,f){this[k]=f;}querySelector(){return this.children.find(c=>c.className==='degree-counting-prompt');}}
  const root=new E();
- const c=vm.createContext({routeNextRound:()=>false,DEGREE_LETTERS,degreeQuestions,Math,createSettingsStore:(_,settings)=>({settings,load(){},save(){}}),beginPracticeQuestion:()=>()=>{},gameState:{soundEnabled:false},setAwaitingAdvance(){},Sound:{},getIntervalColor(){},document:{createElement:()=>new E(),getElementById:()=>root},Voice:{cancel(){cancelled++;},spokenNote:n=>n,spokenName:n=>n,speak:t=>{if(enabled)spoken.push(t);}}});
+ const c=vm.createContext({createIntervalVoice:options=>({enabled:false,mount(){},stop(){},announce(){c.Voice.speak(options.question());},answer(pitch,action){action();}}),getNoteIndex,routeNextRound:()=>false,DEGREE_LETTERS,degreeQuestions,Math,createSettingsStore:(_,settings)=>({settings,load(){},save(){}}),beginPracticeQuestion:()=>()=>{},gameState:{soundEnabled:false},setAwaitingAdvance(){},Sound:{},getIntervalColor(){},document:{createElement:()=>new E(),getElementById:()=>root},Voice:{cancel(){cancelled++;},spokenNote:n=>n,spokenName:n=>n,speak:t=>{if(enabled)spoken.push(t);}}});
  const source=readFileSync(new URL('../static/js/games/scale-degree-counting.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export default','globalThis.game=');vm.runInContext(source,c);
  c.game.renderTitlePage();root.children[0].children.at(-1).click();
  assert.equal(spoken.length,1);assert.match(spoken[0],/^[a-g]\n[2-7]$/);
@@ -15,4 +16,21 @@ test('degree questions announce root then degree, repeat, obey voice off, and ca
  c.game.repeatQuestion();assert.equal(spoken.length,3);
  enabled=false;c.game.repeatQuestion();assert.equal(spoken.length,3);
  const before=cancelled;c.game.cleanup();assert.ok(cancelled>before);enabled=true;c.game.repeatQuestion();assert.equal(spoken.length,3);
+});
+
+test('degree counting wires spoken answers, preserves listening across rounds, and stops on exit',()=>{
+ let options,spoken=[],stops=0,awaiting=false;
+ const grades=[];
+ class E{constructor(){this.children=[];this.style={};this.dataset={};}append(...c){this.children.push(...c);}replaceChildren(...c){this.children=c;}setAttribute(){}addEventListener(k,f){this[k]=f;}querySelector(){return this.children.find(c=>c.className==='degree-counting-prompt');}}
+ const root=new E();
+ const controller={enabled:true,mount(){},stop(){stops++;this.enabled=false;},announce(){spoken.push(options.question());},answer(pitch,action){action();}};
+ const c=vm.createContext({createIntervalVoice:o=>(options=o,controller),getNoteIndex,routeNextRound:()=>false,DEGREE_LETTERS,degreeQuestions,Math,createSettingsStore:(_,settings)=>({settings,load(){},save(){}}),beginPracticeQuestion:()=>correct=>grades.push(correct),gameState:{soundEnabled:false},setAwaitingAdvance:v=>awaiting=v,Sound:{},getIntervalColor(){},document:{createElement:()=>new E(),getElementById:()=>root},Voice:{cancel(){},spokenNote:n=>n,spokenName:n=>n}});
+ const source=readFileSync(new URL('../static/js/games/scale-degree-counting.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export default','globalThis.game=');vm.runInContext(source,c);
+ c.game.startRound();assert.equal(spoken.length,1);assert.equal(stops,0);
+ let expected=options.getState().scaleNotes[0];
+ options.submit((expected+1)%12);assert.equal(grades.at(-1),false);assert.equal(awaiting,false);
+ options.submit(expected);assert.equal(grades.at(-1),true);assert.equal(awaiting,true);assert.equal(options.getState().answered,true);
+ options.next();assert.equal(awaiting,false);assert.equal(controller.enabled,true);assert.equal(stops,0);assert.equal(spoken.length,2);
+ c.game.repeatQuestion();assert.equal(spoken.length,3);
+ c.game.cleanup();assert.equal(stops,1);const before=grades.length;options.submit(expected);assert.equal(grades.length,before);
 });
