@@ -317,3 +317,27 @@ any errors stays unentered so the player can repeat it; previous accepted notes
 remain. A completely correct phrase enters its notes and advances normally when
 it completes the question. Single-note speech still works. Speech recognition
 still requires on-device testing and may use the browser's online service.
+
+### Native spoken answers while locked
+
+Voice games now use Apple's Speech framework on iPhone. Start voice answers
+while unlocked and allow microphone/speech permissions. Voice practice keeps its
+microphone session active while locked automatically; the separate background
+switch applies to instrument input. Recognition receives buffers only while
+listening, not while prompts or answer feedback are playing. A 1.2-second gap
+in transcript updates ends a spoken phrase; a fresh recognition request starts
+for the next answer. Requests renew after idle time to avoid long-lived service
+limits. On-device recognition is preferred when supported, otherwise Apple's
+service may require a network connection.
+
+Voice input uses the built-in microphone and takes over from instrument capture;
+starting instrument capture pauses voice. Pausing voice, leaving the game, audio
+interruptions, or a stalled background game stop the microphone. Existing WebKit
+background heartbeat checks still stop practice rather than replaying stale
+answers after unlocking. Recognition events also expire before they can grade
+late answers. Browser/macOS speech input remains unchanged.
+
+Validation includes bridge lifecycle/cancellation tests, full spoken-sequence
+parsing and grading tests, and simulator gameplay checks. Continuous recognition
+with the physical iPhone locked must still be checked on device; simulator and
+build checks cannot establish background reliability or microphone accuracy.

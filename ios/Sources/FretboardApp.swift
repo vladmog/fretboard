@@ -48,9 +48,9 @@ struct AudioControls: View {
                         .disabled(!model.ready).accessibilityIdentifier("start-listening")
                 } header: { Text("Live input") }
                 Section("Locked-screen practice · experimental") {
-                    Toggle("Keep listening when locked",isOn:$model.backgroundPractice)
+                    Toggle("Keep instrument listening when locked",isOn:$model.backgroundPractice)
                         .onChange(of:model.backgroundPractice) { _,_ in model.updateBackgroundMode() }
-                    Text("Enable before starting a game. Uses native speech and a simple note tone. Use spoken prompts and headphones. If the game stops responding while locked, listening stops; unlock to resume. Calls and unplugging the interface also stop listening.").font(.caption)
+                    Text("For guitar or bass input, enable before starting a game. Spoken-answer practice keeps listening while locked automatically after you start voice answers. Calls and disconnected audio devices pause listening.").font(.caption)
                 }
                 Section("Instrument") {
                     Picker("Instrument",selection:$model.instrument) { Text("Bass").tag("bass"); Text("Guitar").tag("guitar") }
@@ -80,7 +80,7 @@ struct AudioControls: View {
                 }
                 Section {
                     Text("Fretboard detects clean input; it doesn't amplify or record your instrument. Game sounds follow the iPhone audio route. With iRig connected, use headphones connected to the interface to hear game audio. Headphones also keep game sounds from being detected by the phone microphone.").font(.caption)
-                    Text("Listening normally stops in the background. The experimental option above keeps it active while a game responds.").font(.caption)
+                    Text("Instrument listening stops in the background unless enabled above. Voice answers use the phone microphone and continue while locked; pause voice answers to stop.").font(.caption)
                 }
             }
             .navigationTitle("Audio controls").navigationBarTitleDisplayMode(.inline)

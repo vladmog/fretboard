@@ -6,27 +6,32 @@ import WebKit
     let host=WebHost(root:Bundle.main.resourceURL!.appendingPathComponent("web"))
     private let capture=PhoneAudioCapture()
     private let playback=BackgroundPlayback()
+    private let speechInput=PhoneSpeechInput()
+    private var voiceSession=false
+    private var voiceRequestGeneration=0
+    private var backgroundAudioActive:Bool {running || voiceSession}
+    private var allowsBackground:Bool {backgroundPractice || voiceSession}
     @Published var backgroundPractice=false
     private var inBackground=false
     private var backgroundToken=0
     private var lastGameReply=0.0
     private var backgroundTimer: Timer?
     func updateBackgroundMode() {
-        host.webView.configuration.preferences.inactiveSchedulingPolicy = backgroundPractice ? .none : .suspend
-        host.send(["type":"background-mode","enabled":backgroundPractice])
+        host.webView.configuration.preferences.inactiveSchedulingPolicy = allowsBackground ? .none : .suspend
+        host.send(["type":"background-mode","enabled":allowsBackground])
         host.send(["type":"native-voices","voices":AVSpeechSynthesisVoice.speechVoices().filter{$0.language.hasPrefix("en")}.map { voice in
             ["voiceURI":voice.identifier,"name":voice.name + (voice.quality == .premium ? " (Premium)" : voice.quality == .enhanced ? " (Enhanced)" : ""),"lang":voice.language,"localService":true] as [String:Any]
         }])
-        if !backgroundPractice { playback.stop(); if inBackground { stop() } }
+        if !allowsBackground { playback.stop(); if inBackground { stop() } }
     }
     func sceneChanged(_ phase:ScenePhase) {
         guard phase != .inactive else { return }
         inBackground=phase == .background
         backgroundTimer?.invalidate(); backgroundTimer=nil
         backgroundToken += 1
-        host.send(["type":"background-running","active":inBackground && backgroundPractice && running])
+        host.send(["type":"background-running","active":inBackground && allowsBackground && backgroundAudioActive])
         if !inBackground { return }
-        guard backgroundPractice && running else { stop(); return }
+        guard allowsBackground && backgroundAudioActive else { stop(); return }
         lastGameReply=ProcessInfo.processInfo.systemUptime
         checkBackgroundGame()
         backgroundTimer=Timer.scheduledTimer(withTimeInterval:0.5,repeats:true) { [weak self] _ in
@@ -34,7 +39,7 @@ import WebKit
         }
     }
     private func checkBackgroundGame() {
-        guard inBackground && running else { return }
+        guard inBackground && backgroundAudioActive else { return }
         if ProcessInfo.processInfo.systemUptime-lastGameReply>2 {
             stop(); headline="Locked-screen practice paused"
             guidance="The game stopped responding while locked. Unlock, then start listening again."
@@ -74,10 +79,16 @@ import WebKit
     private var timer: Timer?
     var bases: [Int] { instrument=="bass" ? [28,33,38,43] : [40,45,50,55,59,64] }
     init() {
+        speechInput.onEvent = { [weak self] data in self?.host.send(data) }
+        speechInput.onActive = { [weak self] active in
+            guard let self else{return}
+            if !active {self.voiceSession=false;self.host.webView.configuration.preferences.inactiveSchedulingPolicy = self.backgroundPractice ? .none : .suspend}
+        }
         playback.onSpeechEnd = { [weak self] id,success in self?.host.send(["type":"native-speech-ended","id":id,"success":success]) }
         host.onMessage = { [weak self] data in
             guard let self else { return }
-            if data["type"] as? String=="native-playback" && (!self.inBackground || (self.backgroundPractice && self.running)) { self.playback.receive(data) }
+            if data["type"] as? String=="native-voice-input" { self.receiveVoiceInput(data);return }
+            if data["type"] as? String=="native-playback" && (!self.inBackground || (self.allowsBackground && self.backgroundAudioActive)) { self.playback.receive(data) }
             if data["type"] as? String=="background-pong", data["token"] as? Int == self.backgroundToken, self.inBackground {
                 if data["active"] as? Bool == true { self.lastGameReply=ProcessInfo.processInfo.systemUptime }
                 else { self.stop() }
@@ -123,12 +134,14 @@ import WebKit
         playedString=0; previewMidi=nil
         host.send(["type":"preview-clear"])
         host.send(["type":"configure","instrument":instrument,"platform":"ios"])
+        host.send(["type":"native-voice-capability","enabled":true])
         updateBackgroundMode()
         host.send(["type":"listening","active":running])
     }
     func updateGate() { capture.setThreshold(pow(10,gateDB/20)) }
     func toggle() {
         if running || starting { stop(); return }
+        if voiceSession {speechInput.fail("audio-capture","Instrument listening started. Resume voice to switch back.")}
         generation += 1; let token=generation
         starting=true; headline="Preparing audio"
         AVAudioApplication.requestRecordPermission { [weak self] granted in
@@ -148,7 +161,36 @@ import WebKit
             }
         }
     }
+    private func receiveVoiceInput(_ data:[String:Any]) {
+        switch data["action"] as? String {
+        case "session":
+            let enabled=data["enabled"] as? Bool == true
+            voiceSession=enabled
+            if !enabled {voiceRequestGeneration += 1;speechInput.stop()}
+            updateBackgroundMode()
+        case "listen":
+            guard voiceSession,let id=data["id"] as? Int else{return}
+            voiceRequestGeneration += 1;let token=voiceRequestGeneration
+            if running || starting {
+                generation += 1;running=false;starting=false
+                host.send(["type":"listening","active":false]);host.send(["type":"preview-clear"])
+                capture.stop { [weak self] in
+                    guard let self,self.voiceSession,self.voiceRequestGeneration==token else{return}
+                    self.speechInput.listen(id:id)
+                }
+            }else{speechInput.listen(id:id)}
+        case "cancel":
+            voiceRequestGeneration += 1
+            if let id=data["id"] as? Int {speechInput.cancel(id:id)}
+        default:break
+        }
+    }
     func stop() {
+        voiceRequestGeneration += 1
+        if voiceSession {speechInput.fail("audio-capture","Listening stopped. Tap Resume voice when ready.")}
+        voiceSession=false
+        host.webView.configuration.preferences.inactiveSchedulingPolicy = backgroundPractice ? .none : .suspend
+
         backgroundTimer?.invalidate(); backgroundTimer=nil; backgroundToken += 1; playback.stop()
         host.send(["type":"background-running","active":false])
         host.send(["type":"listening","active":false])

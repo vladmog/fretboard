@@ -94,7 +94,7 @@ final class PhoneAudioCapture {
             }
         }
     }
-    func stop() { callbackGeneration += 1; queue.async { self.stopOnQueue() } }
+    func stop(completion:(()->Void)? = nil) { callbackGeneration += 1; queue.async { self.stopOnQueue(); if let completion { DispatchQueue.main.async(execute:completion) } } }
     private func stopOnQueue() {
         generation += 1
         if let engine { engine.inputNode.removeTap(onBus:0); engine.stop() }

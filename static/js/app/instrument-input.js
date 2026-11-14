@@ -1,3 +1,4 @@
+import {configureNativeVoiceInput,receiveNativeVoiceEvent} from '../core/native-voice-input.js';
 import {configureNativePlayback,configureNativeSpeech,finishNativeSpeech} from '../core/native-playback.js';
 import { phraseTrailVisible, showPhraseNote, clearPhraseNote, setPhraseListening } from './phrase-trail.js';
 import { addFindAudioNote, clearFindMarkers } from './find-mode.js';
@@ -14,6 +15,9 @@ export function initInstrumentInput() {
     const report = data => bridge.postMessage(data);
     document.addEventListener('fretboard-instrument', event => {
         const data = event.detail;
+        if(data?.type==='native-voice-capability'){configureNativeVoiceInput(data.enabled);return;}
+        if(data?.type==='native-voice-event'){receiveNativeVoiceEvent(data);return;}
+        if(data?.type==='native-voice-stopped'){document.dispatchEvent(new CustomEvent('native-voice-stopped',{detail:data}));return;}
         if(data?.type==='listening'){setPhraseListening(data.active);return;}
         if(data?.type==='native-speech-ended'){finishNativeSpeech(data.id,data.success);return;}
         if(data?.type==='native-voices'){configureNativeSpeech(data.voices);return;}

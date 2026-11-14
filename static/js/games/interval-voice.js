@@ -1,21 +1,25 @@
+import {hasNativeVoiceInput,NativeVoiceRecognition,setNativeVoiceSession} from '../core/native-voice-input.js';
 import {gradeSpokenSequence} from './spoken-sequence.js';
 import * as Voice from './voice.js';
 import * as Theory from '../core/music-theory.js';
 import * as Session from './session.js';
 import { createVoiceInput } from './voice-input.js';
 import {playError,playSpellingRetry} from '../core/sound.js';
-import { unlockVoiceCue, playVoiceCue, playPositiveCue } from './voice-cue.js';
+import { unlockVoiceCue, playVoiceCue, playPositiveCue, nativeListeningCue } from './voice-cue.js';
 
 export function createIntervalVoice({ getState, question, submit, next, strictAccidentals = () => false, restart, roundSounds, inputFactory = createVoiceInput, positiveSound = playPositiveCue, spellingSound = playSpellingRetry, errorSound = playError, wait = ms => new Promise(resolve=>setTimeout(resolve,ms)) }) {
     let roundComplete = false, batching = false;
     let bar = null, button = null, label = null, lastStatus = 'Voice answers off.';
     const recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const controller = inputFactory({
-        Recognition: recognition, onListening: playVoiceCue,
+        Recognition: function(){const Type=hasNativeVoiceInput()?NativeVoiceRecognition:recognition;if(!Type)throw new Error('Speech recognition unavailable');return new Type();},
+        isHidden: () => document.hidden&&!hasNativeVoiceInput(),
+        onListening: isCurrent => hasNativeVoiceInput() ? nativeListeningCue(isCurrent) : playVoiceCue(isCurrent),
         acceptsSequence: () => { const s=getState();return (s.activeMode==='scale-builder'?s.scaleNotes:s.activeMode==='chord-builder'?s.chordNotes:[])?.length>1; },
         onSequence: answerSequence,
         speak: (text, done) => Voice.speak(text, done, { force:true }), cancelSpeech: Voice.cancel,
         onStatus({ message, enabled }) {
+            setNativeVoiceSession(enabled);
             lastStatus = message;
             if (label) label.textContent = message;
             if (button) button.textContent = enabled ? 'Pause voice' : 'Resume voice';
@@ -99,7 +103,7 @@ export function createIntervalVoice({ getState, question, submit, next, strictAc
             event.stopPropagation();
             if (controller.enabled) controller.pause();
             else {
-                if (!window.isSecureContext) { label.textContent = 'Microphone requires HTTPS. Open the secure app address.'; return; }
+                if (!window.isSecureContext&&!hasNativeVoiceInput()) { label.textContent = 'Microphone requires HTTPS. Open the secure app address.'; return; }
                 unlockVoiceCue(); controller.start();
             }
         });
@@ -110,7 +114,8 @@ export function createIntervalVoice({ getState, question, submit, next, strictAc
         const container = bar?.parentElement;
         if (container) container.classList.toggle('interval-voice-calibrated',!!container.querySelector('.magsafe-circle'));
     });
-    document.addEventListener('visibilitychange',()=>{if(document.hidden && controller.enabled)controller.pause('Paused in the background. Tap Resume voice when ready.');});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden && controller.enabled&&!hasNativeVoiceInput())controller.pause('Paused in the background. Tap Resume voice when ready.');});
+    document.addEventListener('native-voice-stopped',event=>{if(controller.enabled)controller.pause(event.detail?.message||'Voice listening stopped. Tap Resume voice.');});
     return { mount, announce, answer,
         retrySpelling() {
             if(controller.enabled)controller.say('',undefined,isCurrent=>Session.getState().soundEnabled?spellingSound(isCurrent):undefined);
@@ -118,7 +123,7 @@ export function createIntervalVoice({ getState, question, submit, next, strictAc
         },
         get enabled() { return controller.enabled; },
         pause: () => { if(controller.enabled) controller.pause(); },
-        stop: () => { controller.stop(); roundComplete = false; bar = button = label = null; lastStatus = 'Voice answers off.'; },
+        stop: () => { controller.stop(); setNativeVoiceSession(false); roundComplete = false; bar = button = label = null; lastStatus = 'Voice answers off.'; },
         finish() { roundComplete = true; if(controller.enabled) controller.say(`Round complete. ${getState().correctCount} correct. Say next to log your results and start another round.`); }
     };
 }

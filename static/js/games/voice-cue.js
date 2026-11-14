@@ -1,3 +1,4 @@
+import {nativePlayback} from '../core/native-playback.js';
 import {playSuccess} from '../core/sound.js';
 /** Resume after speech/microphone audio-session changes; never silently skip a suspended cue. */
 let context;
@@ -46,4 +47,9 @@ export async function playVoiceCue(isCurrent = () => true, tones = [[0,880],[.14
 /** A single bell strike distinguishes success from the listening cue. */
 export function playPositiveCue(isCurrent) {
     return playSuccess(isCurrent);
+}
+
+export function nativeListeningCue(isCurrent=()=>true){
+    if(!isCurrent())return true;
+    return nativePlayback({action:'notes',notes:[{midi:81,at:0,duration:0.10},{midi:86,at:0.14,duration:0.10}],volume:0.06});
 }

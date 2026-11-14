@@ -138,7 +138,7 @@ export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, o
                 'language-not-supported':'English speech recognition is unavailable on this device.'
             };
             if (event.error === 'no-speech') { resumeAfterSilence(); return; }
-            if (fatal[event.error]) fail(fatal[event.error]);
+            if (fatal[event.error]) fail(event.message || fatal[event.error]);
             else retry(event.error === 'network' ? 'Speech connection interrupted. Trying again.' : 'I did not hear an answer. Please try again.');
         };
         current.onend = () => {
