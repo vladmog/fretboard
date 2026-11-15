@@ -1463,3 +1463,5 @@ html.amoled-on #games-panel {
 .game-settings-header { flex-shrink:0; }
 .game-settings-scroll { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
 .game-settings-scroll > .game-settings-body { flex:none; overflow:visible; }
+
+.inversion-root-placeholder circle { stroke-dasharray:2 4; stroke-linecap:round; }

@@ -16,8 +16,11 @@ export function createFretboardInversions(getSettings,getInstrument){
  function cleanup(){practicing=false;active=false;solved=false;detach?.();detach=null;board=null;Voice.cancel();setAwaitingAdvance(false);}
  function paint(){
   board?.clearMarkers();if(!q)return;
-  board?.setMarker(q.anchor.string,q.anchor.fret,{text:q.root,color:'#000',borderColor:getIntervalColor('1').border,borderWidth:3,textColor:'#fff'});
-  if(hint&&!solved)(q.solutions.find(shape=>selected.every((p,i)=>shape[i].string===p.string&&shape[i].fret===p.fret))||q.solution).forEach(p=>{const marker=board?.setMarker(p.string,p.fret,{color:'none',borderColor:'#555',borderWidth:3});marker?.classList.add('inversion-hint-marker');});
+  if(!selected.some(p=>p.string===q.anchor.string&&p.fret===q.anchor.fret)){
+   const rootHint=board?.setMarker(q.anchor.string,q.anchor.fret,{color:'none',borderColor:getIntervalColor('1').border,borderWidth:3});
+   rootHint?.classList.add('inversion-root-placeholder');
+  }
+  if(hint&&!solved)(q.solutions.find(shape=>selected.every((p,i)=>shape[i].string===p.string&&shape[i].fret===p.fret))||q.solution).forEach(p=>{if(p.string===q.anchor.string&&p.fret===q.anchor.fret)return;const marker=board?.setMarker(p.string,p.fret,{color:'none',borderColor:'#555',borderWidth:3});marker?.classList.add('inversion-hint-marker');});
   selected.forEach(p=>{const colors=p.label==='1'?{fill:'#000',border:getIntervalColor('1').border,text:'#fff'}:getIntervalColor(p.label);board?.setMarker(p.string,p.fret,{text:q.chord.noteSpelling[p.midi%12],color:colors.fill,borderColor:colors.border,borderWidth:p.label==='1'?3:2,textColor:colors.text});});
  }
  function replay(){if(active)Voice.speak(`${Voice.spokenNote(q.root)} ${CHORD_TYPES[q.type].name}. ${inversionName(q.chord,q.inversion)}.`);}
