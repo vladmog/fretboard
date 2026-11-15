@@ -21,7 +21,6 @@ private final class SpeechBufferSink: @unchecked Sendable {
     private var generation=0
     private var enabled=false
     private var transcript=""
-    private var phraseGap:TimeInterval=1.2
     private var endpoint:Timer?, deadline:Timer?
     private var observers=[NSObjectProtocol]()
     init() {
@@ -38,8 +37,7 @@ private final class SpeechBufferSink: @unchecked Sendable {
             Task{@MainActor in self?.fail("audio-capture","iPhone audio restarted. Resume voice when ready.")}
         })
     }
-    func listen(id:Int,phraseGap:TimeInterval=1.2) {
-        self.phraseGap=min(4,max(1.2,phraseGap))
+    func listen(id:Int) {
         cancelRequest();enabled=true;requestID=id
         let token=generation
         SFSpeechRecognizer.requestAuthorization{[weak self] authorization in
@@ -90,7 +88,7 @@ private final class SpeechBufferSink: @unchecked Sendable {
                             self.emit("result",id:id,extra:["transcript":text,"final":false])
                             self.endpoint?.invalidate()
                             // A phrase ends after a quiet gap; each new transcript extends it.
-                            self.endpoint=Timer.scheduledTimer(withTimeInterval:self.phraseGap,repeats:false){[weak self] _ in Task{@MainActor in self?.finish(id:id)}}
+                            self.endpoint=Timer.scheduledTimer(withTimeInterval:1.2,repeats:false){[weak self] _ in Task{@MainActor in self?.finish(id:id)}}
                         }
                         if result.isFinal {self.finish(id:id);return}
                     }

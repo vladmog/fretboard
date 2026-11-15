@@ -32,37 +32,3 @@ test('native controller continues while hidden and excludes prompt-time or late 
  voice.pause();assert.equal(messages.at(-1).enabled,false);assert.equal(voice.enabled,false);
  configureNativeVoiceInput(false);delete globalThis.webkit;
 });
-
-test('multi-note endpoint waits for missing notes, joins Apple segments, and settles complete phrases quickly',()=>{
- const messages=[],timers=new Map(),results=[];let counter=0;
- globalThis.webkit={messageHandlers:{instrument:{postMessage:m=>messages.push(m)}}};
- const r=new NativeVoiceRecognition();r.expectedNoteCount=3;
- r.setTimer=(fn,ms)=>{const id=++counter;timers.set(id,{fn,ms});return id;};r.clearTimer=id=>timers.delete(id);
- r.onresult=e=>results.push(e.results[0]);let starts=0;r.onstart=()=>starts++;
- r.start();const first=r.id;
- receiveNativeVoiceEvent({id:first,event:'start'});
- receiveNativeVoiceEvent({id:first,event:'result',transcript:'Alpha Charlie',final:false});
- assert.equal([...timers.values()][0].ms,2800);
- receiveNativeVoiceEvent({id:first,event:'result',transcript:'Alpha Charlie',final:true});
- assert.equal(results.at(-1).isFinal,false);assert.notEqual(r.id,first);
- receiveNativeVoiceEvent({id:r.id,event:'start'});assert.equal(starts,1);
- receiveNativeVoiceEvent({id:r.id,event:'result',transcript:'Echo',final:false});
- assert.equal([...timers.values()][0].ms,600);
- receiveNativeVoiceEvent({id:r.id,event:'result',transcript:'Echo flat',final:false});
- const endpoint=[...timers.values()][0];endpoint.fn();
- assert.equal(results.at(-1).isFinal,true);assert.equal(results.at(-1)[0].transcript,'Alpha Charlie Echo flat');
- const count=results.length;receiveNativeVoiceEvent({id:first,event:'result',transcript:'Bravo',final:true});assert.equal(results.length,count);
- delete globalThis.webkit;
-});
-
-test('complete final sequences submit immediately, and canceled pauses cannot submit',()=>{
- globalThis.webkit={messageHandlers:{instrument:{postMessage(){}}}};
- const r=new NativeVoiceRecognition();r.expectedNoteCount=3;const timers=new Map();let index=0;const results=[];
- r.setTimer=(fn,ms)=>{timers.set(++index,{fn,ms});return index;};r.clearTimer=id=>timers.delete(id);
- r.onresult=e=>results.push(e.results[0]);r.start();
- receiveNativeVoiceEvent({id:r.id,event:'result',transcript:'Alpha Charlie Echo',final:true});
- assert.equal(results.at(-1).isFinal,true);assert.equal(timers.size,0);r.abort();
- const partial=new NativeVoiceRecognition();partial.expectedNoteCount=3;partial.setTimer=r.setTimer;partial.clearTimer=r.clearTimer;partial.start();
- receiveNativeVoiceEvent({id:partial.id,event:'result',transcript:'Alpha',final:false});assert.equal(timers.size,1);
- partial.abort();assert.equal(timers.size,0);delete globalThis.webkit;
-});

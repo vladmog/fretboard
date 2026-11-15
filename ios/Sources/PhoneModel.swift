@@ -170,16 +170,15 @@ import WebKit
             updateBackgroundMode()
         case "listen":
             guard voiceSession,let id=data["id"] as? Int else{return}
-            let phraseGap=data["phraseGap"] as? Double ?? 1.2
             voiceRequestGeneration += 1;let token=voiceRequestGeneration
             if running || starting {
                 generation += 1;running=false;starting=false
                 host.send(["type":"listening","active":false]);host.send(["type":"preview-clear"])
                 capture.stop { [weak self] in
                     guard let self,self.voiceSession,self.voiceRequestGeneration==token else{return}
-                    self.speechInput.listen(id:id,phraseGap:phraseGap)
+                    self.speechInput.listen(id:id)
                 }
-            }else{speechInput.listen(id:id,phraseGap:phraseGap)}
+            }else{speechInput.listen(id:id)}
         case "cancel":
             voiceRequestGeneration += 1
             if let id=data["id"] as? Int {speechInput.cancel(id:id)}

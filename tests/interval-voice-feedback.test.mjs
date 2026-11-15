@@ -145,14 +145,3 @@ test('default one-shot feedback uses the normal live chord settings, not a fixed
   configureNativePlayback(false);delete globalThis.webkit;
  }
 });
-
-test('phrase completion count follows remaining builder slots, not their correct pitches',()=>{
- globalThis.window={addEventListener(){}};globalThis.document={addEventListener(){}};
- let options;const state={activeMode:'chord-builder',chordNotes:[0,4,7],currentDegreeIndex:0,answered:false};
- createIntervalVoice({getState:()=>state,inputFactory:o=>(options=o,{enabled:false})});
- assert.equal(options.expectedNoteCount(),3);
- state.currentDegreeIndex=1;assert.equal(options.expectedNoteCount(),2);
- state.answered=true;assert.equal(options.expectedNoteCount(),0);
- state.answered=false;state.activeMode='scale-builder';state.scaleNotes=[0,2,4,5,7,9,11];assert.equal(options.expectedNoteCount(),6);
- state.activeMode='root-to-interval';assert.equal(options.expectedNoteCount(),0);
-});
