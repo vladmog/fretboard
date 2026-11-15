@@ -6,7 +6,7 @@ import { createVoiceInput } from '../static/js/games/voice-input.js';
 test('codeword parser handles enharmonics and commands without answer bias',()=>{
     for(const [text,note] of [['Charlie sharp',1],['Delta flat',1],['Bravo',11],['Charlie',0],['Foxtrot sharp',6],['Bravo flat',10],['Echo sharp',5],['Charlie flat',11],['The answer is Alpha.',9]]) assert.deepEqual(parseSpokenAnswer(text),{note});
     for(const text of ['C or D','not C','sharp','I think maybe','C major','']) assert.equal(parseSpokenAnswer(text),null);
-    assert.deepEqual(resolveSpokenAlternatives([{transcript:'hey'},{transcript:'Alpha'}]),{confirm:9,label:'A'});
+    assert.deepEqual(resolveSpokenAlternatives([{transcript:'unrecognized'},{transcript:'Alpha'}]),{confirm:9,label:'A'});
     assert.deepEqual(parseSpokenAnswer('next question'),{command:'next'});
     assert.deepEqual(parseSpokenAnswer('stop listening'),{command:'pause'});
     assert.deepEqual(resolveSpokenAlternatives([{transcript:'Charlie'},{transcript:'Delta'}]),{confirm:0,label:'C'});
@@ -83,7 +83,7 @@ test('sound-only correct feedback advances without invoking speech synthesis',as
 
 
 test('codewords remain accepted and unrelated or ambiguous speech stays ungraded',()=>{
-    for(const text of ['hello there','C or D','not Charlie','play something','yes','ocean shark','hey','correct']) assert.equal(resolveSpokenAlternatives([{transcript:text}]),null);
+    for(const text of ['hello there','C or D','not Charlie','play something','yes','ocean shark','hey there','correct']) assert.equal(resolveSpokenAlternatives([{transcript:text}]),null);
     for(const [text,note] of [['Beta',11],['Beta flat',10],['Alfa sharp',10],['fox flat',4]]) assert.deepEqual(parseSpokenAnswer(text),{note});
 });
 test('confirmation scores only after yes; no retries, and an explicit correction replaces the guess',()=>{

@@ -1,3 +1,4 @@
+import {createVoiceBenchmarkPanel} from './voice-benchmark-panel.js';
 import {createVoiceInput} from './voice-input.js';
 import {hasNativeVoiceInput,NativeVoiceRecognition,setNativeVoiceSession} from '../core/native-voice-input.js';
 import {unlockVoiceCue,playVoiceCue,nativeListeningCue} from './voice-cue.js';
@@ -6,7 +7,7 @@ import * as Voice from './voice.js';
 
 export function createVoiceInputTest(inputFactory=createVoiceInput){
  let controller,active=false,root,circle,heard,interpreted,status,toggle,historyList;
- let samples=[],selected=[];
+ let samples=[],selected=[],benchmark;
  const el=(tag,text='',cls='')=>{const node=document.createElement(tag);node.textContent=text;node.className=cls;return node;};
  const transport=()=>hasNativeVoiceInput()?'iPhone native speech':'Browser speech';
  function paint(){
@@ -23,6 +24,7 @@ export function createVoiceInputTest(inputFactory=createVoiceInput){
  }
  function result(data){
   if(!active)return;
+  benchmark?.record(data);
   const answer=data.answer,notes=data.sequence||(answer?.note!==undefined?[{note:answer.note,spelling:answer.spelling}]:[]);
   selected=notes;
   const meaning=data.sequence?notes.map(n=>n.spelling).join(' → '):answer?.command?`Command: ${answer.command}`:answer?.confirm!==undefined?`Confirmation requested: ${answer.spelling||answer.label}`:notes.length?notes[0].spelling:'Not understood';
@@ -41,7 +43,7 @@ export function createVoiceInputTest(inputFactory=createVoiceInput){
   status=el('p','Ready','settings-hint');toggle=el('button','Start listening','game-setting-btn');toggle.type='button';
   const details=el('details','','voice-test-history'),summary=el('summary','Recent attempts');historyList=el('ol');details.append(summary,historyList);
   const clear=el('button','Clear','game-setting-btn');clear.type='button';clear.addEventListener('click',()=>{samples=[];selected=[];heard.textContent='—';interpreted.textContent='—';historyList.replaceChildren();paint();});
-  const actions=el('div','','voice-test-actions');actions.append(toggle,clear);root.append(actions,status,details);document.getElementById('game-content').replaceChildren(root);
+  const actions=el('div','','voice-test-actions');actions.append(toggle,clear);benchmark=createVoiceBenchmarkPanel(transport);root.append(actions,status,details,benchmark.element);document.getElementById('game-content').replaceChildren(root);
   const recognition=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
   controller=inputFactory({
    Recognition:function(){const Type=hasNativeVoiceInput()?NativeVoiceRecognition:recognition;if(!Type)throw Error('Speech unavailable');return new Type();},

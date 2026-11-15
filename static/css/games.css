@@ -1443,3 +1443,6 @@ html.amoled-on #games-panel {
 .voice-test-history li { margin:0.4rem 0; }
 .voice-test-readout { width:100%; }
 .voice-test-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:0.5rem; }
+
+.voice-input-test details { max-width: 100%; }
+.voice-input-test textarea { width: 100%; min-height: 10rem; }

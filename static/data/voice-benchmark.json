@@ -1,0 +1,324 @@
+[
+  {
+    "say": "A",
+    "expected": [
+      "A"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "A sharp",
+    "expected": [
+      "A#"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "A flat",
+    "expected": [
+      "Ab"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "A double sharp",
+    "expected": [
+      "A##"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "A double flat",
+    "expected": [
+      "Abb"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "B",
+    "expected": [
+      "B"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "B sharp",
+    "expected": [
+      "B#"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "B flat",
+    "expected": [
+      "Bb"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "B double sharp",
+    "expected": [
+      "B##"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "B double flat",
+    "expected": [
+      "Bbb"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "C",
+    "expected": [
+      "C"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "C sharp",
+    "expected": [
+      "C#"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "C flat",
+    "expected": [
+      "Cb"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "C double sharp",
+    "expected": [
+      "C##"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "C double flat",
+    "expected": [
+      "Cbb"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "D",
+    "expected": [
+      "D"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "D sharp",
+    "expected": [
+      "D#"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "D flat",
+    "expected": [
+      "Db"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "D double sharp",
+    "expected": [
+      "D##"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "D double flat",
+    "expected": [
+      "Dbb"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "E",
+    "expected": [
+      "E"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "E sharp",
+    "expected": [
+      "E#"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "E flat",
+    "expected": [
+      "Eb"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "E double sharp",
+    "expected": [
+      "E##"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "E double flat",
+    "expected": [
+      "Ebb"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "F",
+    "expected": [
+      "F"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "F sharp",
+    "expected": [
+      "F#"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "F flat",
+    "expected": [
+      "Fb"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "F double sharp",
+    "expected": [
+      "F##"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "F double flat",
+    "expected": [
+      "Fbb"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "G",
+    "expected": [
+      "G"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "G sharp",
+    "expected": [
+      "G#"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "G flat",
+    "expected": [
+      "Gb"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "G double sharp",
+    "expected": [
+      "G##"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "G double flat",
+    "expected": [
+      "Gbb"
+    ],
+    "group": "single"
+  },
+  {
+    "say": "C E G",
+    "expected": [
+      "C",
+      "E",
+      "G"
+    ],
+    "group": "sequence"
+  },
+  {
+    "say": "A C E flat",
+    "expected": [
+      "A",
+      "C",
+      "Eb"
+    ],
+    "group": "sequence"
+  },
+  {
+    "say": "B D B D",
+    "expected": [
+      "B",
+      "D",
+      "B",
+      "D"
+    ],
+    "group": "sequence"
+  },
+  {
+    "say": "D B D B",
+    "expected": [
+      "D",
+      "B",
+      "D",
+      "B"
+    ],
+    "group": "sequence"
+  },
+  {
+    "say": "C sharp E G sharp B",
+    "expected": [
+      "C#",
+      "E",
+      "G#",
+      "B"
+    ],
+    "group": "sequence"
+  },
+  {
+    "say": "Alpha Charlie Echo flat",
+    "expected": [
+      "A",
+      "C",
+      "Eb"
+    ],
+    "group": "sequence"
+  },
+  {
+    "say": "hello there",
+    "expected": [],
+    "group": "reject"
+  },
+  {
+    "say": "please wait",
+    "expected": [],
+    "group": "reject"
+  },
+  {
+    "say": "ocean",
+    "expected": [],
+    "group": "reject"
+  },
+  {
+    "say": "background noise",
+    "expected": [],
+    "group": "reject"
+  }
+]
