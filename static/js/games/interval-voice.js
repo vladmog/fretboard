@@ -16,6 +16,7 @@ export function createIntervalVoice({ getState, question, submit, next, strictAc
         isHidden: () => document.hidden&&!hasNativeVoiceInput(),
         onListening: isCurrent => hasNativeVoiceInput() ? nativeListeningCue(isCurrent) : playVoiceCue(isCurrent),
         acceptsSequence: () => { const s=getState();return (s.activeMode==='scale-builder'?s.scaleNotes:s.activeMode==='chord-builder'?s.chordNotes:[])?.length>1; },
+        expectedNoteCount: () => { const s=getState(); const notes=s.activeMode==='scale-builder'?s.scaleNotes:s.activeMode==='chord-builder'?s.chordNotes:[]; return s.answered?0:Math.max(0,(notes?.length||0)-(s.currentDegreeIndex||0)); },
         onSequence: answerSequence,
         speak: (text, done) => Voice.speak(text, done, { force:true }), cancelSpeech: Voice.cancel,
         onStatus({ message, enabled }) {

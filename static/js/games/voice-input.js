@@ -1,7 +1,7 @@
 import { resolveSpokenAlternatives, parseConfirmation, resolveSpokenSequence } from '../core/spoken-answer.js';
 
 /** One recognition owner; generation guards invalidate every delayed event after a transition. */
-export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, onCommand, onStatus, onListening = () => {}, onSequence, acceptsSequence = () => false,
+export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, onCommand, onStatus, onListening = () => {}, onSequence, acceptsSequence = () => false, expectedNoteCount = () => 0,
     setTimer = setTimeout, clearTimer = clearTimeout, isHidden = () => document.hidden }) {
     let pending = null;
     let enabled = false, generation = 0, recognizer = null, timer = null, cueTimer = null, failures = 0;
@@ -79,6 +79,7 @@ export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, o
         const token = generation;
         const current = recognizer = new Recognition();
         current.lang = 'en-US'; current.continuous = false;
+        current.expectedNoteCount = pending ? 0 : expectedNoteCount();
         current.interimResults = true; current.maxAlternatives = 5;
         let submitted = false, startedAt = null;
         const valid = () => enabled && generation === token && recognizer === current;
