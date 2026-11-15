@@ -58,10 +58,14 @@ private final class SpeechBufferSink: @unchecked Sendable {
         do {
             if engine == nil {
                 let session=AVAudioSession.sharedInstance()
-                try session.setCategory(.playAndRecord,mode:.measurement,options:[.defaultToSpeaker,.mixWithOthers,.allowBluetoothA2DP])
+                try session.setCategory(.playAndRecord,mode:.measurement,options:[.defaultToSpeaker,.mixWithOthers,.allowBluetoothA2DP,.allowBluetoothHFP])
                 try session.setActive(true)
-                // Spoken answers use a microphone, not the instrument-only USB input.
-                if let mic=session.availableInputs?.first(where:{$0.portType == .builtInMic}) {try session.setPreferredInput(mic)}
+                // Prefer the connected headset microphone for speech; never select
+                // the instrument-only USB input as the voice microphone.
+                let inputs=session.availableInputs ?? []
+                let mic=inputs.first(where:{$0.portType == .bluetoothHFP || $0.portType == .bluetoothLE})
+                    ?? inputs.first(where:{$0.portType == .builtInMic})
+                try session.setPreferredInput(mic)
                 let audio=AVAudioEngine(),input=audio.inputNode,format=input.outputFormat(forBus:0)
                 guard format.sampleRate>0,format.channelCount>0 else{throw NSError(domain:"VoiceInput",code:1,userInfo:[NSLocalizedDescriptionKey:"No microphone is available."])}
                 let sink=self.sink
