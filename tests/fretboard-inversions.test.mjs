@@ -76,3 +76,15 @@ for(const instrument of ['guitar','bass'])test(`full seventh patterns span three
   if(size==='all'){assert.ok(sizes.has(3));assert.ok(sizes.has(4));}
  }
 });
+
+test('hidden root accepts low and high G minor first inversions; shown root keeps the anchor',()=>{
+ const hidden=inversionQuestions('bass',['min'],[1],{stringCount:3,showRootMarker:false});
+ const q=hidden.find(q=>q.root==='G'&&q.solutions.some(s=>s.every(p=>p.fret<=3))&&q.solutions.some(s=>s.every(p=>p.fret>=12)));
+ assert.ok(q,'G minor must offer both octave positions on the same strings');
+ const low=q.solutions.find(s=>s.every(p=>p.fret<=3)),high=q.solutions.find(s=>s.every(p=>p.fret>=12));
+ for(const solution of [low,high]){let selected=[];for(const p of solution){const result=checkInversionStep(q,selected,p,'bass');assert.equal(result.correct,true);selected=result.selected;assert.equal(result.complete,selected.length===3);}}
+ const anchored=inversionQuestions('bass',['min'],[1],{stringCount:3,showRootMarker:true}).find(item=>item.root==='G'&&item.stringSet===q.stringSet&&item.anchor.fret>=12);
+ assert.ok(anchored);assert.equal(checkInversionStep(anchored,[],low[0],'bass').correct,false);
+ let selected=[];for(const p of anchored.solution){const result=checkInversionStep(anchored,selected,p,'bass');assert.equal(result.correct,true);selected=result.selected;}
+ assert.equal(selected.length,3);
+});

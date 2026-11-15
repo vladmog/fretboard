@@ -42,7 +42,7 @@ export function createFretboardInversions(getSettings,getInstrument){
   const root=el('div','','note-region-round inversion-drill-round'),panel=el('div','','note-region-controls');
   root.dataset.stringGroup=q.stringSet;
   const heading=el('h2',`${q.root} ${CHORD_TYPES[q.type].name}`),target=el('p',`${inversionName(q.chord,q.inversion)}${q.voicing==='shell'?' · Shell':''}`,'note-region-target');
-  status=el('p',`Enter ${q.solution.length} notes on adjacent strings, thickest to thinnest. Include the marked root.`,'voice-leading-feedback');status.setAttribute('role','status');
+  status=el('p',`Enter ${q.solution.length} notes on adjacent strings, thickest to thinnest.${settings.showRootMarker!==false?' Include the marked root.':''}`,'voice-leading-feedback');status.setAttribute('role','status');
   counter=el('p',`${count} answered`,'game-round-counter');
   const actions=el('div','','inversion-drill-actions');
   const hintButton=button('Hint',()=>{if(!solved){hint=!hint;hintButton.setAttribute('aria-pressed',String(hint));paint();}});hintButton.setAttribute('aria-pressed','false');

@@ -18,8 +18,8 @@ export function sanitizeInversionSettings(settings){
 }
 const cache=new Map();
 export function inversionQuestions(instrument,types,inversions,preferences={}){
- const {voicing='full',stringCount=3,stringSet='all'}=preferences;
- const key=JSON.stringify([instrument,types,inversions,voicing,stringCount,stringSet]);if(cache.has(key))return cache.get(key);
+ const {voicing='full',stringCount=3,stringSet='all',showRootMarker=true}=preferences;
+ const key=JSON.stringify([instrument,types,inversions,voicing,stringCount,stringSet,showRootMarker]);if(cache.has(key))return cache.get(key);
  const {tuning,bases}=instrumentConfig(instrument),questions=[];
  for(const root of inversionOptions.roots)for(const type of types){
   const chord=buildChord(root,type),groups=new Map();
@@ -36,8 +36,8 @@ export function inversionQuestions(instrument,types,inversions,preferences={}){
    const positions=[...shape.positions].sort((a,b)=>b.string-a.string||a.fret-b.fret);
    if(positions.some((p,i)=>i>0&&(p.string>positions[i-1].string||p.midi<=positions[i-1].midi)))continue;
    const anchor=positions.find(p=>p.label==='1');if(!anchor)continue;
-   const id=[root,type,shape.inversion,anchor.string,anchor.fret,strings.join('-')].join(':');
-   if(!groups.has(id))groups.set(id,{id,root,type,chord,inversion:shape.inversion,anchor,solution:positions,solutions:[],intervals,voicing:activeVoicing,stringSet:strings.join('-')});
+   const id=[root,type,shape.inversion,showRootMarker?anchor.string:'any',showRootMarker?anchor.fret:'any',strings.join('-')].join(':');
+   if(!groups.has(id))groups.set(id,{id,root,type,chord,inversion:shape.inversion,anchor,requireAnchor:showRootMarker,solution:positions,solutions:[],intervals,voicing:activeVoicing,stringSet:strings.join('-')});
    groups.get(id).solutions.push(positions);
   }
   questions.push(...groups.values());
@@ -54,9 +54,9 @@ export function checkInversionStep(question,selected,answer,instrument){
  if(previous&&position.string<previous.string-1)return {correct:false,message:'Use the next adjacent thinner string; do not skip strings.'};
  if(selected.some(p=>p.midi%12===position.midi%12))return {correct:false,message:'Use each chord tone once.'};
  if(!previous&&label!==question.chord.intervals[question.inversion])return {correct:false,message:'Choose the bass note for the requested inversion.'};
- if(label==='1'&&(position.string!==question.anchor.string||position.fret!==question.anchor.fret))return {correct:false,message:'Use the marked root position.'};
+ if(question.requireAnchor!==false&&label==='1'&&(position.string!==question.anchor.string||position.fret!==question.anchor.fret))return {correct:false,message:'Use the marked root position.'};
  const next=[...selected,{...position,label}];
  const solutions=question.solutions||[question.solution];
- if(!solutions.some(shape=>next.every((p,i)=>shape[i]?.string===p.string&&shape[i]?.fret===p.fret)))return {correct:false,message:'Use a compact shape from the selected string group, including the marked root.'};
+ if(!solutions.some(shape=>next.every((p,i)=>shape[i]?.string===p.string&&shape[i]?.fret===p.fret)))return {correct:false,message:question.requireAnchor===false?'Use a compact shape on the highlighted strings.':'Use a compact shape from the selected string group, including the marked root.'};
  return {correct:true,complete:next.length===question.solution.length,selected:next};
 }
