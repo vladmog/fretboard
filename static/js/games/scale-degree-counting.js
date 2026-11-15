@@ -29,11 +29,12 @@ function answer(pitch,spelling){
     voice.answer(pitch,()=>{
     const expected=question.answers[index];
     const correct=natural[pitch]===expected&&(!spelling||spelling.toUpperCase()===expected);
-    feedback={pitch,correct};status.textContent=correct?'Correct':'Try again';paintCircle();
+    feedback={pitch,correct};status.textContent=correct?'Correct':'Try again';
     if(!correct)log(false);
     if(correct){answerCells[index].textContent=expected;index++;solved=index===question.answers.length;
         status.textContent=solved?'Correct':`${index} of ${question.answers.length} letters`;
         if(solved){log(true);count++;counter.textContent=`${count} answered`;setAwaitingAdvance(true);}}
+    paintCircle();
     if(gameState.soundEnabled){if(correct){if(!voice.enabled)Sound.playNote(expected+'4');}else Sound.playError();}
     });
 }
@@ -70,7 +71,8 @@ function paintCircle(){
         const label=[store.settings.showLabels?letter:'',store.settings.showDegrees&&degree?String(degree):''].filter(Boolean).join(' · ');
         const node=el(letter?'button':'span',label,'fret-identify-note');
         if(store.settings.showColors&&degree){const colors=getIntervalColor(String(degree));node.style.background=degree===1?'#000':colors.fill;node.style.borderColor=colors.border;node.style.color=degree===1?'#fff':colors.text;}
-        if(feedback?.pitch===pitch){node.style.background=feedback.correct?'#32CD32':'#ed5353';node.style.borderColor=feedback.correct?'#167326':'#a31515';node.style.color='#111';}
+        const accepted=question.answers.slice(0,index).includes(letter);
+        if(accepted||feedback?.pitch===pitch){const correct=accepted||feedback.correct;node.style.background=correct?'#32CD32':'#ed5353';node.style.borderColor=correct?'#167326':'#a31515';node.style.color='#111';}
         const angle=(pitch*30-90)*Math.PI/180;node.style.left=`${50+39*Math.cos(angle)}%`;node.style.top=`${50+39*Math.sin(angle)}%`;
         if(natural[pitch]){node.type='button';node.setAttribute('aria-label',natural[pitch]);node.addEventListener('click',()=>{if(solved)advance();else answer(pitch);});}
         else node.setAttribute('aria-hidden','true');

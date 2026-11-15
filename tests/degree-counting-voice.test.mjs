@@ -35,3 +35,24 @@ test('degree counting wires spoken answers, preserves listening across rounds, a
  c.game.repeatQuestion();assert.equal(spoken.length,3);
  c.game.cleanup();assert.equal(stops,1);const before=grades.length;options.submit(expected);assert.equal(grades.length,before);
 });
+
+test('pattern highlights accumulate for taps and spoken batches and reset on the next round',()=>{
+ for(const viaVoice of [false,true]){
+  let options;
+  class E{constructor(){this.children=[];this.style={};this.dataset={};this.classList={add(){}};}append(...c){this.children.push(...c);}replaceChildren(...c){this.children=c;}setAttribute(){}addEventListener(k,f){this[k]=f;}querySelector(){return this.children.find(c=>c.className==='degree-counting-prompt');}}
+  const root=new E();
+  const c=vm.createContext({degreePatternQuestions:()=>[{id:'c1351',root:'C',degrees:[1,3,5,1],answers:['C','E','G','C']}],sanitizeDegreeSettings,createIntervalVoice:o=>(options=o,{enabled:viaVoice,mount(){},stop(){},announce(){},answer(pitch,action){action();}}),getNoteIndex,routeNextRound:()=>false,DEGREE_LETTERS,Math,createSettingsStore:(_,settings)=>({settings,load(){settings.mode='patterns';},save(){},configuration:{key:'test',set(){}}}),beginPracticeQuestion:()=>()=>{},gameState:{soundEnabled:false},setAwaitingAdvance(){},Sound:{},getIntervalColor(){},document:{createElement:()=>new E(),getElementById:()=>root},Voice:{cancel(){},spokenNote:n=>n,spokenName:n=>n}});
+  const source=readFileSync(new URL('../static/js/games/scale-degree-counting.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export default','globalThis.game=');vm.runInContext(source,c);
+  const circle=()=>root.children[0].children[1];
+  const greens=()=>circle().children.filter(n=>n.style.background==='#32CD32').map(n=>n.textContent).sort();
+  const submit=pitch=>viaVoice?options.submit(pitch):circle().children.find(n=>n.textContent===({0:'C',2:'D',4:'E',7:'G'})[pitch]).click();
+  c.game.startRound();assert.deepEqual(greens(),[]);
+  submit(0);assert.deepEqual(greens(),['C']);
+  submit(2);assert.deepEqual(greens(),['C']); // Wrong attempts don't erase accepted notes.
+  submit(4);assert.deepEqual(greens(),['C','E']);
+  submit(7);assert.deepEqual(greens(),['C','E','G']);
+  submit(0);assert.equal(options.getState().answered,true);assert.deepEqual(greens(),['C','E','G']);
+  options.next();assert.deepEqual(greens(),[]);
+  c.game.cleanup();
+ }
+});
