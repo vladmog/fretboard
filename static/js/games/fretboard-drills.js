@@ -121,7 +121,7 @@ function renderSettings(body){
         for(const [value,text]of [['note-finding','Note finding'],['chord-inversions','Chord inversion finding']]){const option=el('option',text);option.value=value;select.append(option);}
         select.value=store.settings.mode;select.setAttribute('aria-label','Fretboard drill mode');
         select.addEventListener('change',()=>{store.settings.mode=select.value;store.save();renderTitlePage();renderSettings(body);});label.append(select);body.append(label);
-        if(isInversions()){renderInversionSettings(body,store.settings,()=>store.save());return;}
+        if(isInversions()){renderInversionSettings(body,store.settings,()=>store.save(),instrument,()=>renderSettings(body));return;}
     }
     if(hear){
         for(const [key,title,max,min] of [['maxFrets','Maximum fret distance',15,1],['maxStrings','Maximum string distance',5,0]]){

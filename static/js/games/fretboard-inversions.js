@@ -17,7 +17,7 @@ export function createFretboardInversions(getSettings,getInstrument){
  function paint(){
   board?.clearMarkers();if(!q)return;
   board?.setMarker(q.anchor.string,q.anchor.fret,{text:q.root,color:'#333',borderColor:'#111',textColor:'#fff'});
-  if(hint&&!solved)q.solution.forEach(p=>{const marker=board?.setMarker(p.string,p.fret,{color:'none',borderColor:'#555',borderWidth:3});marker?.classList.add('inversion-hint-marker');});
+  if(hint&&!solved)(q.solutions.find(shape=>selected.every((p,i)=>shape[i].string===p.string&&shape[i].fret===p.fret))||q.solution).forEach(p=>{const marker=board?.setMarker(p.string,p.fret,{color:'none',borderColor:'#555',borderWidth:3});marker?.classList.add('inversion-hint-marker');});
   selected.forEach(p=>{const colors=getIntervalColor(p.label);board?.setMarker(p.string,p.fret,{text:q.chord.noteSpelling[p.midi%12],color:colors.fill,borderColor:colors.border,textColor:colors.text});});
  }
  function replay(){if(active)Voice.speak(`${Voice.spokenNote(q.root)} ${CHORD_TYPES[q.type].name}. ${inversionName(q.chord,q.inversion)}.`);}
@@ -27,18 +27,18 @@ export function createFretboardInversions(getSettings,getInstrument){
   if(!result.correct){log(false);status.textContent=result.message;if(gameState.soundEnabled)Sound.playError();return;}
   selected=result.selected;solved=result.complete;
   if(solved){log(true);count++;counter.textContent=`${count} answered`;status.textContent='Correct';setAwaitingAdvance(true);if(gameState.soundEnabled)Sound.playSuccess();}
-  else status.textContent=`${selected.length} of ${q.chord.notes.length} notes entered`;
+  else status.textContent=`${selected.length} of ${q.solution.length} notes entered`;
   paint();
  }
  function round(){
   if(routeNextRound())return;
-  cleanup();const settings=getSettings(),all=inversionQuestions(getInstrument(),settings.chordTypes,settings.inversions);
+  cleanup();const settings=getSettings(),all=inversionQuestions(getInstrument(),settings.chordTypes,settings.inversions,settings);
   if(!all.length){document.getElementById('game-content').replaceChildren(el('p','No playable questions for these choices. Select a chord type and an available inversion.'));return false;}
   const pool=all.length>1?all.filter(item=>item.id!==last):all;q=pool[Math.floor(Math.random()*pool.length)];last=q.id;selected=[];active=true;solved=false;hint=false;
   log=beginPracticeQuestion('fretboard-chord-inversions',[getInstrument(),q.type,String(q.inversion),q.root]);
   const root=el('div','','note-region-round inversion-drill-round'),panel=el('div','','note-region-controls');
-  const heading=el('h2',`${q.root} ${CHORD_TYPES[q.type].name}`),target=el('p',inversionName(q.chord,q.inversion),'note-region-target');
-  status=el('p',`Enter ${q.chord.notes.length} notes on adjacent strings, thickest to thinnest. Include the marked root.`,'voice-leading-feedback');status.setAttribute('role','status');
+  const heading=el('h2',`${q.root} ${CHORD_TYPES[q.type].name}`),target=el('p',`${inversionName(q.chord,q.inversion)} · Strings ${q.stringSet}${q.voicing==='shell'?' · Shell':''}`,'note-region-target');
+  status=el('p',`Enter ${q.solution.length} notes on adjacent strings, thickest to thinnest. Include the marked root.`,'voice-leading-feedback');status.setAttribute('role','status');
   counter=el('p',`${count} answered`,'game-round-counter');
   const actions=el('div','','inversion-drill-actions');
   const hintButton=button('Hint',()=>{if(!solved){hint=!hint;hintButton.setAttribute('aria-pressed',String(hint));paint();}});hintButton.setAttribute('aria-pressed','false');
@@ -50,13 +50,22 @@ export function createFretboardInversions(getSettings,getInstrument){
  }
  return {cleanup,repeatQuestion:replay,startRound(){count=0;last='';return round();},continueRound:round,advance(){if(solved)return round();},handleInstrument(event){if(event.type==='position'){answer(event);return status?.textContent||'Choose a fretboard position.';}if(event.type==='note')return 'Select the played string or tap the fretboard position.';}};
 }
-export function renderInversionSettings(body,settings,save){
+export function renderInversionSettings(body,settings,save,instrument='guitar',refresh){
+ const selectSetting=(key,title,choices)=>{
+  const label=el('label',title,'game-setting-label'),select=el('select','','game-setting-select');select.setAttribute('aria-label',title);
+  for(const [value,text] of choices){const option=el('option',text);option.value=String(value);select.append(option);}
+  select.value=String(settings[key]);select.addEventListener('change',()=>{settings[key]=key==='stringCount'&&select.value!=='both'?Number(select.value):select.value;if(key!=='stringSet')settings.stringSet='all';save();if(refresh)refresh();else{body.replaceChildren();renderInversionSettings(body,settings,save,instrument);}});label.append(select);body.append(label);
+ };
+ selectSetting('voicing','Voicing',[['full','Full chord'],['shell','Shell voicing']]);
+ selectSetting('stringCount','Pattern strings',[[3,'Three strings'],[2,'Two strings'],['both','Two and three strings']]);
+ const groups=[...new Set(inversionQuestions(instrument,settings.chordTypes,settings.inversions,{...settings,stringSet:'all'}).map(q=>q.stringSet))].sort().reverse();
+ selectSetting('stringSet','String group',[['all','Any adjacent group'],...groups.map(s=>[s,`Strings ${s}`])]);
  for(const [key,title,values]of [['chordTypes','Chord types',inversionOptions.chordTypes],['inversions','Inversions',inversionOptions.inversions]]){
   const group=el('div','','game-setting-group');group.append(el('p',title,'game-setting-label'));
   for(const value of values){const label=el('label','','note-region-limit-toggle'),input=el('input');input.type='checkbox';input.checked=settings[key].includes(value);
-   input.addEventListener('change',()=>{settings[key]=input.checked?[...settings[key],value]:settings[key].filter(v=>v!==value);save();});
+   input.addEventListener('change',()=>{settings[key]=input.checked?[...settings[key],value]:settings[key].filter(v=>v!==value);settings.stringSet='all';save();refresh?.();});
    label.append(input,document.createTextNode(key==='chordTypes'?CHORD_TYPES[value].name:inversionName(null,value)));group.append(label);
   }body.append(group);
  }
- body.append(el('p','Third inversion applies to seventh chords. Each question uses adjacent strings; other valid shapes are accepted too.','settings-hint'));
+ body.append(el('p','Uses the Chords inversion shapes. Pattern strings applies to major, minor and diminished triads and shells; full seventh chords use four strings. Two-string patterns include multiple notes on a string. Shells omit the fifth.','settings-hint'));
 }

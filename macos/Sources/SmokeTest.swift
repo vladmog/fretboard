@@ -161,7 +161,7 @@ game.cleanup();game.configuration.set({mode:'single'});
                     input.checked=input.closest('label').textContent.includes('Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.104')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.105')) throw new Error('Displayed version is stale');
                 if(!document.querySelector('.voice-settings-voice select')?.selectedOptions[0]?.textContent.includes('Faye'))throw new Error('Bundled Faye is not the default voice');
                 document.getElementById('game-settings-close').click();
             }
@@ -221,12 +221,15 @@ game.cleanup();game.configuration.set({mode:'single'});
         const {default:FretboardModes}=await import('./static/js/games/fretboard-drills.js');
         const {inversionQuestions}=await import('./static/js/core/fretboard-inversions.js');
         const oldDrills=localStorage.getItem('fretboard-drills-settings');
-        for(const chordType of ['maj','min','maj7','min7','7'])for(const inversion of (chordType==='maj'||chordType==='min'?[0,1,2]:[0,1,2,3])){
-            localStorage.setItem('fretboard-drills-settings',JSON.stringify({mode:'chord-inversions',chordTypes:[chordType],inversions:[inversion]}));
+        for(const preferences of [{voicing:'full',stringCount:3},{voicing:'full',stringCount:2},{voicing:'shell',stringCount:2}])for(const chordType of ['maj','min','maj7','min7','7'])for(const inversion of (chordType==='maj'||chordType==='min'?[0,1,2]:[0,1,2,3])){
+            localStorage.setItem('fretboard-drills-settings',JSON.stringify({mode:'chord-inversions',chordTypes:[chordType],inversions:[inversion],...preferences}));
             picker.value='fretboard-drills';picker.dispatchEvent(new Event('change',{bubbles:true}));FretboardModes.startRound();
             const marker=document.querySelector('.inversion-drill-round .marker-layer .marker');
+            const candidates=inversionQuestions('bass',[chordType],[inversion],preferences);
+            if(!candidates.length){if(!document.getElementById('game-content').textContent.includes('No playable questions'))throw new Error('Missing unavailable-shape message');continue;}
             if(!marker)throw new Error('Inversion reference marker missing');
-            const q=inversionQuestions('bass',[chordType],[inversion]).find(q=>q.anchor.string===Number(marker.dataset.string)&&q.anchor.fret===Number(marker.dataset.fret));
+            const target=document.querySelector('.inversion-drill-round .note-region-target').textContent;
+            const q=candidates.find(q=>q.anchor.string===Number(marker.dataset.string)&&q.anchor.fret===Number(marker.dataset.fret)&&target.includes('Strings '+q.stringSet));
             if(!q)throw new Error('Inversion question has no playable answer');
             for(const p of q.solution){
                 Games.handleInstrument({type:'note',midi:p.midi,instrument:'guitar'});

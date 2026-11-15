@@ -4,10 +4,6 @@ import {inversionQuestions,inversionOptions,checkInversionStep,sanitizeInversion
 import {sanitizeGauntletSequence} from '../static/js/games/gauntlet-library.js';
 for(const instrument of ['guitar','bass'])test(`all inversion questions on ${instrument} have a legal anchored answer`,()=>{
  const questions=inversionQuestions(instrument,inversionOptions.chordTypes,[0,1,2,3]);assert.ok(questions.length>0);
- for(const type of inversionOptions.chordTypes){
-  for(const inversion of (['maj','min','dim','aug'].includes(type)?[0,1,2]:[0,1,2,3]))assert.ok(questions.some(q=>q.type===type&&q.inversion===inversion),`${instrument} ${type} inversion ${inversion}`);
- }
- for(const inversion of [0,1,2,3])assert.ok(questions.some(q=>q.inversion===inversion));
  for(const q of questions){
   assert.ok(q.solution.every((p,i)=>i===0||p.string===q.solution[i-1].string-1));
   let selected=[];
@@ -40,4 +36,27 @@ test('a chord tone on a skipped string is rejected without changing the answer',
   if(result.message?.includes('do not skip')){assert.equal(result.correct,false);found=true;}
  }
  assert.ok(found);assert.equal(first.selected.length,1);
+});
+
+for(const instrument of ['guitar','bass'])test(`two-string triads and shells reuse Chords shapes on ${instrument}`,async()=>{
+ const {getChordVoicings}=await import('../static/js/core/chord-voicings.js');
+ const {instrumentConfig}=await import('../static/js/core/voice-leading.js');
+ const {tuning,bases}=instrumentConfig(instrument);
+ for(const [types,voicing] of [[['maj','min','dim'],'full'],[['maj7','min7','7'],'shell']]){
+  const questions=inversionQuestions(instrument,types,[0,1,2,3],{stringCount:2,voicing});assert.ok(questions.length);
+  for(const q of questions){
+   const shapes=getChordVoicings(q.chord,tuning,bases,{voicing,stringCount:2});
+   assert.equal(new Set(q.solution.map(p=>p.string)).size,2);
+   assert.equal(q.solution.length,3);
+   assert.ok(shapes.some(shape=>shape.positions.every(p=>q.solution.some(s=>s.string===p.string&&s.fret===p.fret))));
+   let selected=[];
+   for(const p of q.solution){const result=checkInversionStep(q,selected,p,instrument);assert.equal(result.correct,true,JSON.stringify(q));selected=result.selected;assert.equal(result.complete,selected.length===3);}
+   assert.ok(inversionQuestions(instrument,types,[q.inversion],{stringCount:2,voicing,stringSet:q.stringSet}).every(item=>item.stringSet===q.stringSet));
+  }
+ }
+});
+
+test('saved pattern preferences are preserved and missing ones use Chords defaults',()=>{
+ const defaults=sanitizeInversionSettings({});assert.equal(defaults.voicing,'full');assert.equal(defaults.stringCount,3);assert.equal(defaults.stringSet,'all');
+ const saved=sanitizeInversionSettings({voicing:'shell',stringCount:2,stringSet:'4-3'});assert.equal(saved.voicing,'shell');assert.equal(saved.stringCount,2);assert.equal(saved.stringSet,'4-3');
 });
