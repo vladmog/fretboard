@@ -97,7 +97,7 @@ export function createIntervalVoice({ getState, question, submit, next, strictAc
                 else await errorSound(isCurrent);
                 await wait(750);
             }
-        },false,Math.max(2000,outcomes.length*1500,wholeAnswer?((notes.length-1)*getParams().strumDelay+getParams().noteDuration+getParams().release+getParams().reverbDecay)*1000+15000:0),advance&&wholeAnswer?0:450);
+        },false,Math.max(2000,outcomes.length*1500,wholeAnswer?((notes.length-1)*getParams().strumDelay+getParams().noteDuration+getParams().release+getParams().reverbDecay)*1000+15000:0),advance&&wholeAnswer?250:450);
     }
     function mount(container) {
         container.classList.toggle('interval-voice-calibrated',!!container.querySelector('.magsafe-circle'));

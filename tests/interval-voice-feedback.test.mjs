@@ -139,7 +139,7 @@ test('default one-shot feedback uses the normal live chord settings, not a fixed
    assert.ok(graph.events.every(n=>n.duration===0.9));
    assert.equal(graph.synth.options.oscillator.type,Sound.getParams().oscillatorType);
    assert.deepEqual(waits,[(delay*2+Math.max(0.05,original.attack))*1000]);
-   assert.equal(calls.at(-1)[5],0);
+   assert.equal(calls.at(-1)[5],250);
   }
  }finally{
   for(const [key,value] of Object.entries(original))Sound.setParam(key,value);
