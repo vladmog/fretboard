@@ -29,7 +29,7 @@ function setup(sequence) {
     vm.runInContext(storage+'\n'+source,context);
     const game=context.createGauntletGame(games,()=>({a:'A',b:'B'}),()=>now);
     const find=(node,text)=>node.children.flatMap(child=>typeof child==='object'?[child,...find(child,text)]:[]).filter(child=>child.textContent===text);
-    return {game,games,doc,starts,stops,inputs,content,data,find,advance(ms){now+=ms;interval?.();},visibility(hidden){doc.hidden=hidden;listeners.visibilitychange?.();},start(){game.renderTitlePage();find(content,'Start gauntlet')[0].events.click();},report(){return JSON.parse(data.get('fretboard-gauntlet-settings')).lastReport;}};
+    return {game,games,doc,starts,stops,inputs,content,panel,data,find,advance(ms){now+=ms;interval?.();},visibility(hidden){doc.hidden=hidden;listeners.visibilitychange?.();},start(){game.renderTitlePage();find(content,'Start gauntlet')[0].events.click();},report(){return JSON.parse(data.get('fretboard-gauntlet-settings')).lastReport;}};
 }
 test('timed sequence preserves order, repeats and exact per-segment scoring',()=>{
     const app=setup([{game:'b',seconds:6},{game:'a',seconds:12},{game:'b',seconds:6}]);app.start();
@@ -78,4 +78,25 @@ test('opt-in background practice keeps timing and scoring, then pauses when stop
  assert.equal(app.starts.length,2);
  for(let i=0;i<6;i++)app.advance(1000);
  assert.equal(app.report()[0].correct,1);assert.equal(app.report()[0].played,6);
+});
+
+test('Test runs only the selected step with its settings and returns without replacing results',()=>{
+ const app=setup([{game:'a',seconds:6,settings:{mode:'first'}},{game:'b',seconds:6,settings:{mode:'second'}}]);
+ let settings={mode:'normal'};const modes=[];
+ app.games.b.configuration={key:'test-step-settings',get:()=>settings,set:value=>settings=value};
+ app.games.b.startRound=()=>{app.starts.push('b');modes.push(settings.mode);beginObservedRound();};
+ const saved=JSON.parse(app.data.get('fretboard-gauntlet-settings'));saved.lastReport=[{game:'a',correct:3}];app.data.set('fretboard-gauntlet-settings',JSON.stringify(saved));
+ app.game.renderTitlePage();const before=JSON.parse(app.data.get('fretboard-gauntlet-settings')||'{}');
+ app.find(app.content,'Test')[1].events.click();assert.deepEqual(app.starts,['b']);assert.deepEqual(modes,['second']);
+ app.advance(6000);assert.deepEqual(settings,{mode:'normal'});assert.deepEqual(app.starts,['b']);
+ assert.equal(app.find(app.content,'Start gauntlet').length,1);assert.deepEqual(app.report(),before.lastReport||[]);
+ assert.deepEqual(JSON.parse(app.data.get('fretboard-gauntlet-settings')).sequence,before.sequence);
+ app.find(app.content,'Test')[1].events.click();app.find(app.panel,'Back to editor').at(-1).events.click();
+ assert.deepEqual(settings,{mode:'normal'});assert.equal(app.find(app.content,'Start gauntlet').length,1);
+});
+
+test('Start gauntlet precedes the routine and step editors',()=>{
+ const app=setup([{game:'a',seconds:6}]);app.game.renderTitlePage();
+ const children=app.content.children[0].children;
+ assert.ok(children.findIndex(e=>e.textContent==='Start gauntlet')<children.findIndex(e=>e.className==='gauntlet-list'));
 });

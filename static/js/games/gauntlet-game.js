@@ -29,7 +29,7 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
     });
     store.load();
     let current=null, plan=[], rows=[], index=-1, timer=null, status=null, remaining=null, active=false, lastTick=0;
-    let runName="Gauntlet";
+    let runName="Gauntlet", testing=false;
     let settingsOpen=false, restoreConfiguration=null, closeEditor=null;
     const row = () => rows[index];
     const content = () => document.getElementById('game-content');
@@ -48,7 +48,9 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
     }
     function saveReport() { store.settings.lastReport=rows.map(item=>({...item})); store.settings.lastReportName=runName; store.save(); }
     function finish() {
-        cleanup(); saveReport(); renderReport(rows,runName);
+        cleanup();
+        if(testing){testing=false;renderTitlePage();return;}
+        saveReport(); renderReport(rows,runName);
     }
     function hiddenPause() { return document.hidden && document.documentElement?.dataset.backgroundPractice!=='active'; }
     function tick() {
@@ -80,12 +82,13 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
         lastTick=clock();
         const started=current.startRound();
         if (started===false || row().presented===0) { row().unavailable=true; nextSegment(); return; }
-        status.replaceChildren(el('span',`${index+1}/${plan.length} · ${item.name || getNames()[item.game]}`));
+        status.replaceChildren(el('span',`${testing?'Test':`${index+1}/${plan.length}`} · ${item.name || getNames()[item.game]}`));
         remaining=el('strong',durationText(item.seconds));
-        status.append(remaining,button('End',()=>{tick(); if(active) finish();}));
+        status.append(remaining,button(testing?'Back to editor':'End',()=>{tick(); if(active) finish();}));
     }
-    function start() {
-        cleanup(); store.load(); plan=JSON.parse(JSON.stringify(store.settings.sequence)); rows=[]; index=-1;
+    function start(testStep) {
+        cleanup(); testing=!!testStep&&ids.includes(testStep.game);store.load(); plan=JSON.parse(JSON.stringify(testing?[testStep]:store.settings.sequence)); rows=[]; index=-1;
+        const openModal=document.getElementById('game-settings-modal');if(openModal)openModal.style.display='none';
         if (!plan.length) { renderTitlePage(); return; }
         runName=store.settings.name || 'Gauntlet';
         active=true; settingsOpen=false;
@@ -203,7 +206,8 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
                 const up=button('↑',()=>move(-1));up.disabled=i===0;up.setAttribute('aria-label',`Move game ${i+1} up`);
                 const down=button('↓',()=>move(1));down.disabled=i===store.settings.sequence.length-1;down.setAttribute('aria-label',`Move game ${i+1} down`);
                 const configure=button('Settings',()=>configureEntry(item,i));configure.disabled=active;configure.setAttribute('aria-label',`Settings for game ${i+1}`);
-                group.append(select,label,configure,up,down,button('Remove',()=>{store.settings.sequence.splice(i,1);store.save();redraw();}));list.append(group);
+                const test=button('Test',()=>start(item));test.disabled=active;test.setAttribute('aria-label',`Test game ${i+1}`);
+                group.append(select,label,configure,test,up,down,button('Remove',()=>{store.settings.sequence.splice(i,1);store.save();redraw();}));list.append(group);
             });
         }
         redraw();
@@ -211,8 +215,8 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
     }
     function renderTitlePage() {
         cleanup();store.load();
-        const root=el('div','','gauntlet-page');root.append(el('h1','Gauntlet'),el('p','Choose the order and minutes for each game. Each entry has its own Settings button; repeated games can use different configurations. The timer switches games automatically and pauses while game settings are open or the app is hidden without locked-screen practice.'));
-        editor(root);root.append(button('Start gauntlet',start));
+        const root=el('div','','gauntlet-page');root.append(el('h1','Gauntlet'),el('p','Choose the order and minutes for each game. Use Test to try one step directly. Each entry has its own Settings button; repeated games can use different configurations. The timer switches games automatically and pauses while game settings are open or the app is hidden without locked-screen practice.'));
+        root.append(button('Start gauntlet',start));editor(root);
         if(store.settings.lastReport.length) root.append(button('Last results',()=>renderReport(store.settings.lastReport)));
         content().replaceChildren(root);
     }
