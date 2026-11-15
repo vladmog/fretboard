@@ -161,7 +161,7 @@ game.cleanup();game.configuration.set({mode:'single'});
                     input.checked=input.closest('label').textContent.includes('Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.105')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.106')) throw new Error('Displayed version is stale');
                 if(!document.querySelector('.voice-settings-voice select')?.selectedOptions[0]?.textContent.includes('Faye'))throw new Error('Bundled Faye is not the default voice');
                 document.getElementById('game-settings-close').click();
             }
@@ -228,8 +228,8 @@ game.cleanup();game.configuration.set({mode:'single'});
             const candidates=inversionQuestions('bass',[chordType],[inversion],preferences);
             if(!candidates.length){if(!document.getElementById('game-content').textContent.includes('No playable questions'))throw new Error('Missing unavailable-shape message');continue;}
             if(!marker)throw new Error('Inversion reference marker missing');
-            const target=document.querySelector('.inversion-drill-round .note-region-target').textContent;
-            const q=candidates.find(q=>q.anchor.string===Number(marker.dataset.string)&&q.anchor.fret===Number(marker.dataset.fret)&&target.includes('Strings '+q.stringSet));
+            const target=document.querySelector('.inversion-drill-round').dataset.stringGroup;
+            const q=candidates.find(q=>q.anchor.string===Number(marker.dataset.string)&&q.anchor.fret===Number(marker.dataset.fret)&&target===q.stringSet);
             if(!q)throw new Error('Inversion question has no playable answer');
             for(const p of q.solution){
                 Games.handleInstrument({type:'note',midi:p.midi,instrument:'guitar'});

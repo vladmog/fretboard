@@ -338,11 +338,14 @@ export function createFretboard(container, config = {}) {
     for (let s = 0; s < numStrings; s++) {
         // String thickness varies (thicker for bass strings)
         const thickness = 0.75 + (numStrings - 1 - s) * 0.25;
-        const stringStyle = { ...styles.string, strokeWidth: thickness };
+        const emphasized = config.emphasizedStrings?.includes(numStrings-s);
+        const stringStyle = { ...styles.string, strokeWidth: emphasized ? 3.5 : thickness };
+        const stringAttrs = { 'data-string': numStrings-s, 'data-emphasized': emphasized ? 'true' : 'false' };
 
         if (isVertical) {
             const x = padding + s * stringSpacing;
             const string = createSVGElement('line', {
+                ...stringAttrs,
                 x1: x,
                 y1: padding,
                 x2: x,
@@ -354,6 +357,7 @@ export function createFretboard(container, config = {}) {
             // This matches standard tab/fretboard diagram convention
             const y = padding + (numStrings - 1 - s) * stringSpacing;
             const string = createSVGElement('line', {
+                ...stringAttrs,
                 x1: padding,
                 y1: y,
                 x2: padding + fretboardWidth,

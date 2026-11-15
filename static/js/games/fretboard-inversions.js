@@ -37,7 +37,8 @@ export function createFretboardInversions(getSettings,getInstrument){
   const pool=all.length>1?all.filter(item=>item.id!==last):all;q=pool[Math.floor(Math.random()*pool.length)];last=q.id;selected=[];active=true;solved=false;hint=false;
   log=beginPracticeQuestion('fretboard-chord-inversions',[getInstrument(),q.type,String(q.inversion),q.root]);
   const root=el('div','','note-region-round inversion-drill-round'),panel=el('div','','note-region-controls');
-  const heading=el('h2',`${q.root} ${CHORD_TYPES[q.type].name}`),target=el('p',`${inversionName(q.chord,q.inversion)} · Strings ${q.stringSet}${q.voicing==='shell'?' · Shell':''}`,'note-region-target');
+  root.dataset.stringGroup=q.stringSet;
+  const heading=el('h2',`${q.root} ${CHORD_TYPES[q.type].name}`),target=el('p',`${inversionName(q.chord,q.inversion)}${q.voicing==='shell'?' · Shell':''}`,'note-region-target');
   status=el('p',`Enter ${q.solution.length} notes on adjacent strings, thickest to thinnest. Include the marked root.`,'voice-leading-feedback');status.setAttribute('role','status');
   counter=el('p',`${count} answered`,'game-round-counter');
   const actions=el('div','','inversion-drill-actions');
@@ -45,7 +46,7 @@ export function createFretboardInversions(getSettings,getInstrument){
   actions.append(hintButton,button('Clear',()=>{if(!solved){selected=[];status.textContent='Enter the bass note first.';paint();}}),button('Repeat',replay));
   panel.append(heading,target,status,actions,counter,el('p','Tap positions. For instrument input, select the string you are playing in Audio Controls.','settings-hint'));
   const host=el('div','','voice-leading-board');host.setAttribute('aria-label','Enter chord inversion from thickest to thinnest string');root.append(panel,host);document.getElementById('game-content').replaceChildren(root);
-  detach=attachRegionLayout(root,host,mobile=>{host.replaceChildren();board=createFretboard(host,{tuning:instrumentConfig(getInstrument()).tuning,frets:15,vertical:mobile,screenRotation:mobile?-(Number(root.dataset.markerTextRotation)||0):undefined,markerTextRotation:mobile?Number(root.dataset.markerTextRotation)||0:0});board.onFretClick((string,fret)=>answer({string,fret}));paint();});
+  detach=attachRegionLayout(root,host,mobile=>{host.replaceChildren();board=createFretboard(host,{tuning:instrumentConfig(getInstrument()).tuning,frets:15,emphasizedStrings:q.solution.map(p=>p.string),vertical:mobile,screenRotation:mobile?-(Number(root.dataset.markerTextRotation)||0):undefined,markerTextRotation:mobile?Number(root.dataset.markerTextRotation)||0:0});board.onFretClick((string,fret)=>answer({string,fret}));paint();});
   replay();return true;
  }
  return {cleanup,repeatQuestion:replay,startRound(){count=0;last='';return round();},continueRound:round,advance(){if(solved)return round();},handleInstrument(event){if(event.type==='position'){answer(event);return status?.textContent||'Choose a fretboard position.';}if(event.type==='note')return 'Select the played string or tap the fretboard position.';}};
