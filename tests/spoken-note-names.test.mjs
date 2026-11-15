@@ -15,3 +15,11 @@ test('natural-name sequences preserve order, punctuation and accidentals without
  assert.deepEqual(parseSpokenSequence('B D B D').map(n=>n.note),[11,2,11,2]);
  for(const text of ['repeat','pause','next','yes','no','maybe C or D'])assert.equal(parseSpokenSequence(text),null);
 });
+
+test('observed hey transcript maps to A only within note grammar',()=>{
+ assert.deepEqual(resolveSpokenAlternatives([{transcript:'hey'}],{preserveSpelling:true}),{note:9,spelling:'A'});
+ assert.deepEqual(parseSpokenSequence('hey C E flat').map(n=>n.spelling),['A','C','Eb']);
+ for(const text of ['hey there','hey how are you','they','say'])assert.equal(resolveSpokenAlternatives([{transcript:text}]),null);
+});
+
+test('standalone modifiers are not note answers',()=>{for(const text of ['sharp','flat','double flat','double sharp'])assert.equal(resolveSpokenAlternatives([{transcript:text}]),null);});

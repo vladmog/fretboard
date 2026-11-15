@@ -1,4 +1,3 @@
-import VoiceInputTest from './voice-input-test.js';
 import ScaleChordDrills from './scale-chord-drills.js';
 import {playSuccess} from '../core/sound.js';
 import { createGauntletGame } from './gauntlet-game.js';
@@ -60,7 +59,6 @@ export const Games = (function() {
     GAMES.gauntlet = createGauntletGame(timedGames, () => GAME_NAMES);
     GAMES.random = createRandomGame(timedGames, () => GAME_NAMES);
 
-    GAMES['voice-input-test'] = VoiceInputTest;
 
     const selectionStore = createSettingsStore('fretboard-games-settings', {
         lastGame: 'interval-training'
@@ -71,7 +69,6 @@ export const Games = (function() {
     gameState.currentGame = selectionStore.settings.lastGame;
 
     const GAME_NAMES = {
-        'voice-input-test':'Voice Input Test',
         random: 'Random',
         gauntlet: 'Gauntlet',
         'scale-chord-builder': 'Scale Chord Builder',

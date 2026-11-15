@@ -353,13 +353,9 @@ speak a whole phrase with the shared per-note feedback and automatic advancement
 Existing Gauntlet entries and saved routines without an explicit mode remain
 Single Degree; new pattern steps keep their own pattern selections.
 
-### Experimental direct note names and Voice Input Test
+### Spoken note input
 
-On the spoken-note-names branch, Games → Voice Input Test is a free chromatic
-circle with raw transcript, interpreted spelling, and recent attempts. It uses
-the same recognition and parser as practice, with no expected answer or scoring.
-It is intentionally excluded from Random and Gauntlet. Say individual notes or
-whole sequences and compare bare letters with codewords, especially B versus D.
+Use recognizable words beginning with the desired letter, such as Alpha or Apple.
 
 The native recognizer receives a balanced vocabulary of all seven letters and
 accidentals, never the current answer. The parser handles common letter

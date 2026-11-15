@@ -148,26 +148,9 @@ game.cleanup();game.configuration.set({mode:'single'});
             }
             if(!isAwaitingAdvance())throw new Error('Drill rejected instrument chord');
         };
-        {
-const {createVoiceInputTest}=await import('./static/js/games/voice-input-test.js');
-const {resolveSpokenSequence,resolveSpokenAlternatives}=await import('./static/js/core/spoken-answer.js');
-const mode=document.getElementById('mode-select');mode.value='games';mode.dispatchEvent(new Event('change',{bubbles:true}));
-let callbacks;const fake={enabled:true,start(){this.enabled=true;},stop(){this.enabled=false;},pause(){this.enabled=false;},say(){}};
-const game=createVoiceInputTest(options=>(callbacks=options,fake));game.startRound();
-for(const transcript of ['sea sharp','bee dee eff','Charlie sharp']){
- const sequence=resolveSpokenSequence([{transcript}]),answer=resolveSpokenAlternatives([{transcript}],{preserveSpelling:true});
- callbacks.onInterpretation({transcript,sequence,answer});if(sequence)callbacks.onSequence(sequence);else callbacks.onAnswer(answer.note,answer.spelling);
- const expected=sequence?sequence.map(n=>n.note):[answer.note];
- const highlighted=[...document.querySelectorAll('.voice-test-heard')].map(e=>Number(e.dataset.noteIndex));
- if(expected.some(n=>!highlighted.includes(n))||highlighted.length!==new Set(expected).size)throw Error('Wrong test highlights');
-}
-if(document.querySelectorAll('.voice-test-history li').length!==3)throw Error('Missing test history');
-game.cleanup();
-
-        }
         const games=[];
         for (const option of picker.options) {
-            if(['gauntlet','voice-input-test'].includes(option.value)) continue;
+            if(option.value==='gauntlet') continue;
             if(option.value==='scale-chord-builder')ScaleChordBuilder.configuration.set(scaleConfig);
             if(option.value==='scale-chord-drills')ScaleChordDrills.configuration.set(drillsConfig);
             const roundEvents=[];observeRounds(event=>roundEvents.push(event));
@@ -178,7 +161,7 @@ game.cleanup();
                     input.checked=input.closest('label').textContent.includes('Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.88')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.89')) throw new Error('Displayed version is stale');
                 if(!document.querySelector('.voice-settings-voice select')?.selectedOptions[0]?.textContent.includes('Faye'))throw new Error('Bundled Faye is not the default voice');
                 document.getElementById('game-settings-close').click();
             }
@@ -429,7 +412,7 @@ game.cleanup();
         if(trail.querySelectorAll('svg > g[data-pitch]').length!==12)throw new Error('Phrase Trail duplicated note markers');
         trail.querySelector('button').click();
         if(!trail.hidden || document.querySelector('.app-container').hidden)throw new Error('Phrase Trail did not restore main mode');
-        return {voiceInputTestPassed:true,phraseTrailPassed:true,liveFretboardPassed:true,version:APP_VERSION,ready:true,errors,tone:typeof Tone,gameCount:games.length,games,instrument:document.querySelector('input[name="instrument"]:checked').value};
+        return {phraseTrailPassed:true,liveFretboardPassed:true,version:APP_VERSION,ready:true,errors,tone:typeof Tone,gameCount:games.length,games,instrument:document.querySelector('input[name="instrument"]:checked').value};
     })()
     """
     host.webView.callAsyncJavaScript("return await \(script)",arguments:[:],in:nil,in:.page) { result in
