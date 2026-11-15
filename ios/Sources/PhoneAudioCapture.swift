@@ -44,7 +44,7 @@ final class PhoneAudioCapture {
             self.stopOnQueue()
             do {
                 let session=AVAudioSession.sharedInstance()
-                try session.setCategory(.playAndRecord,mode:.measurement,options:[.defaultToSpeaker,.mixWithOthers])
+                try session.setCategory(.playAndRecord,mode:.measurement,options:[.defaultToSpeaker,.mixWithOthers,.allowBluetoothA2DP])
                 try session.setPreferredSampleRate(48000)
                 try session.setPreferredIOBufferDuration(0.01)
                 try session.setActive(true)

@@ -125,7 +125,7 @@ import WebKit
     }
     func refreshInputs() {
         guard !running && !starting else { return }
-        do { try AVAudioSession.sharedInstance().setCategory(.playAndRecord,mode:.measurement,options:[.defaultToSpeaker,.mixWithOthers]) }
+        do { try AVAudioSession.sharedInstance().setCategory(.playAndRecord,mode:.measurement,options:[.defaultToSpeaker,.mixWithOthers,.allowBluetoothA2DP]) }
         catch { guidance=error.localizedDescription }
         inputs=(AVAudioSession.sharedInstance().availableInputs ?? []).map { PhoneInput(id:$0.uid,name:$0.portName) }
         if !inputID.isEmpty && !inputs.contains(where:{$0.id==inputID}) { inputID="" }

@@ -58,7 +58,7 @@ private final class SpeechBufferSink: @unchecked Sendable {
         do {
             if engine == nil {
                 let session=AVAudioSession.sharedInstance()
-                try session.setCategory(.playAndRecord,mode:.measurement,options:[.defaultToSpeaker,.mixWithOthers])
+                try session.setCategory(.playAndRecord,mode:.measurement,options:[.defaultToSpeaker,.mixWithOthers,.allowBluetoothA2DP])
                 try session.setActive(true)
                 // Spoken answers use a microphone, not the instrument-only USB input.
                 if let mic=session.availableInputs?.first(where:{$0.portType == .builtInMic}) {try session.setPreferredInput(mic)}

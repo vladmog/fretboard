@@ -79,7 +79,7 @@ struct AudioControls: View {
                     Text(model.gameResponse).font(.caption)
                 }
                 Section {
-                    Text("Fretboard detects clean input; it doesn't amplify or record your instrument. Game sounds follow the iPhone audio route. With iRig connected, use headphones connected to the interface to hear game audio. Headphones also keep game sounds from being detected by the phone microphone.").font(.caption)
+                    Text("Fretboard detects clean input; it doesn't amplify or record your instrument. Game sounds use the selected Bluetooth output when available, otherwise the iPhone speaker. A connected iRig can take over output; use its headphone jack. Forcing the phone speaker can disconnect the instrument input. Headphones also keep game sounds from being detected by the phone microphone.").font(.caption)
                     Text("Instrument listening stops in the background unless enabled above. Voice answers use the phone microphone and continue while locked; pause voice answers to stop.").font(.caption)
                 }
             }

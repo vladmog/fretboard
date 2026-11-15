@@ -366,3 +366,16 @@ for parsing and UI behavior, not a claim of improved real-world recognition.
 
 Apple documents short contextual vocabulary hints (up to 100 phrases) here:
 https://developer.apple.com/documentation/speech/sfspeechrecognitionrequest/contextualstrings
+
+### Bluetooth playback
+
+Recording-enabled sessions allow Bluetooth A2DP output and default to the speaker
+when no external output is selected. iOS manages connection/disconnection routing;
+existing capture guards pause listening after hardware route changes, so resume
+listening if prompted. Speech still uses the phone microphone, not the headset mic.
+
+The requested USB-input + phone-speaker route is not forced: Apple's speaker
+override also overrides input to the built-in microphone. Preserving iRig input
+takes priority over silently switching microphones. A duplex USB interface may
+retain its own output. Actual Bluetooth and iRig behavior requires device tests.
+See https://developer.apple.com/library/archive/qa/qa1754/_index.html .
