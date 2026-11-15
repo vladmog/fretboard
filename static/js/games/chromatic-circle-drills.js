@@ -611,14 +611,7 @@ export default (function() {
             // announce it, that would give the answer away
             Sound.playNote(gameState.currentTargetNote, GAME_OCTAVE);
         } else {
-            const api = gameState.circleApi;
-            Voice.speak(Voice.spokenNote(gameState.currentTargetNote), () => {
-                if (gameState.circleApi !== api) return;
-                const gamesState = GameSession.getState();
-                if (gamesState && gamesState.soundEnabled) {
-                    Sound.playNote(gameState.currentTargetNote, GAME_OCTAVE);
-                }
-            });
+            Voice.speak(Voice.spokenNote(gameState.currentTargetNote));
         }
     }
 
