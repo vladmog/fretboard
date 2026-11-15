@@ -2,7 +2,7 @@ import {createFretboard} from '../core/fretboard.js';
 import {inversionQuestions,checkInversionStep,inversionOptions} from '../core/fretboard-inversions.js';
 import {inversionName} from '../core/chord-voicings.js';
 import {instrumentConfig} from '../core/voice-leading.js';
-import {CHORD_TYPES} from '../core/music-theory.js';
+import {CHORD_TYPES,getIntervalColor} from '../core/music-theory.js';
 import {attachRegionLayout} from './region-layout.js';
 import {beginPracticeQuestion} from './practice-log.js';
 import {routeNextRound} from './round-routing.js';
@@ -18,7 +18,7 @@ export function createFretboardInversions(getSettings,getInstrument){
   board?.clearMarkers();if(!q)return;
   board?.setMarker(q.anchor.string,q.anchor.fret,{text:q.root,color:'#333',borderColor:'#111',textColor:'#fff'});
   if(hint&&!solved)q.solution.forEach(p=>{const marker=board?.setMarker(p.string,p.fret,{color:'none',borderColor:'#555',borderWidth:3});marker?.classList.add('inversion-hint-marker');});
-  selected.forEach((p,i)=>board?.setMarker(p.string,p.fret,{text:String(i+1),color:solved?'#32CD32':'#ddebd8',borderColor:'#167326',textColor:'#111'}));
+  selected.forEach(p=>{const colors=getIntervalColor(p.label);board?.setMarker(p.string,p.fret,{text:q.chord.noteSpelling[p.midi%12],color:colors.fill,borderColor:colors.border,textColor:colors.text});});
  }
  function replay(){if(active)Voice.speak(`${Voice.spokenNote(q.root)} ${CHORD_TYPES[q.type].name}. ${inversionName(q.chord,q.inversion)}.`);}
  function answer(position){
