@@ -1499,3 +1499,12 @@ html.amoled-on #games-panel {
     .scale-chord-drill-answers:has(button:nth-child(5)) { gap:6px; }
     #games-panel .scale-chord-drill-answers:has(button:nth-child(5)) button { padding:6px;min-height:52px;font-size:13px;line-height:1.15; }
 }
+
+.chord-drill-voice { text-align:center;margin:12px auto;max-width:280px; }
+.chord-drill-voice p { font-size:12px;line-height:1.25;margin:6px 0;overflow-wrap:anywhere; }
+@media (orientation:landscape) and (max-height:600px) {
+    .scale-chord-drill { grid-template-rows:auto 1fr auto auto auto; }
+    .scale-chord-drill .chord-drill-voice { grid-column:1;grid-row:5;margin:0;width:100%; }
+    #games-panel .chord-drill-voice button { min-height:36px;padding:6px 10px;font-size:12px; }
+    .chord-drill-voice p { font-size:11px;max-height:28px;overflow:auto;margin:4px 0 0; }
+}

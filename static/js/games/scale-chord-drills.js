@@ -1,3 +1,4 @@
+import {createChordDrillVoice} from './chord-drill-voice.js';
 import {chordRootInput} from './chord-root-input.js';
 import {sameSpelling} from '../core/note-drag.js';
 import {SCALES,getNoteIndex} from '../core/music-theory.js';
@@ -10,31 +11,51 @@ import {routeNextRound} from './round-routing.js';
 import * as Voice from './voice.js';
 import * as Sound from '../core/sound.js';
 const ROOTS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
-const store=createSettingsStore('fretboard-scale-chord-drills-settings',{askRoot:false,rootInput:'circle',size:3,scales:[...TRIAD_SCALES],roots:[...ROOTS]},s=>{
+const store=createSettingsStore('fretboard-scale-chord-drills-settings',{strictAccidentals:false,askRoot:false,rootInput:'circle',size:3,scales:[...TRIAD_SCALES],roots:[...ROOTS]},s=>{
  s.askRoot=s.askRoot===true;
+ s.strictAccidentals=s.strictAccidentals===true;
  if(!['circle','spelling'].includes(s.rootInput))s.rootInput='circle';
  if(!CHORD_SIZES[s.size])s.size=3;
  s.scales=Array.isArray(s.scales)?s.scales.filter(x=>TRIAD_SCALES.includes(x)):[...TRIAD_SCALES];
  s.roots=Array.isArray(s.roots)?s.roots.filter(x=>ROOTS.includes(x)):[...ROOTS];
 });
 store.load();
+let voice=null;
 let rootControl=null,rootPending=false,answersBox=null;
 let active=false,solved=false,question,last='',count=0,log,feedback,counter,inputStep=0,answerNodes=new Map();
 const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e;};
 const button=(text,fn)=>{const b=el('button',text,'game-setting-btn');b.type='button';b.addEventListener('click',fn);return b;};
-function cleanup(){rootControl?.destroy();rootControl=null;rootPending=false;active=false;inputStep=0;answerNodes.clear();setAwaitingAdvance(false);Voice.cancel();}
-function repeatQuestion(){if(active&&!solved)Voice.speak(`${store.settings.askRoot?Voice.spokenNote(question.scaleRoot).toLowerCase()+' ':''}${question.scaleType==='natural_minor'?'Minor':SCALES[question.scaleType].name}. Degree ${question.degree}.`);}
-function answer(option,node){
+function clearRound(){rootControl?.destroy();rootControl=null;rootPending=false;active=false;inputStep=0;answerNodes.clear();setAwaitingAdvance(false);Voice.cancel();}
+function cleanup(){voice?.stop();clearRound();}
+function questionText(){return `${store.settings.askRoot?Voice.spokenNote(question.scaleRoot).toLowerCase()+' ':''}${question.scaleType==='natural_minor'?'Minor':SCALES[question.scaleType].name}. Degree ${question.degree}.`;}
+function repeatQuestion(){if(active&&!solved){if(voice)voice.announce();else Voice.speak(questionText());}}
+function submitSpoken(parsed){
+ if(!active||solved)return {outcome:'need-quality'};
+ let acceptedRoot=false;
+ if(store.settings.askRoot&&parsed.root!==undefined){
+  if(parsed.root!==getNoteIndex(question.notes[0])){log(false);feedback.textContent='Try another chord root.';return {outcome:'wrong'};}
+  if(store.settings.strictAccidentals&&!sameSpelling(parsed.spelling,question.notes[0])){feedback.textContent='Right pitch; try the correct spelling.';return {outcome:'spelling'};}
+  if(rootPending){acceptRoot();acceptedRoot=true;}
+ }
+ if(rootPending)return {outcome:'need-root'};
+ if(parsed.quality===undefined)return {outcome:acceptedRoot?'root':'need-quality'};
+ const option=chordQualityOptions(store.settings.size,store.settings.scales).find(o=>o.quality===parsed.quality);
+ if(!option)return {outcome:'need-quality'};
+ const correct=answer(option,answerNodes.get(option.quality),true);
+ return {outcome:correct?'correct':'wrong',notes:question.notes};
+}
+function answer(option,node,silent=false){
  if(!active||rootPending)return;if(solved){advance();return;}
  const correct=option.quality===question.quality;log(correct);
  node.dataset.result=correct?'correct':'incorrect';
  feedback.textContent=correct?`${store.settings.askRoot?question.notes.join(' · ')+' — ':''}${question.label}`:'Try again';
  if(correct){solved=true;count++;counter.textContent=`${count} answered`;setAwaitingAdvance(true);}
- if(gameState.soundEnabled){if(correct)Sound.playChord(question.notes.map(n=>n+'4'));else Sound.playError();}
+ if(!silent&&gameState.soundEnabled){if(correct)Sound.playChord(question.notes.map(n=>n+'4'));else Sound.playError();}
+ return correct;
 }
 function round(){
  if(routeNextRound())return;
- cleanup();
+ clearRound();
  const {roots,scales,size}=store.settings;
  if(!roots.length||!scales.length){renderTitlePage();return false;}
  const pool=[];for(const root of (store.settings.askRoot?roots:['C']))for(const scale of scales)for(let d=1;d<=7;d++){
@@ -78,7 +99,9 @@ function round(){
   root.append(el('p','Chord root first','scale-chord-root-stage'));workspace.append(rootControl.element);
  }
  workspace.append(answers);
- root.append(workspace,feedback);document.getElementById('game-content').replaceChildren(root);repeatQuestion();return true;
+ root.append(workspace,feedback);
+ if(!voice)voice=createChordDrillVoice({getOptions:()=>chordQualityOptions(store.settings.size,store.settings.scales),submit:submitSpoken,question:questionText,next:advance,isSolved:()=>solved});
+ voice.mount(root);document.getElementById('game-content').replaceChildren(root);repeatQuestion();return true;
 }
 function answerRoot(pitch,spelling){
  if(!active||!rootPending)return;
@@ -86,6 +109,9 @@ function answerRoot(pitch,spelling){
   ?!!spelling&&sameSpelling(spelling,question.notes[0])
   :pitch===getNoteIndex(question.notes[0]);
  if(!correct){log(false);feedback.textContent='Try another chord root.';if(gameState.soundEnabled)Sound.playError();return;}
+ acceptRoot();
+}
+function acceptRoot(){
  rootPending=false;rootControl?.destroy();rootControl=null;
  document.querySelector('.scale-chord-root-stage')?.remove();
  answersBox.hidden=false;feedback.textContent=`${question.notes[0]} — now choose the chord quality.`;
@@ -112,7 +138,8 @@ function renderSettings(body){
  for(const [value,name]of [['circle','Chromatic circle'],['spelling','Natural notes with accidental dragging']]){const option=el('option',name);option.value=value;inputSelect.append(option);}
  inputSelect.value=store.settings.rootInput;inputSelect.disabled=!store.settings.askRoot;inputLabel.append(inputSelect);body.append(inputLabel);
  inputSelect.addEventListener('change',()=>{store.settings.rootInput=inputSelect.value;changed();});
- body.append(el('p','Dragging checks exact spelling, including double accidentals. Audio cannot distinguish enharmonic spellings, so this root stage requires touch.','settings-hint'));
+ const strictLabel=el('label','Strict accidentals','game-setting-label'),strictToggle=el('input');strictToggle.type='checkbox';strictToggle.checked=store.settings.strictAccidentals;strictToggle.setAttribute('aria-label','Strict accidentals');strictLabel.prepend(strictToggle);body.append(strictLabel);strictToggle.addEventListener('change',()=>{store.settings.strictAccidentals=strictToggle.checked;changed();});
+ body.append(el('p','Dragging checks exact spelling, including double accidentals. Strict accidentals checks spoken root spellings. Instrument audio checks pitch only.','settings-hint'));
 
  body.append(el('p','Extended chords use every other scale note through the named extension. Alterations are shown explicitly.','settings-hint'));
  for(const [key,title,values]of [['scales','Scales and modes',TRIAD_SCALES],['roots','Scale roots',ROOTS]]){
@@ -140,4 +167,4 @@ function handleInstrument(event){
  feedback.textContent=`${inputStep} of ${question.notes.length} chord tones entered`;
  return feedback.textContent;
 }
-export default {configuration:store.configuration,handleInstrument,renderTitlePage,renderSettings,cleanup,startRound,continueRound:round,advance,repeatQuestion};
+export default {pauseVoice:()=>voice?.pause(),configuration:store.configuration,handleInstrument,renderTitlePage,renderSettings,cleanup,startRound,continueRound:round,advance,repeatQuestion};
