@@ -40,3 +40,16 @@ test('native speech works without enabling background musical playback',()=>{
   cancelNativeSpeech();assert.equal(messages.at(-1).action,'cancel-speech');
  } finally {configureNativeSpeech(null);delete globalThis.webkit;}
 });
+
+test('spoken answer chord sounds simultaneously and does not change ordinary strum settings',async()=>{
+ const messages=[];globalThis.webkit={messageHandlers:{instrument:{postMessage:m=>messages.push(m)}}};configureNativePlayback(true);
+ try{
+  const original=Sound.getParams().strumDelay;
+  const duration=await Sound.playChord(['A','C#','E'],3,undefined,{isCurrent:()=>true,strumDelay:0,duration:0.6});
+  assert.equal(duration,600);assert.deepEqual(messages.at(-1).notes.map(n=>n.at),[0,0,0]);
+  assert.deepEqual(messages.at(-1).notes.map(n=>n.midi),[57,61,64]);
+  assert.equal(Sound.getParams().strumDelay,original);
+  const count=messages.length;
+  await Sound.playChord(['C','E','G'],3,undefined,{isCurrent:()=>false,strumDelay:0,duration:0.6});assert.equal(messages.length,count);
+ }finally{configureNativePlayback(false);delete globalThis.webkit;}
+});

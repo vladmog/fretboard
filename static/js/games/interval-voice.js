@@ -4,10 +4,10 @@ import * as Voice from './voice.js';
 import * as Theory from '../core/music-theory.js';
 import * as Session from './session.js';
 import { createVoiceInput } from './voice-input.js';
-import {playError,playSpellingRetry} from '../core/sound.js';
+import {playError,playSpellingRetry,playChord} from '../core/sound.js';
 import { unlockVoiceCue, playVoiceCue, playPositiveCue, nativeListeningCue } from './voice-cue.js';
 
-export function createIntervalVoice({ getState, question, submit, next, strictAccidentals = () => false, onSequenceMistake = () => {}, restart, roundSounds, inputFactory = createVoiceInput, positiveSound = playPositiveCue, spellingSound = playSpellingRetry, errorSound = playError, wait = ms => new Promise(resolve=>setTimeout(resolve,ms)) }) {
+export function createIntervalVoice({ getState, question, submit, next, strictAccidentals = () => false, onSequenceMistake = () => {}, restart, roundSounds, inputFactory = createVoiceInput, positiveSound = playPositiveCue, spellingSound = playSpellingRetry, errorSound = playError, chordSound = (notes,isCurrent) => playChord(notes,3,undefined,{isCurrent,strumDelay:0,duration:0.6}), wait = ms => new Promise(resolve=>setTimeout(resolve,ms)) }) {
     let roundComplete = false, batching = false;
     let bar = null, button = null, label = null, lastStatus = 'Voice answers off.';
     const recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -73,6 +73,8 @@ export function createIntervalVoice({ getState, question, submit, next, strictAc
     function answerSequence(notes) {
         const s=getState();
         if(roundComplete||s.answered||s.inputLocked){controller.say('Say next to continue.');return;}
+        const expectedNotes=s.activeMode==='scale-builder'?s.scaleNotes:s.chordNotes;
+        const wholeAnswer=s.currentDegreeIndex===0&&notes.length===expectedNotes?.length;
         const outcomes=gradeSpokenSequence(s,notes,strictAccidentals());
         const correct=outcomes.every(value=>value==='correct');
         if(correct){
@@ -82,7 +84,12 @@ export function createIntervalVoice({ getState, question, submit, next, strictAc
         }else if(outcomes.includes('wrong')){s.hadMistake=true;onSequenceMistake();}
         const advance=correct&&getState().answered;
         controller.say('',advance?()=>{Session.setAwaitingAdvance(false);next();}:undefined,async isCurrent=>{
-            if(!Session.getState().soundEnabled)return;
+            if(!Session.getState().soundEnabled||!isCurrent())return;
+            if(advance&&wholeAnswer){
+                const duration=await chordSound(notes.map(item=>item.spelling||Theory.getNoteName(item.note)),isCurrent);
+                if(isCurrent())await wait(Number.isFinite(duration)?duration:1400);
+                return;
+            }
             for(const outcome of outcomes){
                 if(!isCurrent())return;
                 if(outcome==='correct')await positiveSound(isCurrent);

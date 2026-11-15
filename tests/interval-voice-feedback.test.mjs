@@ -58,7 +58,7 @@ test('spoken batches give ordered sound-only feedback and apply only an entirely
  const controller={enabled:true,say:(...args)=>calls.push(args)};
  game=createIntervalVoice({getState:()=>state,strictAccidentals:()=>true,question:()=>'',
   submit:(note)=>game.answer(note,()=>{submissions.push(note);state.currentDegreeIndex++;state.answered=state.currentDegreeIndex===3;}),next:()=>next++,restart(){},roundSounds(){},
-  inputFactory:o=>(callbacks=o,controller),positiveSound:()=>cues.push('correct'),spellingSound:()=>cues.push('spelling'),errorSound:()=>cues.push('wrong'),wait:async()=>{}});
+  inputFactory:o=>(callbacks=o,controller),positiveSound:()=>cues.push('correct'),chordSound:notes=>{cues.push(notes);return 600;},spellingSound:()=>cues.push('spelling'),errorSound:()=>cues.push('wrong'),wait:async()=>{}});
  assert.equal(callbacks.acceptsSequence(),true);
  callbacks.onSequence([{note:9,spelling:'A'},{note:1,spelling:'Db'},{note:5,spelling:'F'}]);
  assert.deepEqual(submissions,[]);assert.equal(state.hadMistake,true);assert.equal(calls.length,1);assert.equal(calls[0][0],'');assert.equal(calls[0][1],undefined);
@@ -70,7 +70,7 @@ test('spoken batches give ordered sound-only feedback and apply only an entirely
  calls.length=0;
  callbacks.onSequence([{note:9,spelling:'A'},{note:1,spelling:'C#'},{note:4,spelling:'E'}]);
  assert.deepEqual(submissions,[9,1,4]);assert.equal(calls.length,1);assert.equal(state.answered,true);assert.equal(next,0);
- await calls[0][2](()=>true);calls[0][1]();assert.equal(next,1);assert.deepEqual(cues,['correct','correct','correct']);
+ await calls[0][2](()=>true);calls[0][1]();assert.equal(next,1);assert.deepEqual(cues,[['A','C#','E']]);
 });
 
 test('snapshot-based games advance after correct voice answers without a next command',()=>{
@@ -93,4 +93,27 @@ test('degree patterns accept a whole spoken phrase and advance with snapshot sta
  assert.equal(index,0);assert.equal(mistakes,1);assert.equal(calls.at(-1)[1],undefined);
  callbacks.onSequence([{note:2,spelling:'D'},{note:5,spelling:'F'},{note:9,spelling:'A'}]);
  assert.equal(index,3);assert.equal(typeof calls.at(-1)[1],'function');calls.at(-1)[1]();assert.equal(next,1);
+});
+
+test('only a complete one-shot answer gets chord feedback, with cancellation and mute respected',async()=>{
+ const {gameState}=await import('../static/js/games/session.js');
+ globalThis.window={addEventListener(){}};globalThis.document={addEventListener(){}};
+ for(const scenario of [
+  {mode:'chord-builder',start:0,count:3,chord:true},
+  {mode:'scale-builder',start:0,count:3,chord:true},
+  {mode:'chord-builder',start:1,count:2,chord:false},
+  {mode:'scale-builder',start:0,count:2,chord:false}
+ ]){
+  let index=scenario.start,callbacks,game;const calls=[],events=[];
+  const all=[0,4,7],names=['C','E','G'];
+  const controller={enabled:true,say:(...args)=>calls.push(args)};
+  game=createIntervalVoice({getState:()=>({currentRoot:'C',currentRootIndex:0,activeMode:scenario.mode,chordNotes:all,scaleNotes:all,currentDegreeIndex:index,answered:index===3}),question:()=>'',submit:note=>game.answer(note,()=>index++),next:()=>events.push('next'),restart(){},roundSounds(){},inputFactory:o=>(callbacks=o,controller),chordSound:notes=>{events.push(notes.join(''));return 600;},positiveSound:()=>events.push('bell'),wait:async ms=>events.push(ms)});
+  callbacks.onSequence(all.slice(scenario.start,scenario.start+scenario.count).map((note,i)=>({note,spelling:names[scenario.start+i]})));
+  const [,after,cue]=calls.at(-1);
+  await cue(()=>false);assert.deepEqual(events,[]);
+  gameState.soundEnabled=false;await cue(()=>true);assert.deepEqual(events,[]);gameState.soundEnabled=true;
+  await cue(()=>true);
+  assert.deepEqual(events,scenario.chord?['CEG',600]:['bell',750,'bell',750]);
+  if(index===3){assert.equal(typeof after,'function');after();assert.equal(events.at(-1),'next');}else assert.equal(after,undefined);
+ }
 });

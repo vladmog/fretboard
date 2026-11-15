@@ -172,7 +172,8 @@ function sendNativeNotes(notes) {
 function namedNativeNotes(notes,delay,duration) {
     return notes.map((note,i)=>{const match=/^([A-Ga-g][#b]*)(-?\d+)$/.exec(note);return {midi:12*(Number(match[2])+1)+MusicTheory.getNoteIndex(match[1]),at:i*delay,duration};});
 }
-async function playChord(noteNames, startOctave, onPluck) {
+async function playChord(noteNames, startOctave, onPluck, {isCurrent=()=>true, strumDelay=params.strumDelay, duration=params.noteDuration}={}) {
+    if(!isCurrent())return 0;
     if (!noteNames || noteNames.length === 0) return;
 
     const hasOctaves = noteNames.some(n => /\d/.test(n));
@@ -191,17 +192,18 @@ async function playChord(noteNames, startOctave, onPluck) {
     }
 
     if (hasNativePlayback()) {
-        sendNativeNotes(namedNativeNotes(notesWithOctaves,params.strumDelay,params.noteDuration));
-        if(onPluck)notesWithOctaves.forEach((note,i)=>setTimeout(()=>onPluck(note),i*params.strumDelay*1000));
-        return;
+        sendNativeNotes(namedNativeNotes(notesWithOctaves,strumDelay,duration));
+        if(onPluck)notesWithOctaves.forEach((note,i)=>setTimeout(()=>onPluck(note),i*strumDelay*1000));
+        return ((notesWithOctaves.length-1)*strumDelay+duration)*1000;
     }
-    if (!await preparePlayback()) return;
+    if (!await preparePlayback()||!isCurrent()) return 0;
     const now = Tone.now();
     notesWithOctaves.forEach((note, i) => {
-        const time = now + i * params.strumDelay;
-        synth.triggerAttackRelease(note, params.noteDuration, time);
+        const time = now + i * strumDelay;
+        synth.triggerAttackRelease(note, duration, time);
         if (onPluck) Tone.Draw.schedule(() => onPluck(note), time);
     });
+    return ((notesWithOctaves.length-1)*strumDelay+duration+params.release)*1000;
 }
 
 /**
