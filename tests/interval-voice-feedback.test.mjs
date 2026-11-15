@@ -1,3 +1,4 @@
+import {chordTone} from './helpers/chord-tone.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -121,7 +122,7 @@ test('only a complete one-shot answer gets chord feedback, with cancellation and
 test('default one-shot feedback uses the normal live chord settings, not a fixed simultaneous cue',async()=>{
  const Sound=await import('../static/js/core/sound.js');
  const {configureNativePlayback}=await import('../static/js/core/native-playback.js');
- const original={...Sound.getParams()},messages=[];
+ const original={...Sound.getParams()},messages=[];globalThis.Tone=chordTone();
  globalThis.window={addEventListener(){}};globalThis.document={addEventListener(){}};
  globalThis.webkit={messageHandlers:{instrument:{postMessage:m=>messages.push(m)}}};configureNativePlayback(true);
  try{
@@ -133,10 +134,11 @@ test('default one-shot feedback uses the normal live chord settings, not a fixed
    callbacks.onSequence([{note:0,spelling:'C'},{note:4,spelling:'E'},{note:7,spelling:'G'}]);
    await calls.at(-1)[2](()=>true);
    const feedback=messages.at(-1);
-   assert.deepEqual(feedback.notes.map(n=>n.at),[0,delay,delay*2]);
-   assert.ok(feedback.notes.every(n=>n.duration===0.9));
-   assert.equal(feedback.oscillator,Sound.getParams().oscillatorType);
-   assert.deepEqual(waits,[(delay*2+0.9)*1000]);
+   assert.equal(feedback.action,'rendered-chord');const graph=Tone.graphs.at(-1);
+   assert.deepEqual(graph.events.map(n=>n.at),[0,delay,delay*2]);
+   assert.ok(graph.events.every(n=>n.duration===0.9));
+   assert.equal(graph.synth.options.oscillator.type,Sound.getParams().oscillatorType);
+   assert.deepEqual(waits,[(delay*2+0.9+original.release+(original.reverbWet>0?original.reverbDecay+0.05:0.05))*1000]);
   }
  }finally{
   for(const [key,value] of Object.entries(original))Sound.setParam(key,value);

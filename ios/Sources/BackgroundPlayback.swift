@@ -7,6 +7,7 @@ import AVFoundation
     private let clips=BundledPromptPlayer()
     private var utterances=[ObjectIdentifier:Int]()
     private var players=[AVAudioPlayer]()
+    private(set) var renderedChordStarts=0
     var onSpeechEnd: ((Int,Bool)->Void)?
     override init() { super.init(); speech.delegate=self }
     func receive(_ message:[String:Any]) {
@@ -36,6 +37,16 @@ import AVFoundation
                 if players.count>=8 { players.removeFirst().stop() }
                 players.append(player);player.play()
             }
+        case "rendered-chord":
+            // Already synthesized, filtered, reverberated and levelled by the
+            // shared Tone.js chain. Do not synthesize or apply volume again.
+            guard let encoded=message["wav"] as? String, encoded.count<=12_000_000,
+                  let data=Data(base64Encoded:encoded),
+                  let player=try? AVAudioPlayer(data:data) else { return }
+            player.volume=1
+            players.removeAll{!$0.isPlaying}
+            if players.count>=8 {players.removeFirst().stop()}
+            players.append(player);if player.play() {renderedChordStarts += 1}
         case "notes": playNotes(message)
         default: break
         }

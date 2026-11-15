@@ -13,7 +13,7 @@ test('bass has its own tuning and register, including two notes on a string',()=
 test('audio engine schedules exact inversion pitches in low-to-high order',async()=>{
  const calls=[];
  class Node { constructor(){this.volume={value:0};} connect(){return this;} toDestination(){return this;} triggerAttackRelease(...args){calls.push(args);} }
- globalThis.Tone={start:async()=>{},now:()=>10,Filter:Node,Reverb:Node,Limiter:Node,PolySynth:Node,Synth:Node};
+ globalThis.Tone={getContext:()=>({}),start:async()=>{},now:()=>10,Filter:Node,Reverb:Node,Limiter:Node,PolySynth:Node,Synth:Node};
  try {
   const {playChord}=await import('../static/js/core/sound.js');
   await playChord(voicingNotes({positions:[{string:2,fret:1},{string:3,fret:0},{string:4,fret:2}]}));

@@ -4,7 +4,7 @@ import {pulsePluck} from '../static/js/app/pluck-visual.js';
 test('pluck visuals are scheduled at the actual audio strum times',async()=>{
  const audio=[],visual=[],heard=[];
  class Node {constructor(){this.volume={value:0};}connect(){return this;}toDestination(){return this;}triggerAttackRelease(...args){audio.push(args);}}
- globalThis.Tone={start:async()=>{},now:()=>20,Filter:Node,Reverb:Node,Limiter:Node,PolySynth:Node,Synth:Node,Draw:{schedule:(fn,time)=>visual.push({fn,time})}};
+ globalThis.Tone={getContext:()=>({}),start:async()=>{},now:()=>20,Filter:Node,Reverb:Node,Limiter:Node,PolySynth:Node,Synth:Node,Draw:{schedule:(fn,time)=>visual.push({fn,time})}};
  try {
   const sound=await import('../static/js/core/sound.js?pluck-test');
   sound.setParam('strumDelay',.155);

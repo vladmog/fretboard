@@ -11,7 +11,7 @@ test('audio unlock plays only the newest pending selection, including across pla
         toDestination() { return this; }
         triggerAttackRelease(...args) { played.push(args); }
     }
-    globalThis.Tone = {
+    globalThis.Tone = {getContext:()=>({}),
         start: () => unlocked ? Promise.resolve() : new Promise(resolve => pending.push(resolve)),
         now: () => 10, Filter: Node, Reverb: Node, Limiter: Node, PolySynth: Node, Synth: Node
     };

@@ -223,6 +223,22 @@ import WebKit
         guard let url=Bundle.main.url(forResource:"smoke",withExtension:"js"), let script=try? String(contentsOf:url) else { smokeResult="Missing smoke test"; return }
         let phoneScript = """
         const result = await \(script);
+        const transport=await import('./static/js/core/native-playback.js');
+        const sound=await import('./static/js/core/sound.js');
+        const session=await import('./static/js/games/session.js');
+        const soundEnabled=session.gameState.soundEnabled;session.gameState.soundEnabled=true;
+        const {createIntervalVoice}=await import('./static/js/games/interval-voice.js');
+        transport.configureNativePlayback(true);
+        let callbacks,index=0,feedback;
+        const controller={enabled:true,say:(...args)=>{feedback=args;}};
+        sound.setNoteLevel(0);
+        try {
+            createIntervalVoice({getState:()=>({currentRoot:'C',currentRootIndex:0,activeMode:'chord-builder',chordNotes:[0,4,7],currentDegreeIndex:index,answered:index===3}),question:()=>'',submit:()=>index++,next(){},restart(){},roundSounds(){},inputFactory:o=>(callbacks=o,controller),wait:async()=>{}});
+            callbacks.onSequence([{note:0,spelling:'C'},{note:4,spelling:'E'},{note:7,spelling:'G'}]);
+            await feedback[2](()=>true);
+            await new Promise(resolve=>setTimeout(resolve,250));
+            result.spokenChordSubmitted=index===3;
+        } finally {sound.setNoteLevel(1);session.gameState.soundEnabled=soundEnabled;transport.configureNativePlayback(false);}
         const panel = document.querySelector('#info-panel');
         const metrics = () => ({height: panel.getBoundingClientRect().height, bottom: panel.getBoundingClientRect().bottom, paddingBottom: getComputedStyle(panel).paddingBottom, viewport: innerHeight});
         result.nativeLayout = metrics();
@@ -242,6 +258,8 @@ import WebKit
             case .success(let value): output=value as? [String:Any] ?? ["error":"Invalid result"]
             case .failure(let error): output=["error":String(describing:(error as NSError).userInfo)]
             }
+            output["renderedChordPlaybackPassed"] = (self?.playback.renderedChordStarts ?? 0)>0
+            if output["renderedChordPlaybackPassed"] as? Bool != true && output["error"] == nil {output["error"]="Rendered spoken chord did not start native playback"}
             output["audioSettingsOpened"] = self?.showAudio == true
             if self?.showAudio != true && output["error"] == nil { output["error"] = "Settings did not open native audio controls" }
             self?.showAudio=false

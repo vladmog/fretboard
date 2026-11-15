@@ -379,3 +379,19 @@ override also overrides input to the built-in microphone. Preserving iRig input
 takes priority over silently switching microphones. A duplex USB interface may
 retain its own output. Actual Bluetooth and iRig behavior requires device tests.
 See https://developer.apple.com/library/archive/qa/qa1754/_index.html .
+
+### Chord sound parity
+
+Chord playback now shares `core/synth-chain.js` between live Tone.js audio and
+the native route. For native playback, `core/rendered-chord.js` renders that
+chain to stereo PCM, including oscillator, ADSR, filter, reverb, limiter, volume,
+strum spacing, and duration. The iPhone plays those samples at unity gain rather
+than resynthesizing the chord with a fixed waveform. Render caching includes
+notes, all parameters and note level, and checks cancellation before sending.
+
+Verification includes parameter and transport tests, actual WebKit waveform
+checks (`tools/verify-chord-render.js`), and an iPhone simulator test through the
+whole-correct-spoken-answer callback into native AVAudioPlayer. The simulator
+check uses silent gain. Physical-device audio and locked-screen rendering must
+still be tested; the simulator does not establish those. Other native cues and
+single-note playback retain their existing renderers.

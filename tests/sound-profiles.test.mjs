@@ -25,7 +25,7 @@ test('malformed or unavailable storage falls back safely and bounds persisted va
 test('playback applies timbre and schedules notes at the selected strum spacing',async()=>{
  const calls=[];const updates=[];
  class Node { constructor(){this.volume={value:0};this.frequency={value:0};this.wet={value:0};} connect(){return this;} toDestination(){return this;} set(v){updates.push(v);} triggerAttackRelease(...v){calls.push(v);} }
- globalThis.Tone={start:async()=>{},now:()=>10,Filter:Node,Reverb:Node,Limiter:Node,PolySynth:Node,Synth:Node};
+ globalThis.Tone={getContext:()=>({}),start:async()=>{},now:()=>10,Filter:Node,Reverb:Node,Limiter:Node,PolySynth:Node,Synth:Node};
  try {
   const sound=await import('../static/js/core/sound.js');
   await sound.playChord(['C2','E2']);

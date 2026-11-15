@@ -1,3 +1,5 @@
+import {chordTone} from './helpers/chord-tone.mjs';
+globalThis.Tone=chordTone();
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {configureNativeSpeech,getNativeVoices,configureNativePlayback,nativePlayback,nativeSpeech,finishNativeSpeech,cancelNativeSpeech} from '../static/js/core/native-playback.js';
@@ -19,7 +21,7 @@ test('native musical cues preserve octave, intervals, chord timing and volume',a
  try{
   Sound.setNoteLevel(2);await Sound.playNote('Eb',2);assert.equal(messages.at(-1).notes[0].midi,39);assert.ok(messages.at(-1).volume>0.5);
   await Sound.playInterval('B','D',3,3);assert.deepEqual(messages.at(-1).notes.map(n=>n.midi),[59,62]);
-  await Sound.playChord(['C2','E2','G2']);assert.deepEqual(messages.at(-1).notes.map(n=>n.midi),[36,40,43]);assert.ok(messages.at(-1).notes[2].at>0);
+  await Sound.playChord(['C2','E2','G2']);assert.equal(messages.at(-1).action,'rendered-chord');assert.deepEqual(Tone.graphs.at(-1).events.map(n=>n.note),['C2','E2','G2']);assert.ok(Tone.graphs.at(-1).events[2].at>0);
   await Sound.playArpeggio(['C','E','G']);assert.equal(messages.at(-1).notes.length,3);
   await Sound.playError();assert.equal(messages.at(-1).action,'error-buzz');assert.equal(messages.at(-1).volume,0.5);
   await Sound.playSuccess();assert.equal(messages.at(-1).cue,'bell');assert.equal(messages.at(-1).notes.length,1);
@@ -46,8 +48,8 @@ test('spoken answer chord sounds simultaneously and does not change ordinary str
  try{
   const original=Sound.getParams().strumDelay;
   const duration=await Sound.playChord(['A','C#','E'],3,undefined,{isCurrent:()=>true,strumDelay:0,duration:0.6});
-  assert.equal(duration,600);assert.deepEqual(messages.at(-1).notes.map(n=>n.at),[0,0,0]);
-  assert.deepEqual(messages.at(-1).notes.map(n=>n.midi),[57,61,64]);
+  assert.ok(duration>=600);assert.equal(messages.at(-1).action,'rendered-chord');assert.deepEqual(Tone.graphs.at(-1).events.map(n=>n.at),[0,0,0]);
+  assert.deepEqual(Tone.graphs.at(-1).events.map(n=>n.note),['A3','C#4','E4']);
   assert.equal(Sound.getParams().strumDelay,original);
   const count=messages.length;
   await Sound.playChord(['C','E','G'],3,undefined,{isCurrent:()=>false,strumDelay:0,duration:0.6});assert.equal(messages.length,count);

@@ -1,3 +1,5 @@
+import {createSynthChain} from './synth-chain.js';
+import {renderChord} from './rendered-chord.js';
 import {nativePlayback,hasNativePlayback} from './native-playback.js';
 /**
  * Sound Module - Audio playback for chords using Tone.js
@@ -50,7 +52,8 @@ async function preparePlayback() {
     await Tone.start();
     if (request !== playbackRequest) return false;
     ensureSynth();
-    return true;
+    await reverb.ready;
+    return request === playbackRequest;
 }
 
 /**
@@ -59,25 +62,7 @@ async function preparePlayback() {
  * breaking anything except audio playback.
  */
 function ensureSynth() {
-    if (!filter) {
-        filter = new Tone.Filter({ type: params.filterType, frequency: params.filterFrequency, Q: params.filterQ });
-        reverb = new Tone.Reverb({ decay: params.reverbDecay, wet: params.reverbWet });
-        limiter = new Tone.Limiter(params.limiterThreshold).toDestination();
-        filter.connect(reverb);
-        reverb.connect(limiter);
-    }
-    if (!synth) {
-        synth = new Tone.PolySynth(Tone.Synth, {
-            oscillator: { type: params.oscillatorType },
-            envelope: {
-                attack: params.attack,
-                decay: params.decay,
-                sustain: params.sustain,
-                release: params.release
-            }
-        }).connect(filter);
-        setNoteLevel(noteLevel);
-    }
+    if(!synth)({filter,reverb,limiter,synth}=createSynthChain(Tone,Tone.getContext(),params,noteLevel));
 }
 
 function getParams() {
@@ -192,9 +177,11 @@ async function playChord(noteNames, startOctave, onPluck, {isCurrent=()=>true, s
     }
 
     if (hasNativePlayback()) {
-        sendNativeNotes(namedNativeNotes(notesWithOctaves,strumDelay,duration));
-        if(onPluck)notesWithOctaves.forEach((note,i)=>setTimeout(()=>onPluck(note),i*strumDelay*1000));
-        return ((notesWithOctaves.length-1)*strumDelay+duration)*1000;
+        const rendered=await renderChord(Tone,notesWithOctaves,{...params,strumDelay,noteDuration:duration},noteLevel);
+        if(!isCurrent())return 0;
+        if(!nativePlayback({action:'rendered-chord',wav:rendered.wav}))return 0;
+        if(onPluck)notesWithOctaves.forEach((note,i)=>setTimeout(()=>{if(isCurrent())onPluck(note);},i*strumDelay*1000));
+        return rendered.durationMs;
     }
     if (!await preparePlayback()||!isCurrent()) return 0;
     const now = Tone.now();
