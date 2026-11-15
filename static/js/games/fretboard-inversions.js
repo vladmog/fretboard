@@ -12,8 +12,8 @@ import * as Voice from './voice.js';
 const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e;};
 const button=(text,fn)=>{const b=el('button',text);b.type='button';b.addEventListener('click',fn);return b;};
 export function createFretboardInversions(getSettings,getInstrument){
- let active=false,solved=false,hint=false,q,selected=[],board,detach,status,counter,log,count=0,last='';
- function cleanup(){active=false;solved=false;detach?.();detach=null;board=null;Voice.cancel();setAwaitingAdvance(false);}
+ let active=false,practicing=false,solved=false,hint=false,q,selected=[],board,detach,status,counter,log,count=0,last='';
+ function cleanup(){practicing=false;active=false;solved=false;detach?.();detach=null;board=null;Voice.cancel();setAwaitingAdvance(false);}
  function paint(){
   board?.clearMarkers();if(!q)return;
   board?.setMarker(q.anchor.string,q.anchor.fret,{text:q.root,color:'#333',borderColor:'#111',textColor:'#fff'});
@@ -32,7 +32,7 @@ export function createFretboardInversions(getSettings,getInstrument){
  }
  function round(){
   if(routeNextRound())return;
-  cleanup();const settings=getSettings(),all=inversionQuestions(getInstrument(),settings.chordTypes,settings.inversions,settings);
+  cleanup();practicing=true;const settings=getSettings(),all=inversionQuestions(getInstrument(),settings.chordTypes,settings.inversions,settings);
   if(!all.length){document.getElementById('game-content').replaceChildren(el('p','No playable questions for these choices. Select a chord type and an available inversion.'));return false;}
   const pool=all.length>1?all.filter(item=>item.id!==last):all;q=pool[Math.floor(Math.random()*pool.length)];last=q.id;selected=[];active=true;solved=false;hint=false;
   log=beginPracticeQuestion('fretboard-chord-inversions',[getInstrument(),q.type,String(q.inversion),q.root]);
@@ -49,7 +49,7 @@ export function createFretboardInversions(getSettings,getInstrument){
   detach=attachRegionLayout(root,host,mobile=>{host.replaceChildren();board=createFretboard(host,{tuning:instrumentConfig(getInstrument()).tuning,frets:15,emphasizedStrings:q.solution.map(p=>p.string),vertical:mobile,screenRotation:mobile?-(Number(root.dataset.markerTextRotation)||0):undefined,markerTextRotation:mobile?Number(root.dataset.markerTextRotation)||0:0});board.onFretClick((string,fret)=>answer({string,fret}));paint();});
   replay();return true;
  }
- return {cleanup,repeatQuestion:replay,startRound(){count=0;last='';return round();},continueRound:round,advance(){if(solved)return round();},handleInstrument(event){if(event.type==='position'){answer(event);return status?.textContent||'Choose a fretboard position.';}if(event.type==='note')return 'Select the played string or tap the fretboard position.';}};
+ return {cleanup,refreshSettings(){if(practicing)return round();},repeatQuestion:replay,startRound(){count=0;last='';return round();},continueRound:round,advance(){if(solved)return round();},handleInstrument(event){if(event.type==='position'){answer(event);return status?.textContent||'Choose a fretboard position.';}if(event.type==='note')return 'Select the played string or tap the fretboard position.';}};
 }
 export function renderInversionSettings(body,settings,save,instrument='guitar',refresh){
  const selectSetting=(key,title,choices)=>{

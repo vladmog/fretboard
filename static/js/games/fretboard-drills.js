@@ -112,7 +112,7 @@ function round(){
     let width=host.clientWidth;observer=new ResizeObserver(()=>{if(width!==host.clientWidth){width=host.clientWidth;draw(root.classList.contains('note-region-mobile'));}});observer.observe(host);
 }
 function advance(){if(isInversions())return inversionGame.advance();if(active&&solved)round();}
-function renderTitlePage(){cleanup();loadSettings();const root=el('div','','voice-leading');const start=el('button','Start practice');start.addEventListener('click',()=>{count=0;position=null;history=[];if(isInversions())inversionGame.startRound();else round();});root.append(el('h2',hear?'Hear It, Play It':'Fretboard Drills'),el('p',hear?'Hear a nearby note and answer by playing it, tapping its fretboard position, or choosing its note on the circle. Play the displayed reference note to replay the target without an incorrect answer. The target becomes your next reference. Audio and fretboard answers match the octave; the circle matches the note name.':isInversions()?'Build the requested chord inversion around the marked root. Tap one note per string, from thickest to thinnest.':'Identify the marked note using the chromatic circle.'),start);document.getElementById('game-content').replaceChildren(root);}
+function renderTitlePage(){cleanup();loadSettings();const root=el('div','','voice-leading');const start=el('button','Start practice');start.addEventListener('click',()=>{count=0;position=null;history=[];if(isInversions())inversionGame.startRound();else round();});root.append(el('h2',hear?'Hear It, Play It':'Fretboard Drills'),el('p',hear?'Hear a nearby note and answer by playing it, tapping its fretboard position, or choosing its note on the circle. Play the displayed reference note to replay the target without an incorrect answer. The target becomes your next reference. Audio and fretboard answers match the octave; the circle matches the note name.':isInversions()?'Build the requested chord inversion around the marked root. Tap the notes from thickest string to thinnest, moving up the frets when a string has multiple notes.':'Identify the marked note using the chromatic circle.'),start);document.getElementById('game-content').replaceChildren(root);}
 function renderSettings(body){
     body.replaceChildren();
     if(!hear){
@@ -121,7 +121,7 @@ function renderSettings(body){
         for(const [value,text]of [['note-finding','Note finding'],['chord-inversions','Chord inversion finding']]){const option=el('option',text);option.value=value;select.append(option);}
         select.value=store.settings.mode;select.setAttribute('aria-label','Fretboard drill mode');
         select.addEventListener('change',()=>{store.settings.mode=select.value;store.save();renderTitlePage();renderSettings(body);});label.append(select);body.append(label);
-        if(isInversions()){renderInversionSettings(body,store.settings,()=>store.save(),instrument,()=>renderSettings(body));return;}
+        if(isInversions()){renderInversionSettings(body,store.settings,()=>{store.save();inversionGame.refreshSettings();},instrument,()=>renderSettings(body));return;}
     }
     if(hear){
         for(const [key,title,max,min] of [['maxFrets','Maximum fret distance',15,1],['maxStrings','Maximum string distance',5,0]]){
