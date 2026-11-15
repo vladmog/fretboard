@@ -71,12 +71,14 @@ function round(){
  feedback=el('p','','scale-chord-drill-feedback');feedback.setAttribute('role','status');
  rootPending=store.settings.askRoot;
  answers.hidden=rootPending;
+ const workspace=el('div','','scale-chord-drill-workspace');
  root.append(counter,prompt);
  if(rootPending){
   rootControl=chordRootInput(store.settings.rootInput==='spelling',answerRoot);
-  root.append(el('p','Chord root first','scale-chord-root-stage'),rootControl.element);
+  root.append(el('p','Chord root first','scale-chord-root-stage'));workspace.append(rootControl.element);
  }
- root.append(answers,feedback);document.getElementById('game-content').replaceChildren(root);repeatQuestion();return true;
+ workspace.append(answers);
+ root.append(workspace,feedback);document.getElementById('game-content').replaceChildren(root);repeatQuestion();return true;
 }
 function answerRoot(pitch,spelling){
  if(!active||!rootPending)return;
