@@ -10,6 +10,7 @@ export function sanitizeInversionSettings(settings){
  settings.mode=settings.mode==='chord-inversions'?'chord-inversions':'note-finding';
  settings.chordTypes=(Array.isArray(settings.chordTypes)?settings.chordTypes:inversionOptions.defaultChordTypes).filter(k=>inversionOptions.chordTypes.includes(k)&&CHORD_TYPES[k]);
  settings.inversions=(Array.isArray(settings.inversions)?settings.inversions:inversionOptions.inversions).filter(n=>inversionOptions.inversions.includes(n));
+ settings.showRootMarker=settings.showRootMarker!==false;
  settings.voicing=settings.voicing==='shell'?'shell':'full';
  settings.stringCount=[2,3,4,'both','all'].includes(settings.stringCount)?settings.stringCount:3;
  settings.stringSet=typeof settings.stringSet==='string'?settings.stringSet:'all';

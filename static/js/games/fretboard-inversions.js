@@ -16,11 +16,11 @@ export function createFretboardInversions(getSettings,getInstrument){
  function cleanup(){practicing=false;active=false;solved=false;detach?.();detach=null;board=null;Voice.cancel();setAwaitingAdvance(false);}
  function paint(){
   board?.clearMarkers();if(!q)return;
-  if(!selected.some(p=>p.string===q.anchor.string&&p.fret===q.anchor.fret)){
+  if(getSettings().showRootMarker!==false&&!selected.some(p=>p.string===q.anchor.string&&p.fret===q.anchor.fret)){
    const rootHint=board?.setMarker(q.anchor.string,q.anchor.fret,{color:'none',borderColor:getIntervalColor('1').border,borderWidth:3});
    rootHint?.classList.add('inversion-root-placeholder');
   }
-  if(hint&&!solved)(q.solutions.find(shape=>selected.every((p,i)=>shape[i].string===p.string&&shape[i].fret===p.fret))||q.solution).forEach(p=>{if(p.string===q.anchor.string&&p.fret===q.anchor.fret)return;const marker=board?.setMarker(p.string,p.fret,{color:'none',borderColor:'#555',borderWidth:3});marker?.classList.add('inversion-hint-marker');});
+  if(hint&&!solved)(q.solutions.find(shape=>selected.every((p,i)=>shape[i].string===p.string&&shape[i].fret===p.fret))||q.solution).forEach(p=>{if(getSettings().showRootMarker!==false&&p.string===q.anchor.string&&p.fret===q.anchor.fret)return;const marker=board?.setMarker(p.string,p.fret,{color:'none',borderColor:'#555',borderWidth:3});marker?.classList.add('inversion-hint-marker');});
   selected.forEach(p=>{const colors=p.label==='1'?{fill:'#000',border:getIntervalColor('1').border,text:'#fff'}:getIntervalColor(p.label);board?.setMarker(p.string,p.fret,{text:q.chord.noteSpelling[p.midi%12],color:colors.fill,borderColor:colors.border,borderWidth:p.label==='1'?3:2,textColor:colors.text});});
  }
  function replay(){if(active)Voice.speak(`${Voice.spokenNote(q.root)} ${CHORD_TYPES[q.type].name}. ${inversionName(q.chord,q.inversion)}.`);}
@@ -55,6 +55,8 @@ export function createFretboardInversions(getSettings,getInstrument){
  return {cleanup,refreshSettings(){if(practicing)return round();},repeatQuestion:replay,startRound(){count=0;last='';return round();},continueRound:round,advance(){if(solved)return round();},handleInstrument(event){if(event.type==='position'){answer(event);return status?.textContent||'Choose a fretboard position.';}if(event.type==='note')return 'Select the played string or tap the fretboard position.';}};
 }
 export function renderInversionSettings(body,settings,save,instrument='guitar',refresh){
+ const rootLabel=el('label','','note-region-limit-toggle'),rootToggle=el('input');rootToggle.type='checkbox';rootToggle.checked=settings.showRootMarker!==false;rootToggle.setAttribute('aria-label','Show root marker');
+ rootToggle.addEventListener('change',()=>{settings.showRootMarker=rootToggle.checked;save();});rootLabel.append(rootToggle,document.createTextNode('Show root marker'));body.append(rootLabel);
  const selectSetting=(key,title,choices)=>{
   const label=el('label',title,'game-setting-label'),select=el('select','','game-setting-select');select.setAttribute('aria-label',title);
   for(const [value,text] of choices){const option=el('option',text);option.value=String(value);select.append(option);}
