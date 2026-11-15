@@ -34,3 +34,16 @@ test('hidden alternatives cannot veto or replace the displayed diminished-chord 
  assert.deepEqual(gradeSpokenSequence({activeMode:'chord-builder',currentRoot:'A',currentChordType:'dim',chordNotes:[9,0,3],currentDegreeIndex:0},spoken,true),['correct','correct','correct']);
  assert.equal(resolveSpokenSequence([{transcript:'unclear words'},{transcript:'Alpha Charlie Echo flat'}]),null);
 });
+
+
+test('compact recognition transcripts expand into ordered notes only in sequence parsing',()=>{
+ for(const [text,expected] of [
+  ['ACE',['A','C','E']],['FAC',['F','A','C']],['ace',['A','C','E']],['fac',['F','A','C']],
+  ['ACE flat',['A','C','Eb']],['AC sharp E',['A','C#','E']],['A CE',['A','C','E']],
+  ['BB D',['B','B','D']],['Bb D',['Bb','D']],['Bbb D',['Bbb','D']],
+  ['bee dee eff',['B','D','F']],['Apple Charlie Echo',['A','C','E']],
+  ['Americana Charlie Echo',['A','C','E']],['ACE no FAC',['F','A','C']]
+ ])assert.deepEqual(parseSpokenSequence(text)?.map(n=>n.spelling),expected,text);
+ for(const text of ['Alpha','Apple','Americana','bee','Bb','Bbb','repeat','A'.repeat(16)])assert.equal(parseSpokenSequence(text),null,text);
+ assert.deepEqual(resolveSpokenSequence([{transcript:'ACE'},{transcript:'FAC'}]).map(n=>n.spelling),['A','C','E']);
+});

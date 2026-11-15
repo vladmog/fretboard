@@ -200,3 +200,16 @@ test('one final recognition event delivers the whole sequence once and bounds lo
  voice.say('',undefined,()=>new Promise(()=>{}),false,12000);timers.at(-1).fn();assert.equal(timers.at(-1).ms,12000);
  voice.stop();
 });
+
+test('multi-note games receive compact transcripts as one batch rather than a first-letter answer',()=>{
+ for(const transcript of ['ACE','FAC','ACE flat']){
+  let recognizer;const answers=[],batches=[];
+  class Recognition{constructor(){recognizer=this;}start(){}abort(){}}
+  const voice=createVoiceInput({Recognition,speak(){},cancelSpeech(){},onAnswer:note=>answers.push(note),onSequence:notes=>batches.push(notes),acceptsSequence:()=>true,onCommand(){},onStatus(){},isHidden:()=>false,setTimer:()=>1,clearTimer(){}});
+  voice.start();const result=[{transcript}];result.isFinal=true;
+  recognizer.onresult({resultIndex:0,results:[result]});
+  assert.deepEqual(answers,[]);assert.equal(batches.length,1);assert.equal(batches[0].length,3);
+  assert.deepEqual(batches[0].map(n=>n.spelling),transcript==='FAC'?['F','A','C']:transcript==='ACE flat'?['A','C','Eb']:['A','C','E']);
+  voice.stop();
+ }
+});

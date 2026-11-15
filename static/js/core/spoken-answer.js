@@ -88,7 +88,14 @@ export function parseConfirmation(text) {
 
 /** Parse an ordered phrase without consulting the expected answer. */
 export function parseSpokenSequence(text) {
-    const value=correctedAnswer(text).replace(/^(?:my answer is|the answer is|answer|note|it's|it is) /,'');
+    // Expand runs before normalization so uppercase BB remains two B notes,
+    // while written Bb/Bbb retains its established accidental spelling.
+    const expanded=String(text ?? '').replace(/\b[A-Ga-g]{2,}\b/g,token=>{
+        if (/^[A-G]{2,}$/.test(token)) return [...token].join(' ');
+        if (vocabulary.aliases[token.toLowerCase()] || /^[A-Ga-g]b{1,2}$/.test(token)) return token;
+        return [...token].join(' ');
+    });
+    const value=correctedAnswer(expanded).replace(/^(?:my answer is|the answer is|answer|note|it's|it is) /,'');
     if(command(value)||parseConfirmation(value)!==null)return null;
     const words=value.split(' '), notes=[];
     for(let i=0;i<words.length;){
