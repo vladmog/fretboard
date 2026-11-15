@@ -19,7 +19,7 @@ let active=false,solved=false,question,last='',count=0,status,counter,log,index=
 let answerCells=[];
 const voice=createIntervalVoice({
  getState:()=>({currentRoot:question?.root||'C',currentRootIndex:getNoteIndex(question?.root||'C'),activeMode:'scale-builder',scaleNotes:(question?.answers||['C']).map(getNoteIndex),currentDegreeIndex:index,answered:solved,inputLocked:!active}),
- question:()=>`${Voice.spokenNote(question.root).toLowerCase()}\n${question.degrees.map(n=>Voice.spokenName(String(n))).join(', ')}`,
+ question:()=>`${Voice.spokenNote(question.root).toLowerCase()}\n\n${question.degrees.map(n=>Voice.spokenName(String(n))).join(', ')}`,
  submit:pitch=>answer(pitch),onSequenceMistake:()=>log(false),next:()=>round(),restart:()=>round(),roundSounds:()=>{}
 });
 function cleanup(){active=false;voice.stop();setAwaitingAdvance(false);Voice.cancel();}

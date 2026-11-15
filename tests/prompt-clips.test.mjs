@@ -24,3 +24,9 @@ test('all ordinary and compound interval prompts resolve for every named root',(
   assert.ok(compilePrompt(`${root}${accidental} is the ${interval}. Find the minor third.`,entries));
  }
 });
+
+test('degree counting separates root from degrees without slowing the sequence',()=>{
+ const clips=compilePrompt('c\n\none, three, five',entries);
+ assert.deepEqual(clips.map(c=>c.pauseMs),[0,450,50,50]);
+ assert.equal(compilePrompt('c\n\nthree',entries)[1].pauseMs,450);
+});

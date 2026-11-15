@@ -12,7 +12,7 @@ test('degree questions announce root then degree, repeat, obey voice off, and ca
  const c=vm.createContext({degreePatternQuestions,sanitizeDegreeSettings,createIntervalVoice:options=>({enabled:false,mount(){},stop(){},announce(){c.Voice.speak(options.question());},answer(pitch,action){action();}}),getNoteIndex,routeNextRound:()=>false,DEGREE_LETTERS,degreeQuestions,Math,createSettingsStore:(_,settings)=>({settings,load(){},save(){},configuration:{key:"test",set(){}}}),beginPracticeQuestion:()=>()=>{},gameState:{soundEnabled:false},setAwaitingAdvance(){},Sound:{},getIntervalColor(){},document:{createElement:()=>new E(),getElementById:()=>root},Voice:{cancel(){cancelled++;},spokenNote:n=>n,spokenName:n=>n,speak:t=>{if(enabled)spoken.push(t);}}});
  const source=readFileSync(new URL('../static/js/games/scale-degree-counting.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export default','globalThis.game=');vm.runInContext(source,c);
  c.game.renderTitlePage();root.children[0].children.at(-1).click();
- assert.equal(spoken.length,1);assert.match(spoken[0],/^[a-g]\n[2-7]$/);
+ assert.equal(spoken.length,1);assert.match(spoken[0],/^[a-g]\n\n[2-7]$/);
  const prompt=root.children[0].children[1].querySelector();prompt.click();assert.equal(spoken[1],spoken[0]);
  c.game.repeatQuestion();assert.equal(spoken.length,3);
  enabled=false;c.game.repeatQuestion();assert.equal(spoken.length,3);

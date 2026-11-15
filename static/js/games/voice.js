@@ -112,6 +112,7 @@ export function speak(text, onDone, { force = false } = {}) {
     lastText = text;
     if (synth.speaking || synth.pending) synth.cancel();
     // Newlines request a deliberate gap, rather than voice-dependent punctuation.
+    const gapMs = text.includes('\n\n') ? 450 : 100;
     const parts = text.split('\n').map(part => part.trim()).filter(Boolean);
     const voice = pickVoice();
     function speakPart(index) {
@@ -127,7 +128,7 @@ export function speak(text, onDone, { force = false } = {}) {
         utterance.onend = () => {
             if (ended || token !== currentToken) return;
             ended = true;
-            if (index + 1 < parts.length) setTimeout(() => speakPart(index + 1), 100);
+            if (index + 1 < parts.length) setTimeout(() => speakPart(index + 1), gapMs);
             else finish(true);
         };
         utterance.onerror = () => { ended = true; finish(false); };

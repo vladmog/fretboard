@@ -17,13 +17,17 @@ import AVFoundation
             speech.stopSpeaking(at:.immediate)
             clips.stop()
             if clips.play(message, completion:{ [weak self] success in self?.onSpeechEnd?(id,success) }) { return }
-            let utterance=AVSpeechUtterance(string:text)
-            utterance.volume=Float(max(0,min(1,message["volume"] as? Double ?? 1)))
-            utterance.rate=AVSpeechUtteranceDefaultSpeechRate*Float(max(0.5,min(1.5,message["rate"] as? Double ?? 1)))
-            if let identifier=message["voiceURI"] as? String { utterance.voice=AVSpeechSynthesisVoice(identifier:identifier) }
-            if utterance.voice == nil { utterance.voice=AVSpeechSynthesisVoice(language:"en-US") }
-            utterances[ObjectIdentifier(utterance)]=id
-            speech.speak(utterance)
+            let parts=text.components(separatedBy:"\n\n").filter{!$0.isEmpty}
+            for (index,part) in parts.enumerated() {
+                let utterance=AVSpeechUtterance(string:part)
+                utterance.preUtteranceDelay=index == 0 ? 0 : 0.45
+                utterance.volume=Float(max(0,min(1,message["volume"] as? Double ?? 1)))
+                utterance.rate=AVSpeechUtteranceDefaultSpeechRate*Float(max(0.5,min(1.5,message["rate"] as? Double ?? 1)))
+                if let identifier=message["voiceURI"] as? String { utterance.voice=AVSpeechSynthesisVoice(identifier:identifier) }
+                if utterance.voice == nil { utterance.voice=AVSpeechSynthesisVoice(language:"en-US") }
+                if index == parts.count-1 { utterances[ObjectIdentifier(utterance)]=id }
+                speech.speak(utterance)
+            }
         case "error-buzz":
             if let url=Bundle.main.resourceURL?.appendingPathComponent("web/static/audio/error-buzz.wav"),
                let player=try? AVAudioPlayer(contentsOf:url) {
