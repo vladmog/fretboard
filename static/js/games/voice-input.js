@@ -24,7 +24,7 @@ export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, o
         const token = generation;
         timer = setTimer(() => { if (generation === token) speak(message,()=>{}); },250);
     }
-    function say(text, after, beforeSpeech, preserveConfirmation = false, cueTimeout = 2000) {
+    function say(text, after, beforeSpeech, preserveConfirmation = false, cueTimeout = 2000, tailDelay = 450) {
         if (!preserveConfirmation) pending = null;
         if (!enabled) return;
         clear(); cancelSpeech();
@@ -40,7 +40,7 @@ export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, o
                     if (success === false) { fail('Speech output failed. Tap Resume voice to retry.'); return; }
                     timer = setTimer(() => {
                         if (enabled && token === generation) (after || listen)();
-                    }, 450); // Speaker tail must not become an answer.
+                    }, tailDelay); // Keep speaker tails out of input; next-question transitions may skip this.
                 };
                 if (text) speak(text, finishedSpeech);
                 else finishedSpeech(true);

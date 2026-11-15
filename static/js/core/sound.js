@@ -157,7 +157,7 @@ function sendNativeNotes(notes) {
 function namedNativeNotes(notes,delay,duration) {
     return notes.map((note,i)=>{const match=/^([A-Ga-g][#b]*)(-?\d+)$/.exec(note);return {midi:12*(Number(match[2])+1)+MusicTheory.getNoteIndex(match[1]),at:i*delay,duration};});
 }
-async function playChord(noteNames, startOctave, onPluck, {isCurrent=()=>true, strumDelay=params.strumDelay, duration=params.noteDuration}={}) {
+async function playChord(noteNames, startOctave, onPluck, {isCurrent=()=>true, strumDelay=params.strumDelay, duration=params.noteDuration, completion='tail'}={}) {
     if(!isCurrent())return 0;
     if (!noteNames || noteNames.length === 0) return;
 
@@ -176,12 +176,14 @@ async function playChord(noteNames, startOctave, onPluck, {isCurrent=()=>true, s
         notesWithOctaves = assignOctaves(noteNames, startOctave);
     }
 
+    // Completion can mean the last pluck has sounded, without shortening audio.
+    const strumMs=((notesWithOctaves.length-1)*strumDelay+Math.max(0.05,params.attack))*1000;
     if (hasNativePlayback()) {
         const rendered=await renderChord(Tone,notesWithOctaves,{...params,strumDelay,noteDuration:duration},noteLevel);
         if(!isCurrent())return 0;
         if(!nativePlayback({action:'rendered-chord',wav:rendered.wav}))return 0;
         if(onPluck)notesWithOctaves.forEach((note,i)=>setTimeout(()=>{if(isCurrent())onPluck(note);},i*strumDelay*1000));
-        return rendered.durationMs;
+        return completion==='strum'?strumMs:rendered.durationMs;
     }
     if (!await preparePlayback()||!isCurrent()) return 0;
     const now = Tone.now();
@@ -190,7 +192,7 @@ async function playChord(noteNames, startOctave, onPluck, {isCurrent=()=>true, s
         synth.triggerAttackRelease(note, duration, time);
         if (onPluck) Tone.Draw.schedule(() => onPluck(note), time);
     });
-    return ((notesWithOctaves.length-1)*strumDelay+duration+params.release)*1000;
+    return completion==='strum'?strumMs:((notesWithOctaves.length-1)*strumDelay+duration+params.release)*1000;
 }
 
 /**

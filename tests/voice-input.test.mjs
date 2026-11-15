@@ -213,3 +213,12 @@ test('multi-note games receive compact transcripts as one batch rather than a fi
   voice.stop();
  }
 });
+
+test('completed chord can advance when its cue finishes without the microphone tail delay',async()=>{
+ const h=harness();h.voice.start();let release,advanced=0;
+ h.voice.say('',()=>advanced++,()=>new Promise(resolve=>{release=resolve;}),false,2000,0);
+ h.tick(250);assert.equal(advanced,0);
+ release();await Promise.resolve();await Promise.resolve();
+ assert.equal(advanced,0);h.tick(0);assert.equal(advanced,1);
+ assert.equal([...h.timers.values()].some(t=>t.ms===450),false);
+});
