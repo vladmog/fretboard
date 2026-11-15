@@ -352,3 +352,21 @@ names only: D with 1–3–5 expects D, F, A. Tap or type each letter in order, 
 speak a whole phrase with the shared per-note feedback and automatic advancement.
 Existing Gauntlet entries and saved routines without an explicit mode remain
 Single Degree; new pattern steps keep their own pattern selections.
+
+### Experimental direct note names and Voice Input Test
+
+On the spoken-note-names branch, Games → Voice Input Test is a free chromatic
+circle with raw transcript, interpreted spelling, and recent attempts. It uses
+the same recognition and parser as practice, with no expected answer or scoring.
+It is intentionally excluded from Random and Gauntlet. Say individual notes or
+whole sequences and compare bare letters with codewords, especially B versus D.
+
+The native recognizer receives a balanced vocabulary of all seven letters and
+accidentals, never the current answer. The parser handles common letter
+homophones (sea/see → C, bee → B, eff → F), punctuation, hyphenated accidentals,
+and compact spellings such as C# and Bb. B and D remain distinct; there is no
+answer-aware correction. Codewords remain supported. These changes are tested
+for parsing and UI behavior, not a claim of improved real-world recognition.
+
+Apple documents short contextual vocabulary hints (up to 100 phrases) here:
+https://developer.apple.com/documentation/speech/sfspeechrecognitionrequest/contextualstrings

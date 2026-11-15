@@ -74,7 +74,9 @@ private final class SpeechBufferSink: @unchecked Sendable {
             request.shouldReportPartialResults=true
             request.taskHint = .dictation
             if speech.supportsOnDeviceRecognition {request.requiresOnDeviceRecognition=true}
-            request.contextualStrings=["Alpha","Bravo","Charlie","Delta","Echo","Foxtrot","Golf","sharp","flat","double sharp","double flat","repeat","next","pause"]
+            if let url=Bundle.main.resourceURL?.appendingPathComponent("web/static/data/spoken-note-names.json"),
+               let data=try? Data(contentsOf:url),let vocabulary=try? JSONSerialization.jsonObject(with:data) as? [String:Any],
+               let hints=vocabulary["nativeHints"] as? [String] {request.contextualStrings=Array(hints.prefix(100))}
             self.request=request;transcript="";let token=generation
             task=speech.recognitionTask(with:request){[weak self] result,error in
                 Task{@MainActor in

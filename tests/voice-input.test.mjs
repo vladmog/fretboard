@@ -82,8 +82,8 @@ test('sound-only correct feedback advances without invoking speech synthesis',as
 });
 
 
-test('codewords replace bare letters and reject unrelated or multi-note speech',()=>{
-    for(const text of ['hello there','C or D','not Charlie','play something','yes','sea shark','hey','correct']) assert.equal(resolveSpokenAlternatives([{transcript:text}]),null);
+test('codewords remain accepted and unrelated or ambiguous speech stays ungraded',()=>{
+    for(const text of ['hello there','C or D','not Charlie','play something','yes','ocean shark','hey','correct']) assert.equal(resolveSpokenAlternatives([{transcript:text}]),null);
     for(const [text,note] of [['Beta',11],['Beta flat',10],['Alfa sharp',10],['fox flat',4]]) assert.deepEqual(parseSpokenAnswer(text),{note});
 });
 test('confirmation scores only after yes; no retries, and an explicit correction replaces the guess',()=>{

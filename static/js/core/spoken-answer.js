@@ -1,6 +1,12 @@
+const vocabularyURL=new URL('../../data/spoken-note-names.json',import.meta.url);
+const vocabulary=vocabularyURL.protocol==='file:'?JSON.parse(await(await import('node:fs/promises')).readFile(vocabularyURL,'utf8')):await(await fetch(vocabularyURL)).json();
+function noteLetter(word){return vocabulary.aliases[word] || (/^[a-g][a-z]*$/.test(word)?word[0]:null);}
 // Fixed answer vocabulary, independent of the question and its expected answer.
 const roots = {a:9,b:11,c:0,d:2,e:4,f:5,g:7};
-const normalize = text => String(text ?? '').toLowerCase().trim().replace(/[.,!?]/g,'').replace(/♯|#/g,' sharp').replace(/♭/g,' flat').replace(/\s+/g,' ');
+const normalize = text => String(text ?? '')
+    .replace(/\b([A-Ga-g])(bb|b)(?=\s|[.,!?;]|$)/g,(_,letter,flats)=>letter+' '+(flats==='bb'?'double flat':'flat'))
+    .replace(/##|𝄪/g,' double sharp').replace(/𝄫/g,' double flat')
+    .toLowerCase().replace(/[.,!?;]/g,' ').replace(/[-–]/g,' ').replace(/♯|#/g,' sharp').replace(/♭/g,' flat').replace(/\s+/g,' ').trim();
 // Bounded spelling approximation for ASR's accidental word, never the note or expected answer.
 function editDistance(a,b) {
     let row=Array.from({length:b.length+1},(_,i)=>i);
@@ -31,9 +37,10 @@ function candidates(text) {
     const value=correctedAnswer(text).replace(/^(?:my answer is|the answer is|answer|note|it's|it is) /,'');
     // Confirmation words must never accidentally grade as notes (e.g. "correct" as C).
     if (parseConfirmation(value) !== null || command(value)) return [];
-    const match=/^([a-g][a-z]*)(?: (?:(double) )?([a-z]+))?$/.exec(value);
+    const match=/^([a-z]+)(?: (?:(double) )?([a-z]+))?$/.exec(value);
     if (!match) return [];
-    const letter=match[1][0], modifier=accidental(match[3]);
+    const letter=noteLetter(match[1]), modifier=accidental(match[3]);
+    if(!letter)return [];
     if (modifier === null || (match[2]&&(!modifier||modifier==='natural'))) return [];
     const steps=match[2]?2:1;
     const offset=(modifier==='sharp'?1:modifier==='flat'?-1:0)*steps;
@@ -86,7 +93,7 @@ export function parseSpokenSequence(text) {
     const words=value.split(' '), notes=[];
     for(let i=0;i<words.length;){
         const start=i++;
-        if(!/^[a-g][a-z]*$/.test(words[start])||['and','double','flat'].includes(words[start]))return null;
+        if(!noteLetter(words[start])||['and','double','flat'].includes(words[start]))return null;
         if(words[i]==='double'){i++;if(!['sharp','flat'].includes(accidental(words[i])))return null;i++;}
         else if(words[i]&&accidental(words[i])!==null)i++;
         const note=candidates(words.slice(start,i).join(' '))[0];

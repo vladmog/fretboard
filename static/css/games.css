@@ -1430,3 +1430,16 @@ html.amoled-on #games-panel {
 .degree-pattern-slot { display:flex; flex-direction:column; gap:4px; min-width:0; }
 .degree-pattern-slot .degree-counting-answer { padding:0.1em 0; }
 .degree-pattern-custom textarea { display:block; width:100%; box-sizing:border-box; margin-top:0.5rem; font:inherit; }
+
+/* Unscored speech recognition test */
+.voice-input-test { width:100%; max-width:560px; text-align:center; }
+.voice-test-circle { width:min(80vw,360px); margin:1rem auto; }
+.voice-test-circle .fret-identify-note { font-size:clamp(11px,2.8vw,16px); display:flex; align-items:center; justify-content:center; background:#111; color:#fff; }
+.voice-test-circle .voice-test-heard { background:#2464bf; border:3px solid #123d7c; }
+.voice-test-order { position:absolute; top:-15px; color:#123d7c; font-weight:bold; }
+.voice-test-transcript,.voice-test-interpretation { margin:0.25rem 0 0.8rem; overflow-wrap:anywhere; }
+.voice-test-interpretation { font-size:1.3rem; font-weight:700; }
+.voice-test-history { text-align:left; margin-top:1rem; }
+.voice-test-history li { margin:0.4rem 0; }
+.voice-test-readout { width:100%; }
+.voice-test-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:0.5rem; }
