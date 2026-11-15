@@ -36,7 +36,7 @@ function correctedAnswer(text) {
 function candidates(text) {
     const value=correctedAnswer(text).replace(/^(?:my answer is|the answer is|answer|note|it's|it is) /,'');
     // Confirmation words must never accidentally grade as notes (e.g. "correct" as C).
-    if (parseConfirmation(value) !== null || command(value)) return [];
+    if (parseConfirmation(value) !== null || command(value) || /^(?:double )?(?:sharp|flat|natural)$/.test(value)) return [];
     const match=/^([a-z]+)(?: (?:(double) )?([a-z]+))?$/.exec(value);
     if (!match) return [];
     const letter=noteLetter(match[1]), modifier=accidental(match[3]);

@@ -1,3 +1,4 @@
+import {spokenModifier} from '../core/voice-benchmark.js';
 import {createVoiceBenchmarkPanel} from './voice-benchmark-panel.js';
 import {createVoiceInput} from './voice-input.js';
 import {hasNativeVoiceInput,NativeVoiceRecognition,setNativeVoiceSession} from '../core/native-voice-input.js';
@@ -25,12 +26,14 @@ export function createVoiceInputTest(inputFactory=createVoiceInput){
  function result(data){
   if(!active)return;
   benchmark?.record(data);
+  const modifier=spokenModifier(data.transcript);
   const answer=data.answer,notes=data.sequence||(answer?.note!==undefined?[{note:answer.note,spelling:answer.spelling}]:[]);
   selected=notes;
-  const meaning=data.sequence?notes.map(n=>n.spelling).join(' → '):answer?.command?`Command: ${answer.command}`:answer?.confirm!==undefined?`Confirmation requested: ${answer.spelling||answer.label}`:notes.length?notes[0].spelling:'Not understood';
+  const meaning=modifier || (data.sequence?notes.map(n=>n.spelling).join(' → '):answer?.command?`Command: ${answer.command}`:answer?.confirm!==undefined?`Confirmation requested: ${answer.spelling||answer.label}`:notes.length?notes[0].spelling:'Not understood');
   heard.textContent=data.transcript||'—';interpreted.textContent=meaning;paint();
   samples.push({transcript:data.transcript,interpreted:meaning,engine:transport()});samples=samples.slice(-30);
   historyList.replaceChildren(...samples.slice().reverse().map(row=>el('li',`${row.transcript} → ${row.interpreted}`)));
+  if(modifier){again();return true;}
  }
  function again(){if(active&&controller.enabled)controller.say('');}
  function cleanup(){active=false;controller?.stop();setNativeVoiceSession(false);Voice.cancel();}

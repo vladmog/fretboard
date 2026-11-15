@@ -8,7 +8,7 @@ export function createVoiceBenchmarkPanel(engine){
  output.readOnly=true;output.hidden=true;output.setAttribute('aria-label','Recognition benchmark report');
  for(const button of [next,skip,share]){button.type='button';button.className='game-setting-btn';}
  let index=-1,recorded=false,rows=[];
- const refresh=()=>{target.textContent=index<0?'45 phrases: letters, accidentals, sequences, and non-answers.':index>=voiceBenchmarkCases.length?'Check complete. Export results to compare runs.':`${index+1} / ${voiceBenchmarkCases.length} — Say: ${voiceBenchmarkCases[index].say}`;next.textContent=index<0||index>=voiceBenchmarkCases.length?'Start guided check':'Next';skip.disabled=index<0||recorded||index>=voiceBenchmarkCases.length;};
+ const refresh=()=>{target.textContent=index<0?'11 items: A–G, sharp, flat, double flat, double sharp.':index>=voiceBenchmarkCases.length?'Check complete. Export results to compare runs.':`${index+1} / ${voiceBenchmarkCases.length} — Say: ${voiceBenchmarkCases[index].say}`;next.textContent=index<0||index>=voiceBenchmarkCases.length?'Start guided check':'Next';skip.disabled=index<0||recorded||index>=voiceBenchmarkCases.length;};
  function record(data){
   if(index<0||index>=voiceBenchmarkCases.length||recorded)return;
   const item=voiceBenchmarkCases[index],score=scoreVoiceTrial(item.expected,data);

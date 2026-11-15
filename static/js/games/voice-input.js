@@ -105,8 +105,9 @@ export function createVoiceInput({ Recognition, speak, cancelSpeech, onAnswer, o
                 const sequence = !pending && acceptsSequence() ? resolveSpokenSequence(Array.from(result)) : null;
                 const answer = resolveSpokenAlternatives(Array.from(result),{preserveSpelling:true});
                 const heard = result[0]?.transcript || '';
-                onInterpretation({transcript:heard,sequence,answer,confirmation:pending?confirmation:null,alternatives:Array.from(result, item=>({transcript:item.transcript,confidence:item.confidence})),listenToFinalMs:startedAt===null?null:Date.now()-startedAt});
                 clear(); failures = 0;
+                const handled=onInterpretation({transcript:heard,sequence,answer,confirmation:pending?confirmation:null,alternatives:Array.from(result, item=>({transcript:item.transcript,confidence:item.confidence})),listenToFinalMs:startedAt===null?null:Date.now()-startedAt});
+                if(handled===true)return;
                 if (pending && confirmation !== null) {
                     const {note,spelling} = pending; pending = null;
                     if (confirmation) onAnswer(note,spelling);

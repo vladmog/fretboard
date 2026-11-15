@@ -12,7 +12,7 @@ The user reported A → “hey.” This is a real observed transcript, now a reg
 
 ## Repeatable device evaluation
 
-Voice Input Test includes a guided 45-phrase check: all seven letters, sharps/flats/double accidentals, short sequences, B/D contrasts, a codeword comparison, and non-answer phrases. Read the displayed phrase, wait for the result, then select Next. Skip records no result. Expected answers are never passed to the recognition engine or parser. Keep microphone position and environment consistent across comparison runs.
+Voice Input Test includes a guided 11-item vocabulary check: all seven letters plus sharp, flat, double flat, and double sharp once each. Standalone modifiers are evaluated only in the test; they do not become game answers. This quick check does not evaluate connected speech, full-sequence accuracy, or false acceptance of unrelated speech. Those require separate targeted tests after inspecting this baseline. Read the displayed phrase, wait for the result, then select Next. Skip records no result. Expected answers are never passed to the recognition engine or parser. Keep microphone position and environment consistent across comparison runs.
 
 Export includes the expected phrase, raw transcript, alternative transcripts when available, interpreted spellings, exact sequence outcome, false accepts, missing results, app version, engine, and listening-to-final time. This duration includes user reaction and speaking time; it is NOT a measurement of decoder latency. No audio is saved. Native currently supplies one transcript; diagnostics must not imply alternatives exist when they do not.
 

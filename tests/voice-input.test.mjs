@@ -13,14 +13,14 @@ test('codeword parser handles enharmonics and commands without answer bias',()=>
     assert.deepEqual(resolveSpokenAlternatives([{transcript:'unclear'},{transcript:'Charlie'}]),{confirm:0,label:'C'});
     assert.deepEqual(resolveSpokenAlternatives([{transcript:'Charlie sharp'},{transcript:'Delta flat'}]),{note:1});
 });
-function harness(onListening = () => {}) {
+function harness(onListening = () => {}, onInterpretation = () => {}) {
     const instances=[], answers=[], spellings=[], commands=[], states=[], speech=[], timers=new Map(); let sequence=0, hidden=false;
     class Recognition {
         constructor(){instances.push(this);}
         start(){this.started=true;}
         abort(){this.aborted=true;}
     }
-    const voice=createVoiceInput({Recognition,onListening,speak:(text,done)=>speech.push({text,done}),cancelSpeech(){},
+    const voice=createVoiceInput({Recognition,onListening,onInterpretation,speak:(text,done)=>speech.push({text,done}),cancelSpeech(){},
         onAnswer:(n,spelling)=>{answers.push(n);spellings.push(spelling);},onCommand:c=>commands.push(c),onStatus:s=>states.push(s),
         setTimer:(fn,ms)=>{const id=++sequence;timers.set(id,{fn,ms});return id;},clearTimer:id=>timers.delete(id),isHidden:()=>hidden});
     const tick=ms=>{for(const [id,t] of [...timers])if(t.ms===ms){timers.delete(id);t.fn();}};
@@ -199,4 +199,11 @@ test('one final recognition event delivers the whole sequence once and bounds lo
  assert.equal(submitted,1);assert.deepEqual(sequence.map(n=>n.spelling),['A','C#','E']);
  voice.say('',undefined,()=>new Promise(()=>{}),false,12000);timers.at(-1).fn();assert.equal(timers.at(-1).ms,12000);
  voice.stop();
+});
+
+test('test-only vocabulary handling suppresses game retry speech and safely resumes listening',()=>{
+ const h=harness(undefined,()=>{h.voice.say('');return true;});
+ h.voice.start();h.final(h.instances.at(-1),'double sharp');
+ assert.deepEqual(h.answers,[]);assert.deepEqual(h.speech,[]);
+ h.tick(250);h.tick(450);assert.equal(h.instances.length,2);
 });
