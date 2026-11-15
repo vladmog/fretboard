@@ -9,6 +9,7 @@ for(const instrument of ['guitar','bass'])test(`all inversion questions on ${ins
  }
  for(const inversion of [0,1,2,3])assert.ok(questions.some(q=>q.inversion===inversion));
  for(const q of questions){
+  assert.ok(q.solution.every((p,i)=>i===0||p.string===q.solution[i-1].string-1));
   let selected=[];
   for(const position of q.solution){const result=checkInversionStep(q,selected,position,instrument);assert.equal(result.correct,true,JSON.stringify(q));selected=result.selected;assert.equal(result.complete,selected.length===q.chord.notes.length);}
   assert.ok(selected.some(p=>p.string===q.anchor.string&&p.fret===q.anchor.fret));
@@ -28,4 +29,15 @@ test('legacy gauntlets stay in note finding even when normal drills use inversio
  assert.equal(rows[1].settings.mode,'note-finding');assert.equal(rows[1].settings.showLabels,false);
  assert.equal(rows[2].settings.mode,'chord-inversions');assert.deepEqual(rows[2].settings.inversions,[2]);
  assert.equal(sanitizeInversionSettings({}).mode,'note-finding');
+});
+
+test('a chord tone on a skipped string is rejected without changing the answer',()=>{
+ const q=inversionQuestions('guitar',['maj'],[0]).find(q=>q.solution[0].string>=4);
+ const first=checkInversionStep(q,[],q.solution[0],'guitar');
+ let found=false;
+ for(let string=1;string<q.solution[0].string-1;string++)for(let fret=0;fret<=15;fret++){
+  const result=checkInversionStep(q,first.selected,{string,fret},'guitar');
+  if(result.message?.includes('do not skip')){assert.equal(result.correct,false);found=true;}
+ }
+ assert.ok(found);assert.equal(first.selected.length,1);
 });

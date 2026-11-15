@@ -38,7 +38,7 @@ export function createFretboardInversions(getSettings,getInstrument){
   log=beginPracticeQuestion('fretboard-chord-inversions',[getInstrument(),q.type,String(q.inversion),q.root]);
   const root=el('div','','note-region-round inversion-drill-round'),panel=el('div','','note-region-controls');
   const heading=el('h2',`${q.root} ${CHORD_TYPES[q.type].name}`),target=el('p',inversionName(q.chord,q.inversion),'note-region-target');
-  status=el('p',`Enter ${q.chord.notes.length} notes, thickest string to thinnest. Include the marked root.`,'voice-leading-feedback');status.setAttribute('role','status');
+  status=el('p',`Enter ${q.chord.notes.length} notes on adjacent strings, thickest to thinnest. Include the marked root.`,'voice-leading-feedback');status.setAttribute('role','status');
   counter=el('p',`${count} answered`,'game-round-counter');
   const actions=el('div','','inversion-drill-actions');
   const hintButton=button('Hint',()=>{if(!solved){hint=!hint;hintButton.setAttribute('aria-pressed',String(hint));paint();}});hintButton.setAttribute('aria-pressed','false');
@@ -58,5 +58,5 @@ export function renderInversionSettings(body,settings,save){
    label.append(input,document.createTextNode(key==='chordTypes'?CHORD_TYPES[value].name:inversionName(null,value)));group.append(label);
   }body.append(group);
  }
- body.append(el('p','Third inversion applies to seventh chords. Each question has a playable shape; other valid shapes are accepted too.','settings-hint'));
+ body.append(el('p','Third inversion applies to seventh chords. Each question uses adjacent strings; other valid shapes are accepted too.','settings-hint'));
 }

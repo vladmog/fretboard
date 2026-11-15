@@ -19,7 +19,7 @@ export function inversionQuestions(instrument,types,inversions){
   for(const shape of getChordVoicings(chord,tuning,bases,{voicing:'full',stringCount:3,maxFretSpan:5})){
    if(!inversions.includes(shape.inversion))continue;
    const positions=[...shape.positions].sort((a,b)=>b.string-a.string);
-   if(positions.some((p,i)=>i>0&&(p.string>=positions[i-1].string||p.midi<=positions[i-1].midi)))continue;
+   if(positions.some((p,i)=>i>0&&(p.string!==positions[i-1].string-1||p.midi<=positions[i-1].midi)))continue;
    const anchor=positions.find(p=>p.label==='1');if(!anchor)continue;
    const id=[root,type,shape.inversion,anchor.string,anchor.fret].join(':');
    if(!groups.has(id))groups.set(id,{id,root,type,chord,inversion:shape.inversion,anchor,solution:positions});
@@ -35,6 +35,7 @@ export function checkInversionStep(question,selected,answer,instrument){
  if(!label)return {correct:false,message:'That note is not in this chord.'};
  const previous=selected.at(-1);
  if(previous&&(position.string>=previous.string||position.midi<=previous.midi))return {correct:false,message:'Continue on a thinner string with a higher note.'};
+ if(previous&&position.string!==previous.string-1)return {correct:false,message:'Use the next adjacent thinner string; do not skip strings.'};
  if(selected.some(p=>p.midi%12===position.midi%12))return {correct:false,message:'Use each chord tone once.'};
  if(!previous&&label!==question.chord.intervals[question.inversion])return {correct:false,message:'Choose the bass note for the requested inversion.'};
  if(label==='1'&&(position.string!==question.anchor.string||position.fret!==question.anchor.fret))return {correct:false,message:'Use the marked root position.'};
