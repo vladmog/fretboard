@@ -4,10 +4,10 @@ import * as Voice from './voice.js';
 import * as Theory from '../core/music-theory.js';
 import * as Session from './session.js';
 import { createVoiceInput } from './voice-input.js';
-import {playError,playSpellingRetry,playChord} from '../core/sound.js';
+import {playError,playSpellingRetry,playChord,getParams} from '../core/sound.js';
 import { unlockVoiceCue, playVoiceCue, playPositiveCue, nativeListeningCue } from './voice-cue.js';
 
-export function createIntervalVoice({ getState, question, submit, next, strictAccidentals = () => false, onSequenceMistake = () => {}, restart, roundSounds, inputFactory = createVoiceInput, positiveSound = playPositiveCue, spellingSound = playSpellingRetry, errorSound = playError, chordSound = (notes,isCurrent) => playChord(notes,3,undefined,{isCurrent,strumDelay:0,duration:0.6}), wait = ms => new Promise(resolve=>setTimeout(resolve,ms)) }) {
+export function createIntervalVoice({ getState, question, submit, next, strictAccidentals = () => false, onSequenceMistake = () => {}, restart, roundSounds, inputFactory = createVoiceInput, positiveSound = playPositiveCue, spellingSound = playSpellingRetry, errorSound = playError, chordSound = (notes,isCurrent) => playChord(notes,3,undefined,{isCurrent}), wait = ms => new Promise(resolve=>setTimeout(resolve,ms)) }) {
     let roundComplete = false, batching = false;
     let bar = null, button = null, label = null, lastStatus = 'Voice answers off.';
     const recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -97,7 +97,7 @@ export function createIntervalVoice({ getState, question, submit, next, strictAc
                 else await errorSound(isCurrent);
                 await wait(750);
             }
-        },false,Math.max(2000,outcomes.length*1500));
+        },false,Math.max(2000,outcomes.length*1500,wholeAnswer?((notes.length-1)*getParams().strumDelay+getParams().noteDuration+getParams().release)*1000+2000:0));
     }
     function mount(container) {
         container.classList.toggle('interval-voice-calibrated',!!container.querySelector('.magsafe-circle'));

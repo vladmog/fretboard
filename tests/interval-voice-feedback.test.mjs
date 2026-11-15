@@ -117,3 +117,29 @@ test('only a complete one-shot answer gets chord feedback, with cancellation and
   if(index===3){assert.equal(typeof after,'function');after();assert.equal(events.at(-1),'next');}else assert.equal(after,undefined);
  }
 });
+
+test('default one-shot feedback uses the normal live chord settings, not a fixed simultaneous cue',async()=>{
+ const Sound=await import('../static/js/core/sound.js');
+ const {configureNativePlayback}=await import('../static/js/core/native-playback.js');
+ const original={...Sound.getParams()},messages=[];
+ globalThis.window={addEventListener(){}};globalThis.document={addEventListener(){}};
+ globalThis.webkit={messageHandlers:{instrument:{postMessage:m=>messages.push(m)}}};configureNativePlayback(true);
+ try{
+  for(const delay of [0.08,0.155]){
+   Sound.setParam('strumDelay',delay);Sound.setParam('noteDuration',0.9);
+   let callbacks,index=0;const calls=[],waits=[];
+   const controller={enabled:true,say:(...args)=>calls.push(args)};
+   createIntervalVoice({getState:()=>({currentRoot:'C',currentRootIndex:0,activeMode:'chord-builder',chordNotes:[0,4,7],currentDegreeIndex:index,answered:index===3}),question:()=>'',submit:()=>index++,next(){},restart(){},roundSounds(){},inputFactory:o=>(callbacks=o,controller),wait:async ms=>waits.push(ms)});
+   callbacks.onSequence([{note:0,spelling:'C'},{note:4,spelling:'E'},{note:7,spelling:'G'}]);
+   await calls.at(-1)[2](()=>true);
+   const feedback=messages.at(-1);
+   assert.deepEqual(feedback.notes.map(n=>n.at),[0,delay,delay*2]);
+   assert.ok(feedback.notes.every(n=>n.duration===0.9));
+   assert.equal(feedback.oscillator,Sound.getParams().oscillatorType);
+   assert.deepEqual(waits,[(delay*2+0.9)*1000]);
+  }
+ }finally{
+  for(const [key,value] of Object.entries(original))Sound.setParam(key,value);
+  configureNativePlayback(false);delete globalThis.webkit;
+ }
+});
