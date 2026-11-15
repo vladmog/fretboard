@@ -161,7 +161,7 @@ game.cleanup();game.configuration.set({mode:'single'});
                     input.checked=input.closest('label').textContent.includes('Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.107')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.108')) throw new Error('Displayed version is stale');
                 if(!document.querySelector('.voice-settings-voice select')?.selectedOptions[0]?.textContent.includes('Faye'))throw new Error('Bundled Faye is not the default voice');
                 document.getElementById('game-settings-close').click();
             }
@@ -221,7 +221,7 @@ game.cleanup();game.configuration.set({mode:'single'});
         const {default:FretboardModes}=await import('./static/js/games/fretboard-drills.js');
         const {inversionQuestions}=await import('./static/js/core/fretboard-inversions.js');
         const oldDrills=localStorage.getItem('fretboard-drills-settings');
-        for(const preferences of [{voicing:'full',stringCount:3},{voicing:'full',stringCount:2},{voicing:'shell',stringCount:2}])for(const chordType of ['maj','min','maj7','min7','7'])for(const inversion of (chordType==='maj'||chordType==='min'?[0,1,2]:[0,1,2,3])){
+        for(const preferences of [{voicing:'full',stringCount:3},{voicing:'full',stringCount:2},{voicing:'full',stringCount:4},{voicing:'full',stringCount:'all'},{voicing:'shell',stringCount:2}])for(const chordType of ['maj','min','maj7','min7','7'])for(const inversion of (chordType==='maj'||chordType==='min'?[0,1,2]:[0,1,2,3])){
             localStorage.setItem('fretboard-drills-settings',JSON.stringify({mode:'chord-inversions',chordTypes:[chordType],inversions:[inversion],...preferences}));
             picker.value='fretboard-drills';picker.dispatchEvent(new Event('change',{bubbles:true}));FretboardModes.startRound();
             const marker=document.querySelector('.inversion-drill-round .marker-layer .marker');

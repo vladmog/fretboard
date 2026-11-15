@@ -1,5 +1,6 @@
 import {buildChord,CHORD_TYPES} from './music-theory.js';
 import {getChordVoicings,getVoicingIntervals} from './chord-voicings.js';
+import {getChordPatterns} from './chord-patterns.js';
 import {getShellIntervals} from './shell-voicings.js';
 import {instrumentConfig} from './voice-leading.js';
 import {notePositions} from './nearest-note.js';
@@ -10,7 +11,7 @@ export function sanitizeInversionSettings(settings){
  settings.chordTypes=(Array.isArray(settings.chordTypes)?settings.chordTypes:inversionOptions.defaultChordTypes).filter(k=>inversionOptions.chordTypes.includes(k)&&CHORD_TYPES[k]);
  settings.inversions=(Array.isArray(settings.inversions)?settings.inversions:inversionOptions.inversions).filter(n=>inversionOptions.inversions.includes(n));
  settings.voicing=settings.voicing==='shell'?'shell':'full';
- settings.stringCount=[2,3,'both'].includes(settings.stringCount)?settings.stringCount:3;
+ settings.stringCount=[2,3,4,'both','all'].includes(settings.stringCount)?settings.stringCount:3;
  settings.stringSet=typeof settings.stringSet==='string'?settings.stringSet:'all';
  return settings;
 }
@@ -23,7 +24,10 @@ export function inversionQuestions(instrument,types,inversions,preferences={}){
   const chord=buildChord(root,type),groups=new Map();
   const activeVoicing=voicing==='shell'&&getShellIntervals(type).length?'shell':'full';
   const intervals=getVoicingIntervals(chord,activeVoicing);
-  for(const shape of getChordVoicings(chord,tuning,bases,{voicing:activeVoicing,stringCount})){
+  const shapes=activeVoicing==='full'&&chord.intervals.length===4
+   ?getChordPatterns(chord,tuning,bases,stringCount)
+   :stringCount===4?[]:getChordVoicings(chord,tuning,bases,{voicing:activeVoicing,stringCount:stringCount==='all'?'both':stringCount});
+  for(const shape of shapes){
    const strings=[...new Set(shape.positions.map(p=>p.string))].sort((a,b)=>b-a);
    if(strings.some((n,i)=>i>0&&n!==strings[i-1]-1))continue;
    if(stringSet!=='all'&&strings.join('-')!==stringSet)continue;

@@ -5,7 +5,7 @@ import {sanitizeGauntletSequence} from '../static/js/games/gauntlet-library.js';
 for(const instrument of ['guitar','bass'])test(`all inversion questions on ${instrument} have a legal anchored answer`,()=>{
  const questions=inversionQuestions(instrument,inversionOptions.chordTypes,[0,1,2,3]);assert.ok(questions.length>0);
  for(const q of questions){
-  assert.ok(q.solution.every((p,i)=>i===0||p.string===q.solution[i-1].string-1));
+  assert.ok(q.solution.every((p,i)=>i===0||p.string===q.solution[i-1].string||p.string===q.solution[i-1].string-1));
   let selected=[];
   for(const position of q.solution){const result=checkInversionStep(q,selected,position,instrument);assert.equal(result.correct,true,JSON.stringify(q));selected=result.selected;assert.equal(result.complete,selected.length===q.chord.notes.length);}
   assert.ok(selected.some(p=>p.string===q.anchor.string&&p.fret===q.anchor.fret));
@@ -59,4 +59,20 @@ for(const instrument of ['guitar','bass'])test(`two-string triads and shells reu
 test('saved pattern preferences are preserved and missing ones use Chords defaults',()=>{
  const defaults=sanitizeInversionSettings({});assert.equal(defaults.voicing,'full');assert.equal(defaults.stringCount,3);assert.equal(defaults.stringSet,'all');
  const saved=sanitizeInversionSettings({voicing:'shell',stringCount:2,stringSet:'4-3'});assert.equal(saved.voicing,'shell');assert.equal(saved.stringCount,2);assert.equal(saved.stringSet,'4-3');
+});
+
+for(const instrument of ['guitar','bass'])test(`full seventh patterns span three or four adjacent strings on ${instrument}`,()=>{
+ for(const size of [3,4,'all']){
+  const questions=inversionQuestions(instrument,['maj7','min7','7','min7b5','dim7'],[0,1,2,3],{stringCount:size});assert.ok(questions.length);
+  const sizes=new Set();
+  for(const q of questions){
+   assert.equal(q.solution.length,4);assert.equal(new Set(q.solution.map(p=>p.label)).size,4);
+   const strings=[...new Set(q.solution.map(p=>p.string))];sizes.add(strings.length);
+   assert.ok(strings.every((n,i)=>i===0||n===strings[i-1]-1));
+   assert.ok(Math.max(...q.solution.map(p=>p.fret))-Math.min(...q.solution.map(p=>p.fret))<=3);
+   if(size!=='all')assert.equal(strings.length,size);
+   let selected=[];for(const p of q.solution){const result=checkInversionStep(q,selected,p,instrument);assert.equal(result.correct,true);selected=result.selected;assert.equal(result.complete,selected.length===4);}
+  }
+  if(size==='all'){assert.ok(sizes.has(3));assert.ok(sizes.has(4));}
+ }
 });

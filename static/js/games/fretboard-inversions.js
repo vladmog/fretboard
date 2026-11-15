@@ -55,10 +55,10 @@ export function renderInversionSettings(body,settings,save,instrument='guitar',r
  const selectSetting=(key,title,choices)=>{
   const label=el('label',title,'game-setting-label'),select=el('select','','game-setting-select');select.setAttribute('aria-label',title);
   for(const [value,text] of choices){const option=el('option',text);option.value=String(value);select.append(option);}
-  select.value=String(settings[key]);select.addEventListener('change',()=>{settings[key]=key==='stringCount'&&select.value!=='both'?Number(select.value):select.value;if(key!=='stringSet')settings.stringSet='all';save();if(refresh)refresh();else{body.replaceChildren();renderInversionSettings(body,settings,save,instrument);}});label.append(select);body.append(label);
+  select.value=String(settings[key]);select.addEventListener('change',()=>{settings[key]=key==='stringCount'&&!['both','all'].includes(select.value)?Number(select.value):select.value;if(key!=='stringSet')settings.stringSet='all';save();if(refresh)refresh();else{body.replaceChildren();renderInversionSettings(body,settings,save,instrument);}});label.append(select);body.append(label);
  };
  selectSetting('voicing','Voicing',[['full','Full chord'],['shell','Shell voicing']]);
- selectSetting('stringCount','Pattern strings',[[3,'Three strings'],[2,'Two strings'],['both','Two and three strings']]);
+ selectSetting('stringCount','Pattern strings',[[3,'Three strings'],[2,'Two strings'],[4,'Four strings'],['both','Two and three strings'],['all','Two, three and four strings']]);
  const groups=[...new Set(inversionQuestions(instrument,settings.chordTypes,settings.inversions,{...settings,stringSet:'all'}).map(q=>q.stringSet))].sort().reverse();
  selectSetting('stringSet','String group',[['all','Any adjacent group'],...groups.map(s=>[s,`Strings ${s}`])]);
  for(const [key,title,values]of [['chordTypes','Chord types',inversionOptions.chordTypes],['inversions','Inversions',inversionOptions.inversions]]){
@@ -68,5 +68,5 @@ export function renderInversionSettings(body,settings,save,instrument='guitar',r
    label.append(input,document.createTextNode(key==='chordTypes'?CHORD_TYPES[value].name:inversionName(null,value)));group.append(label);
   }body.append(group);
  }
- body.append(el('p','Uses the Chords inversion shapes. Pattern strings applies to major, minor and diminished triads and shells; full seventh chords use four strings. Two-string patterns include multiple notes on a string. Shells omit the fifth.','settings-hint'));
+ body.append(el('p','Uses compact patterns on adjacent strings, with multiple notes per string when needed. Full seventh chords keep all four notes. Only shapes within a three-fret span are offered; some chord and string-count combinations have no shape. Shells omit the fifth.','settings-hint'));
 }
