@@ -1458,3 +1458,8 @@ html.amoled-on #games-panel {
     grid-column:1 / -1; grid-row:3; position:static; font-size:0.7rem; margin:0;
 }
 .inversion-drill-round.note-region-mobile:is([data-controls="top"],[data-controls="bottom"]) .settings-hint { display:none; }
+
+/* Game-specific and global audio settings share one scroll area. */
+.game-settings-header { flex-shrink:0; }
+.game-settings-scroll { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+.game-settings-scroll > .game-settings-body { flex:none; overflow:visible; }
