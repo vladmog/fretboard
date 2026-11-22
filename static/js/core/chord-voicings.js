@@ -1,3 +1,4 @@
+import { isDropTwo } from './drop-two.js';
 /** Full chord grips and shell grips, sharing the established triad patterns. */
 import * as Theory from './music-theory.js';
 import { getTriadShapes, getThreeNotePatterns } from './triads.js';
@@ -12,11 +13,12 @@ export function getVoicingIntervals(chord, voicing = 'full') {
     return voicing === 'shell' ? getShellIntervals(chord.type) : chord.intervals;
 }
 export function getChordVoicings(chord, tuning = Theory.STANDARD_TUNING, midiBases, preferences = {}) {
-    const { voicing = 'full', stringCount = 3, maxFretSpan = 3 } = preferences;
+    const { voicing = 'full', stringCount = 3, maxFretSpan = voicing === 'drop2' ? 5 : 3 } = preferences;
     if (voicing === 'full' && maxFretSpan === 3 && ['maj','min','dim'].includes(chord.type)) {
         return getTriadShapes(chord, tuning, midiBases, 15, stringCount);
     }
     const intervals = getVoicingIntervals(chord, voicing);
+    if (voicing === 'drop2' && ![3,4].includes(intervals.length)) return [];
     if (!intervals.length || intervals.length > tuning.length) return [];
     let twoStringShapes = [];
     if (voicing === 'shell' && (stringCount === 2 || stringCount === 'both')) {
@@ -36,6 +38,7 @@ export function getChordVoicings(chord, tuning = Theory.STANDARD_TUNING, midiBas
     const shapes = [...twoStringShapes];
     function visit(start, positions, used, low, high) {
         if (positions.length === intervals.length) {
+            if(voicing==='drop2' && (!isDropTwo(positions.map(p=>p.midi)) || positions.some((p,i)=>i&&positions[i-1].string-p.string!==1)))return;
             const bass=positions.reduce((p,q)=>p.midi<=q.midi?p:q);
             shapes.push({positions,low,high,bass,inversion:chord.intervals.indexOf(bass.label),strings:positions.map(p=>p.string).join('-')});
             return;

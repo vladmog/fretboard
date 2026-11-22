@@ -1,3 +1,4 @@
+import { renderTriadControls } from './triad-shapes.js';
 import { positionCircle } from './circle-order.js';
 import { getMarkerColor } from './marker-colors.js';
 import { getProgressionScale } from './progression-context.js';
@@ -169,7 +170,8 @@ function displayScaleChord(chord, scale, parentRoot) {
 
     const labelSpelling = useScaleDegrees ? scale.noteSpelling : chord.noteSpelling;
 
-    const positions = getNotesOnActiveFretboard(
+    const shape=renderTriadControls(chord,updateDisplay);
+    const positions = shape ? shape.positions.map(p=>({...p,label:chordNoteToDegree[p.noteIndex]})) : getNotesOnActiveFretboard(
         chordNoteToDegree,
         15,
         useScaleDegrees ? scale.root : chord.root

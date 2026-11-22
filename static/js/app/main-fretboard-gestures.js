@@ -6,7 +6,7 @@ function navigation() {
     if (state.mode === 'creator') {
         return [...document.querySelectorAll('#song-creator .creator-shape-nav button')].filter(button => !button.disabled);
     }
-    if (state.mode !== 'chord') return [];
+    if (!['chord','scale','modes','f.scale'].includes(state.mode)) return [];
     const panel = document.getElementById('triad-shapes');
     if (!panel || panel.style.display === 'none') return [];
     return [...panel.querySelectorAll('.triad-navigation button')];

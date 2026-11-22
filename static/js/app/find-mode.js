@@ -1,3 +1,4 @@
+import {playCurrentChord} from './chord-audio.js';
 import { playedNotePositions } from './played-note-input.js';
 import { preserveScrollPosition } from './scroll-position.js';
 /**
@@ -280,19 +281,20 @@ function renderFindScaleChordsContent() {
         }
         btn.innerHTML = `<span class="numeral">${chord.numeral}</span><span class="chord-name">${chord.symbol}</span>`;
         btn.addEventListener('click', () => {
+            let playback=null;
             if (state.activeScaleChord && state.activeScaleChord.root === chord.root && state.activeScaleChord.type === chord.type) {
                 state.activeScaleChord = null;
             } else {
                 state.activeScaleChord = { root: chord.root, type: chord.type, symbol: chord.symbol, numeral: chord.numeral, referenceKey: chordRoot, referenceScale: chordScaleType };
                 if (state.soundEnabled) {
-                    const builtChord = MusicTheory.buildChord(chord.root, chord.type);
-                    Sound.playChord(builtChord.notes);
+                    playback = MusicTheory.buildChord(chord.root, chord.type);
                 }
             }
             state.selectedChordIndex = -1;
             renderFindScaleChords();
             renderChordList();
             updateDisplay();
+            if(playback)playCurrentChord(playback);
         });
         chordsRow.appendChild(btn);
     });

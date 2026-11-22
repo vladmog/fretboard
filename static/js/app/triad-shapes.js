@@ -71,7 +71,7 @@ export function diagram(shape, chord) {
 export function renderTriadControls(chord, refresh) {
     activeShape = null;
     const panel = document.getElementById('triad-shapes');
-    if (!panel || state.mode !== 'chord') return null;
+    if (!panel || !['chord','scale','modes','f.scale'].includes(state.mode)) return null;
     const previousPreview = panel.querySelectorAll('details')[0];
     if (previousPreview) previewOpen = previousPreview.open;
     panel.style.display = 'grid'; panel.replaceChildren();
@@ -82,13 +82,14 @@ export function renderTriadControls(chord, refresh) {
     title.append(checkbox, document.createTextNode('Inversions')); panel.appendChild(title);
     if (!enabled) return null;
     const supportsShell = getShellIntervals(chord.type).length > 0;
-    const activeVoicing = supportsShell ? voicing : 'full';
+    const activeVoicing = voicing==='shell'&&!supportsShell ? 'full' : voicing;
     const all = getChordVoicings(chord, getInstrumentTuning(), getInstrumentMidiBases(), {voicing: activeVoicing, stringCount});
     const sets = [...new Set(all.map(s => s.strings))].sort().reverse();
     if (stringSet !== 'all' && !sets.includes(stringSet)) stringSet = 'all';
     const filters = element('div', null, 'triad-filters');
     panel.appendChild(filters);
-    selectControl(filters, 'Voicing', voicing, [['full', 'Full chord'], ['shell', 'Shell voicing']], value => { voicing = value; stringSet = 'all'; inversion = 'all'; });
+    selectControl(filters, 'Voicing', voicing, [['full', 'Full chord'], ['shell', 'Shell voicing'], ['drop2', 'Drop Twos']], value => { voicing = value; stringSet = 'all'; inversion = 'all'; });
+    if(activeVoicing==='drop2')panel.appendChild(element('p','Drop two: lower the second-highest close-position note by an octave. One note per adjacent string; triads and seventh chords.','triad-caption'));
     const triadPatterns = activeVoicing === 'full' && ['maj', 'min', 'dim'].includes(chord.type);
     if (triadPatterns || activeVoicing === 'shell') selectControl(filters, 'Pattern strings', String(stringCount), [['3', 'Three strings'], ['2', 'Two strings'], ['both', 'Two and three strings']], value => { stringCount = value === 'both' ? 'both' : Number(value); stringSet = 'all'; });
     selectControl(filters, !triadPatterns || stringCount === 'both' ? 'String group' : (stringCount === 2 ? 'Two-string group' : 'Three-string group'), stringSet, [['all', triadPatterns ? 'Any adjacent group' : 'Any string group'], ...sets.map(s => [s, `Strings ${s}`])], value => { stringSet = value; });
@@ -103,7 +104,7 @@ export function renderTriadControls(chord, refresh) {
         if (state.soundEnabled && activeShape) Sound.playChord(voicingNotes(activeShape, state.instrument));
     }));
     const shapes = all.filter(s => (stringSet === 'all' || s.strings === stringSet) && (inversion === 'all' || s.inversion === Number(inversion)));
-    if (!shapes.length) { panel.appendChild(element('p', 'No compact shape in frets 0–15 for these filters and instrument.')); return { positions: [] }; }
+    if (!shapes.length) { panel.appendChild(element('p', activeVoicing==='drop2' && ![3,4].includes(chord.intervals.length) ? 'Choose a triad or a four-note chord for Drop Twos.' : 'No compact shape in frets 0–15 for these filters and instrument.')); return { positions: [] }; }
     index = Math.min(index, shapes.length - 1);
     const shape = shapes[index];
     activeShape = shape;

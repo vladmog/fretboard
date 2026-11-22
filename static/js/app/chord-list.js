@@ -1,4 +1,4 @@
-import { getActiveShapeMetadata, restoreChordShape } from './triad-shapes.js';
+import { getActiveShapeMetadata, restoreChordShape, getTriadPreferences } from './triad-shapes.js';
 import { playCurrentChord } from './chord-audio.js';
 import { formatProgressionDegree } from '../core/progression-degree.js';
 import { getProgressionScale } from './progression-context.js';
@@ -198,6 +198,7 @@ function renderScaleChordsContent() {
         btn.innerHTML = `<span class="chord-name">${chord.symbol}</span><span class="numeral">${chord.numeral}</span>`;
         annotateChordButton(btn, chordScaleType, chord);
         btn.addEventListener('click', () => {
+            let playback=null;
             if (state.activeScaleChord && state.activeScaleChord.root === chord.root && state.activeScaleChord.type === chord.type) {
                 // Deactivate — return to scale view
                 state.activeScaleChord = null;
@@ -208,13 +209,14 @@ function renderScaleChordsContent() {
                     const scaleRootIndex = MusicTheory.getNoteIndex(chordRoot);
                     const chordRootIndex = MusicTheory.getNoteIndex(chord.root);
                     const startOctave = chordRootIndex < scaleRootIndex ? 4 : 3;
-                    Sound.playChord(builtChord.notes, startOctave);
+                    playback={chord:builtChord,startOctave};
                 }
             }
             state.selectedChordIndex = -1;
             renderScaleChords();
             renderChordList();
             updateDisplay();
+            if(playback){if(getTriadPreferences().enabled)playCurrentChord(playback.chord);else Sound.playChord(playback.chord.notes,playback.startOctave);}
         });
         chordsRow.appendChild(btn);
     });

@@ -6,8 +6,8 @@ import { getTriadPreferences } from './triad-shapes.js';
 import { state, getInstrumentTuning, getInstrumentMidiBases } from './state.js';
 export function playCurrentChord(chord) {
     const p = getTriadPreferences();
-    if (state.mode !== 'chord' || !p.enabled) return Sound.playChord(chord.notes);
-    const voicing = getShellIntervals(chord.type).length ? p.voicing : 'full';
+    if (!['chord','scale','modes','f.scale'].includes(state.mode) || !p.enabled) return Sound.playChord(chord.notes);
+    const voicing = p.voicing==='shell'&&!getShellIntervals(chord.type).length ? 'full' : p.voicing;
     const shapes = getChordVoicings(chord, getInstrumentTuning(), getInstrumentMidiBases(), {...p,voicing})
         .filter(s => (p.stringSet === 'all' || s.strings === p.stringSet) && (p.inversion === 'all' || s.inversion === Number(p.inversion)));
     const shape = shapes[Math.min(p.index, shapes.length-1)];
