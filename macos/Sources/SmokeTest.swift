@@ -4,7 +4,7 @@ import WebKit
 // Launch with --smoke-test to verify the packaged ES-module graph in real WebKit.
 // No audio input is started. Results go to macos/build/smoke.json.
 func runSmokeTest(_ host: WebHost, window: NSWindow) {
-    let script = """
+    let script = #"""
     (async () => {
         const earlyErrors=[]; addEventListener('error',e=>earlyErrors.push(e.message));
         const {Games}=await import('./static/js/games/framework.js');
@@ -77,62 +77,62 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
             return {notes,wrongFirst};
         };
         {
-const {ScaleChordBuilder,IntervalTraining}=await import('./static/js/games/interval-training.js');
-const {buildScale,getNoteIndex}=await import('./static/js/core/music-theory.js');
-const mode=document.getElementById('mode-select');mode.value='games';mode.dispatchEvent(new Event('change',{bubbles:true}));
-const rows=[];
-for(const [id,game]of [['scale-chord-builder',ScaleChordBuilder],['interval-training',IntervalTraining]]){
- const saved=game.configuration.get();
- game.configuration.set({...saved,gameMode:'chord-builder',enabledRoots:['C'],enabledScales:['major'],enabledChords:['maj'],chordSize:3,romanDegrees:false});
- const picker=document.getElementById('games-select');picker.value=id;picker.dispatchEvent(new Event('change',{bubbles:true}));game.startRound();
- const notes=()=>{if(id==='interval-training')return [0,4,7];const degree=Number(document.querySelector('.question-interval').textContent.split('·')[1].trim());const scale=buildScale('C','major').notes.map(getNoteIndex);return [0,2,4].map(offset=>scale[(degree-1+offset)%7]);};
- for(let i=0;i<3;i++){
-  for(const note of notes())game.handleNoteKey(note);
-  const old=document.querySelector('#game-content .game-circle-container svg');
-  if(!document.querySelector('.question-notes').textContent)throw Error(id+' did not show completed answer');
-  game.advance();
-  if(old.isConnected||old.childNodes.length)throw Error(id+' retained old circle');
-  if(document.querySelector('.question-notes').textContent)throw Error(id+' retained old answer');
-  if(document.querySelector('.interval-voice-controls small'))throw Error('Instructions still visible');
- }
- // A wrong-answer timer must not clear progress on a newer question.
- game.handleNoteKey((notes()[0]+1)%12);game.advance();game.handleNoteKey(notes()[0]);
- const partial=document.querySelector('.question-notes').textContent;
- await new Promise(r=>setTimeout(r,500));
- if(!partial||document.querySelector('.question-notes').textContent!==partial)throw Error(id+' stale feedback reset new progress');
- rows.push({id,rounds:3,oldSvgCleared:true,staleFeedbackBlocked:true,instructionsRemoved:true});
- game.cleanup();game.configuration.set(saved);
-}
-if(rows.length!==2)throw Error("Builder reset checks incomplete");
+        const {ScaleChordBuilder,IntervalTraining}=await import('./static/js/games/interval-training.js');
+        const {buildScale,getNoteIndex}=await import('./static/js/core/music-theory.js');
+        const mode=document.getElementById('mode-select');mode.value='games';mode.dispatchEvent(new Event('change',{bubbles:true}));
+        const rows=[];
+        for(const [id,game]of [['scale-chord-builder',ScaleChordBuilder],['interval-training',IntervalTraining]]){
+         const saved=game.configuration.get();
+         game.configuration.set({...saved,gameMode:'chord-builder',enabledRoots:['C'],enabledScales:['major'],enabledChords:['maj'],chordSize:3,romanDegrees:false});
+         const picker=document.getElementById('games-select');picker.value=id;picker.dispatchEvent(new Event('change',{bubbles:true}));game.startRound();
+         const notes=()=>{if(id==='interval-training')return [0,4,7];const degree=Number(document.querySelector('.question-interval').textContent.split('·')[1].trim());const scale=buildScale('C','major').notes.map(getNoteIndex);return [0,2,4].map(offset=>scale[(degree-1+offset)%7]);};
+         for(let i=0;i<3;i++){
+          for(const note of notes())game.handleNoteKey(note);
+          const old=document.querySelector('#game-content .game-circle-container svg');
+          if(!document.querySelector('.question-notes').textContent)throw Error(id+' did not show completed answer');
+          game.advance();
+          if(old.isConnected||old.childNodes.length)throw Error(id+' retained old circle');
+          if(document.querySelector('.question-notes').textContent)throw Error(id+' retained old answer');
+          if(document.querySelector('.interval-voice-controls small'))throw Error('Instructions still visible');
+         }
+         // A wrong-answer timer must not clear progress on a newer question.
+         game.handleNoteKey((notes()[0]+1)%12);game.advance();game.handleNoteKey(notes()[0]);
+         const partial=document.querySelector('.question-notes').textContent;
+         await new Promise(r=>setTimeout(r,500));
+         if(!partial||document.querySelector('.question-notes').textContent!==partial)throw Error(id+' stale feedback reset new progress');
+         rows.push({id,rounds:3,oldSvgCleared:true,staleFeedbackBlocked:true,instructionsRemoved:true});
+         game.cleanup();game.configuration.set(saved);
+        }
+        if(rows.length!==2)throw Error("Builder reset checks incomplete");
 
         }
         {
-const {default:game}=await import('./static/js/games/scale-degree-counting.js');
-const {DEGREE_LETTERS}=await import('./static/js/core/degree-counting.js');
-const {getNoteIndex}=await import('./static/js/core/music-theory.js');
-const {isAwaitingAdvance}=await import('./static/js/games/session.js');
-const oldDegreeSettings=localStorage.getItem('fretboard-degree-counting-settings');
-const oldDegreeGauntlet=localStorage.getItem('fretboard-gauntlet-settings');
-const mode=document.getElementById('mode-select');mode.value='games';mode.dispatchEvent(new Event('change',{bubbles:true}));
-const picker=document.getElementById('games-select');picker.value='scale-degree-counting';picker.dispatchEvent(new Event('change',{bubbles:true}));
-localStorage.setItem('fretboard-degree-counting-settings',JSON.stringify({mode:'patterns',patterns:['1-3-5-7'],showLabels:true}));game.startRound();
-const root=document.querySelector('.degree-pattern-root').textContent.split(' ')[1];
-const answers=[1,3,5,7].map(n=>DEGREE_LETTERS[(DEGREE_LETTERS.indexOf(root)+n-1)%7]);
-for(let i=0;i<answers.length;i++){
- document.querySelector(`.degree-counting-circle button[aria-label="${answers[i]}"]`).click();
- if(isAwaitingAdvance()!==(i===answers.length-1))throw Error('Wrong pattern completion timing');
-}
-if([...document.querySelectorAll('.degree-counting-answer')].map(e=>e.textContent).join('')!==answers.join(''))throw Error('Missing completed pattern');
-game.advance();if(document.querySelectorAll('.degree-counting-answer').length!==4||[...document.querySelectorAll('.degree-counting-answer')].some(e=>e.textContent!=='?'))throw Error('Pattern did not clear');
-const body=document.createElement('div');game.renderSettings(body);const select=body.querySelector('select');if(select.value!=='patterns')throw Error('Mode not saved');
-const textarea=body.querySelector('textarea');textarea.value='1 4 5\n5 3 1';textarea.dispatchEvent(new Event('change'));if(game.configuration.get().customPatterns.length!==2)throw Error('Custom patterns not saved');
-localStorage.setItem('fretboard-gauntlet-settings',JSON.stringify({sequence:[{game:'scale-degree-counting',seconds:60}]}));
-picker.value='gauntlet';picker.dispatchEvent(new Event('change',{bubbles:true}));
-[...document.querySelectorAll('#game-content button')].find(b=>b.textContent==='Start gauntlet').click();
-if(document.querySelector('.degree-counting-pattern')||document.querySelectorAll('.degree-counting-answer').length!==1)throw Error('Legacy degree gauntlet changed modes');
-picker.value='scale-degree-counting';picker.dispatchEvent(new Event('change',{bubbles:true}));
-for(const [key,value]of [['fretboard-degree-counting-settings',oldDegreeSettings],['fretboard-gauntlet-settings',oldDegreeGauntlet]]){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}
-game.cleanup();game.configuration.set({mode:'single'});
+        const {default:game}=await import('./static/js/games/scale-degree-counting.js');
+        const {DEGREE_LETTERS}=await import('./static/js/core/degree-counting.js');
+        const {getNoteIndex}=await import('./static/js/core/music-theory.js');
+        const {isAwaitingAdvance}=await import('./static/js/games/session.js');
+        const oldDegreeSettings=localStorage.getItem('fretboard-degree-counting-settings');
+        const oldDegreeGauntlet=localStorage.getItem('fretboard-gauntlet-settings');
+        const mode=document.getElementById('mode-select');mode.value='games';mode.dispatchEvent(new Event('change',{bubbles:true}));
+        const picker=document.getElementById('games-select');picker.value='scale-degree-counting';picker.dispatchEvent(new Event('change',{bubbles:true}));
+        localStorage.setItem('fretboard-degree-counting-settings',JSON.stringify({mode:'patterns',patterns:['1-3-5-7'],showLabels:true}));game.startRound();
+        const root=document.querySelector('.degree-pattern-root').textContent.split(' ')[1];
+        const answers=[1,3,5,7].map(n=>DEGREE_LETTERS[(DEGREE_LETTERS.indexOf(root)+n-1)%7]);
+        for(let i=0;i<answers.length;i++){
+         document.querySelector(`.degree-counting-circle button[aria-label="${answers[i]}"]`).click();
+         if(isAwaitingAdvance()!==(i===answers.length-1))throw Error('Wrong pattern completion timing');
+        }
+        if([...document.querySelectorAll('.degree-counting-answer')].map(e=>e.textContent).join('')!==answers.join(''))throw Error('Missing completed pattern');
+        game.advance();if(document.querySelectorAll('.degree-counting-answer').length!==4||[...document.querySelectorAll('.degree-counting-answer')].some(e=>e.textContent!=='?'))throw Error('Pattern did not clear');
+        const body=document.createElement('div');game.renderSettings(body);const select=body.querySelector('select');if(select.value!=='patterns')throw Error('Mode not saved');
+        const textarea=body.querySelector('textarea');textarea.value='1 4 5\n5 3 1';textarea.dispatchEvent(new Event('change'));if(game.configuration.get().customPatterns.length!==2)throw Error('Custom patterns not saved');
+        localStorage.setItem('fretboard-gauntlet-settings',JSON.stringify({sequence:[{game:'scale-degree-counting',seconds:60}]}));
+        picker.value='gauntlet';picker.dispatchEvent(new Event('change',{bubbles:true}));
+        [...document.querySelectorAll('#game-content button')].find(b=>b.textContent==='Start gauntlet').click();
+        if(document.querySelector('.degree-counting-pattern')||document.querySelectorAll('.degree-counting-answer').length!==1)throw Error('Legacy degree gauntlet changed modes');
+        picker.value='scale-degree-counting';picker.dispatchEvent(new Event('change',{bubbles:true}));
+        for(const [key,value]of [['fretboard-degree-counting-settings',oldDegreeSettings],['fretboard-gauntlet-settings',oldDegreeGauntlet]]){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}
+        game.cleanup();game.configuration.set({mode:'single'});
 
         }
         const {default:ScaleChordDrills}=await import('./static/js/games/scale-chord-drills.js');
@@ -161,7 +161,7 @@ game.cleanup();game.configuration.set({mode:'single'});
                     input.checked=input.closest('label').textContent.includes('Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.119')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.120')) throw new Error('Displayed version is stale');
                 if(!document.querySelector('.voice-settings-voice select')?.selectedOptions[0]?.textContent.includes('Faye'))throw new Error('Bundled Faye is not the default voice');
                 document.getElementById('game-settings-close').click();
             }
@@ -417,7 +417,7 @@ game.cleanup();game.configuration.set({mode:'single'});
         if(!trail.hidden || document.querySelector('.app-container').hidden)throw new Error('Phrase Trail did not restore main mode');
         return {phraseTrailPassed:true,liveFretboardPassed:true,version:APP_VERSION,ready:true,errors,tone:typeof Tone,gameCount:games.length,games,instrument:document.querySelector('input[name="instrument"]:checked').value};
     })()
-    """
+    """#
     host.webView.callAsyncJavaScript("return await \(script)",arguments:[:],in:nil,in:.page) { result in
         let output: [String:Any]
         switch result {
