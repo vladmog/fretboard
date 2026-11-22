@@ -13,7 +13,7 @@ import * as ChordProgressions from '../core/progressions.js';
 export const state = {
     fretboardTapAction: 'rotate',
     inversionScrubbing: true,
-    octaveShading: true,
+    octaveShading: false,
     instrument: 'guitar',  // 'guitar' or 'bass'
     mode: 'scale',          // 'scale', 'chord', 'interval', 'caged', 'modes', 'prog', 'f.chord', 'f.scale', or 'games'
     root: 'C',
@@ -202,8 +202,8 @@ export function saveNoteNames() {
 }
 
 export function loadOctaveShading(){
-    try {state.octaveShading=localStorage.getItem('fretboard-octave-shading')!=='false';}
-    catch {state.octaveShading=true;}
+    try {state.octaveShading=localStorage.getItem('fretboard-octave-shading')==='true';}
+    catch {state.octaveShading=false;}
 }
 export function saveOctaveShading(){
     try {localStorage.setItem('fretboard-octave-shading',String(state.octaveShading));}catch {}
