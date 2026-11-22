@@ -37,7 +37,7 @@ test('minor context labels and muted markers use the assigned scale; unknown sta
  const active=Theory.getNotesOnFretboard(chord.noteToInterval,15,'E');const markers=[];
  drawChordScaleBackground({setMarker:(string,fret,opts)=>markers.push({string,fret,...opts})},ctx,active,Theory.STANDARD_TUNING,false);
  assert.ok(markers.length>0);
- for(const m of markers){assert.equal(m.color,'#fff');assert.equal(m.borderColor,'#ccc');assert.equal(m.textColor,'#bbb');const note=Theory.getNoteAt(6-m.string,m.fret);assert.ok([9,11,0,2,4,5,8].includes(note));assert.equal(m.text,ctx.scale.noteToDegree[note]);assert.ok(!active.some(p=>p.string===m.string&&p.fret===m.fret));}
+ for(const m of markers){assert.equal(m.context,true);const note=Theory.getNoteAt(6-m.string,m.fret);assert.ok([9,11,0,2,4,5,8].includes(note));assert.equal(m.text,ctx.scale.noteToDegree[note]);assert.ok(!active.some(p=>p.string===m.string&&p.fret===m.fret));}
 });
 
 test('chromatic catalog has the intended chords and preserves applied seventh quality',()=>{

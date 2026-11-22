@@ -20,7 +20,7 @@ export function drawChordScaleBackground(board, context, activePositions, tuning
     for (const pos of Theory.getNotesOnFretboard(context.scale.noteToDegree, 15, context.scale.root, tuning)) {
         if (active.has(`${pos.string}:${pos.fret}`)) continue;
         board.setMarker(pos.string, pos.fret, {
-            color: '#fff', borderColor: '#ccc', textColor: '#bbb',
+            context: true,
             text: showNoteNames ? context.scale.noteSpelling[pos.noteIndex] : pos.label
         });
     }

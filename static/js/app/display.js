@@ -96,6 +96,7 @@ export function displayScale(scale) {
         const isRoot = state.showRelative ? (pos.noteIndex === originalRootIndex) : (pos.label === '1');
         state.fretboard.setMarker(pos.string, pos.fret, {
             color: colors.fill,
+            context: muted,
             borderColor: colors.border,
             rainbowBorder: false,
             text: getMarkerLabel(pos, displayScale.noteSpelling),
@@ -131,6 +132,8 @@ function displayScaleChord(chord, scale, parentRoot) {
 
     state.fretboard.clearMarkers();
 
+    state.fretboard.setOctaveRoot?.(MusicTheory.getNoteIndex(state.showScaleDegrees ? scale.root : chord.root));
+
     // Draw all scale tones as greyed-out background context (not in prog mode)
     if (state.mode !== 'prog') {
         const allScalePositions = getNotesOnActiveFretboard(
@@ -138,8 +141,7 @@ function displayScaleChord(chord, scale, parentRoot) {
         );
         for (const pos of allScalePositions) {
             state.fretboard.setMarker(pos.string, pos.fret, {
-                color: '#fff',
-                borderColor: '#ccc',
+                context: true,
                 text: state.showScaleDegrees
                     ? getMarkerLabel(pos, scale.noteSpelling)
                     : (state.showNoteNames ? getMarkerLabel(pos, scale.noteSpelling) : ''),
@@ -150,7 +152,6 @@ function displayScaleChord(chord, scale, parentRoot) {
 
     // Choose between scale degrees and chord intervals for labels
     const useScaleDegrees = state.showScaleDegrees;
-    state.fretboard.setOctaveRoot?.(MusicTheory.getNoteIndex(useScaleDegrees ? scale.root : chord.root));
     const chordNoteToDegree = useScaleDegrees
         ? (() => {
             const merged = {};
@@ -375,8 +376,7 @@ function displayCaged(root, shapeName) {
             continue;
         }
         state.fretboard.setMarker(pos.string, pos.fret, {
-            color: '#fff',
-            borderColor: '#ccc',
+            context: true,
             text: getMarkerLabel(pos, scale.noteSpelling),
             textColor: '#bbb'
         });

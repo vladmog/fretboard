@@ -1,4 +1,5 @@
 import {drawOctaveShading} from './octave-shading.js';
+import {contextMarkerColors} from './context-marker-colors.js';
 import {drawFretboardMovement} from './fretboard-movement.js';
 import { quarterTurnPoint } from './svg-quarter-turn.js';
 import { getNoteAt } from './music-theory.js';
@@ -452,7 +453,8 @@ export function createFretboard(container, config = {}) {
                 inputGroup.appendChild(group);
             }
         },
-        setMarker: (string, fret, options) => setMarker(fretboardConfig, string, fret, options),
+        setMarker: (string, fret, options = {}) => setMarker(fretboardConfig, string, fret, options.context
+            ? {...options, ...contextMarkerColors(string, fret, {...config, frets, root:shadingRoot ?? 0})} : options),
         setOctaveRoot,
         clearMarkers: () => clearMarkers(fretboardConfig),
         highlightString: string => {
