@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pitchColor,fretAtPosition} from '../static/js/core/octave-shading.js';
+import {pitchColor,fretAtPosition,octaveRange} from '../static/js/core/octave-shading.js';
 test('octave steps follow whole fret cells and actual string pitches',()=>{
  const positions=Array.from({length:16},(_,i)=>i*20);
  assert.equal(fretAtPosition(1,positions,15),1);
@@ -15,10 +15,10 @@ test('octave steps follow whole fret cells and actual string pitches',()=>{
 });
 
 test('each C-through-B octave has one shade, with a clear step at C',()=>{
- for(let octave=1;octave<=5;octave++){
+ for(let octave=2;octave<=5;octave++){
   const c=(octave+1)*12;
   for(let semitone=0;semitone<12;semitone++)assert.deepEqual(pitchColor(c+semitone),pitchColor(c));
-  if(octave>1)assert.notDeepEqual(pitchColor(c),pitchColor(c-1));
+  if(octave>2)assert.notDeepEqual(pitchColor(c),pitchColor(c-1));
  }
 });
 
@@ -32,9 +32,17 @@ test('root-relative bands change at each selected root',()=>{
  assert.notDeepEqual(pitchColor(62,2),pitchColor(61,2));
 });
 
-test('neutral stepped palette matches the approved preview',()=>{
- const shades=[133,157,182,206,231];
- shades.forEach((gray,i)=>assert.deepEqual(pitchColor((i+2)*12),[gray,gray,gray]));
- assert.deepEqual(pitchColor(12),[133,133,133]);
- assert.deepEqual(pitchColor(96),[231,231,231]);
+test('neutral stepped palette matches the approved visible guitar preview',()=>{
+ const shades=[157,182,206,231];
+ shades.forEach((gray,i)=>assert.deepEqual(pitchColor((i+3)*12),[gray,gray,gray]));
+});
+test('bass and guitar use the same approved visible endpoints for every root',()=>{
+ for(const bases of [[28,33,38,43],[40,45,50,55,59,64]])for(let root=0;root<12;root++){
+  const range=octaveRange(bases,15,root);
+  assert.deepEqual(pitchColor(Math.min(...bases)+1,root,...range),[157,157,157]);
+  assert.deepEqual(pitchColor(Math.max(...bases)+15,root,...range),[231,231,231]);
+  for(let octave=range[0];octave<range[1];octave++){
+   assert.ok(pitchColor((octave+1)*12+root,root,...range)[0]>pitchColor(octave*12+root,root,...range)[0]);
+  }
+ }
 });
