@@ -919,6 +919,7 @@ function createIntervalTrainingGame(config) {
             toggle.addEventListener('change', () => {
                 settings.relativeToPreviousAnswer = toggle.checked;
                 saveSettings();
+                updateRootAvailability();
             });
             label.append(toggle, ' Relative to previous answer');
             const hint = document.createElement('p');
@@ -1307,6 +1308,18 @@ function createIntervalTrainingGame(config) {
         });
 
         rootGroup.appendChild(rootChecks);
+        const rootHint=document.createElement('p');
+        rootHint.className='settings-hint';
+        rootHint.textContent='Disabled while Relative to previous answer is on: each answer sets the next starting note.';
+        rootGroup.appendChild(rootHint);
+        function updateRootAvailability(){
+            const disabled=settings.relativeToPreviousAnswer===true&&!settings.gameMode.endsWith('-builder');
+            rootCheckboxes.forEach(cb=>cb.disabled=disabled);
+            selectAllRoot.disabled=disabled;deselectAllRoot.disabled=disabled;
+            rootChecks.style.opacity=disabled?'0.45':'';
+            rootHint.hidden=!disabled;
+        }
+        updateRootAvailability();
         modalBody.appendChild(rootGroup);
 
         // Clear stats button
