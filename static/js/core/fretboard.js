@@ -1,3 +1,4 @@
+import {drawOctaveShading} from './octave-shading.js';
 import {drawFretboardMovement} from './fretboard-movement.js';
 import { quarterTurnPoint } from './svg-quarter-turn.js';
 import { getNoteAt } from './music-theory.js';
@@ -198,6 +199,8 @@ export function createFretboard(container, config = {}) {
         }, styles.fretboard);
         bgGroup.appendChild(bg);
     }
+
+    if(config.octaveShading)drawOctaveShading(bgGroup,{midiBases:config.midiBases,frets,padding,stringSpacing,totalLength,fretPositions,isVertical});
 
     // Draw nut
     if (isVertical) {

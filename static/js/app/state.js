@@ -13,6 +13,7 @@ import * as ChordProgressions from '../core/progressions.js';
 export const state = {
     fretboardTapAction: 'rotate',
     inversionScrubbing: true,
+    octaveShading: true,
     instrument: 'guitar',  // 'guitar' or 'bass'
     mode: 'scale',          // 'scale', 'chord', 'interval', 'caged', 'modes', 'prog', 'f.chord', 'f.scale', or 'games'
     root: 'C',
@@ -198,4 +199,12 @@ export function loadNoteNames() {
 export function saveNoteNames() {
     try { localStorage.setItem(NOTE_NAMES_STORAGE_KEY, String(state.showNoteNames)); }
     catch { /* Label switching still works without storage. */ }
+}
+
+export function loadOctaveShading(){
+    try {state.octaveShading=localStorage.getItem('fretboard-octave-shading')!=='false';}
+    catch {state.octaveShading=true;}
+}
+export function saveOctaveShading(){
+    try {localStorage.setItem('fretboard-octave-shading',String(state.octaveShading));}catch {}
 }

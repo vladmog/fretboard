@@ -104,7 +104,7 @@ function renderBoards() {
         // Spread horizontal frets across the row without stretching note circles.
         const boardHeight = (tuning.length - 1) * 48 + 100;
         const fretSpacing = vertical ? 70 : Math.max(70, (host.clientWidth / Math.max(1, host.clientHeight) * boardHeight - 100) / 15);
-        const board = createFretboard(host, { tuning, frets: 15, vertical, stringSpacing: 48, markerScale: 1.35, fretSpacing });
+        const board = createFretboard(host, { tuning, midiBases:getInstrumentMidiBases(), octaveShading:state.octaveShading, frets: 15, vertical, stringSpacing: 48, markerScale: 1.35, fretSpacing });
         registerTapBoard(host, board);
         host.querySelector('svg').setAttribute('role', 'img');
         const draw = () => {
