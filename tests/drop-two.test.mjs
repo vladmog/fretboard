@@ -32,3 +32,15 @@ for(const instrument of ['guitar','bass'])test(`${instrument}: all requested sev
   }
  }
 });
+
+test('movement starts exactly one octave above the dropped bass at a visible position',async()=>{
+ const {dropTwoMovement}=await import('../static/js/core/drop-two.js');
+ for(const bases of [[40,45,50,55,59,64],Theory.BASS_STRING_MIDI_BASES]){
+  const tuning=bases.length===4?Theory.BASS_TUNING:Theory.STANDARD_TUNING;
+  for(const root of Theory.CHROMATIC_NOTES)for(const type of ['maj','min','maj7','min7','7','dim7','min7b5']){
+   const shapes=getChordVoicings(Theory.buildChord(root,type),tuning,bases,{voicing:'drop2'});
+   assert.ok(shapes.length);
+   for(const shape of shapes){const m=dropTwoMovement(shape,bases);assert.ok(m);assert.equal(m.source.midi,m.destination.midi+12);assert.equal(bases[bases.length-m.source.string]+m.source.fret,m.source.midi);assert.ok(m.source.fret>=0&&m.source.fret<=15);assert.equal(m.destination.midi,Math.min(...shape.positions.map(p=>p.midi)));}
+  }
+ }
+});

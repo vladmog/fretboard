@@ -1056,6 +1056,7 @@ export {
     STANDARD_TUNING,
     BASS_TUNING,
     BASS_STRING_MIDI_BASES,
+    STRING_MIDI_BASES,
     CAGED_SHAPES,
     MODES,
     getNoteIndex,

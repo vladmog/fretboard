@@ -12,7 +12,7 @@ test('scale-degree toggle changes chord labels without changing chord colors', (
     let markers=[];
     const state={mode:'scale',showScaleDegrees:false,showNoteNames:false,fretboard:{clearMarkers(){markers=[];},setMarker(string,fret,options){markers.push({string,fret,...options});}}};
     const context=vm.createContext({getMarkerColor,state,MusicTheory,RotationToggle:{applyCurrentRotation(){}},updateInfoPanel(){},
-        renderTriadControls:()=>null,updateDisplay(){},
+        showDropTwoMovement(){},getTriadPreferences:()=>({}),renderTriadControls:()=>null,updateDisplay(){},
         getNotesOnActiveFretboard:MusicTheory.getNotesOnFretboard,
         getMarkerLabel:pos=>pos.label});
     vm.runInContext(renderer,context);

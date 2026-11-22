@@ -1,4 +1,5 @@
-import { renderTriadControls } from './triad-shapes.js';
+import {showDropTwoMovement} from './drop-two-overlay.js';
+import { renderTriadControls, getTriadPreferences } from './triad-shapes.js';
 import { positionCircle } from './circle-order.js';
 import { getMarkerColor } from './marker-colors.js';
 import { getProgressionScale } from './progression-context.js';
@@ -221,6 +222,8 @@ function displayScaleChord(chord, scale, parentRoot) {
             });
         }
     }
+
+    showDropTwoMovement(state.fretboard,shape,getTriadPreferences().voicing);
 
     // Apply current rotation to newly created markers
     RotationToggle.applyCurrentRotation();

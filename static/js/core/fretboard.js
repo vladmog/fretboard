@@ -1,3 +1,4 @@
+import {drawFretboardMovement} from './fretboard-movement.js';
 import { quarterTurnPoint } from './svg-quarter-turn.js';
 import { getNoteAt } from './music-theory.js';
 /**
@@ -418,6 +419,7 @@ export function createFretboard(container, config = {}) {
     // Return API
     return {
         isVertical,
+        showNoteMovement:(source,destination)=>drawFretboardMovement(markerGroup,(string,fret)=>getMarkerPosition(fretboardConfig,string,fret),source,destination,15*fretboardConfig.markerScale),
         positionAt,
         showTapMarker: (string, fret) => {
             const selector = `.marker[data-string="${string}"][data-fret="${fret}"]`;

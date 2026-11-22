@@ -1,10 +1,11 @@
+import {showDropTwoMovement} from './drop-two-overlay.js';
 import { songShape } from '../core/song-shape.js';
 import { getMarkerColor } from './marker-colors.js';
 import { getChordScaleContext, drawChordScaleBackground } from './chord-scale-context.js';
 import * as MusicTheory from '../core/music-theory.js';
 import * as RotationToggle from './rotation-toggle.js';
 import { state, getInstrumentTuning } from './state.js';
-import { renderTriadControls } from './triad-shapes.js';
+import { renderTriadControls, getTriadPreferences } from './triad-shapes.js';
 import { inversionName } from '../core/chord-voicings.js';
 
 export function renderChordFretboard(chord, refresh) {
@@ -31,6 +32,8 @@ export function renderChordFretboard(chord, refresh) {
             textColor: colors.text
         });
     }
+
+    showDropTwoMovement(state.fretboard,triad,saved?state.songPreview?.filters?.voicing:getTriadPreferences().voicing);
 
     // Apply current rotation to newly created markers
     RotationToggle.applyCurrentRotation();
