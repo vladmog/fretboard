@@ -430,7 +430,7 @@ export function createFretboard(container, config = {}) {
     // Return API
     return {
         isVertical,
-        showNoteMovement:(source,destination,options)=>drawFretboardMovement(markerGroup,(string,fret)=>getMarkerPosition(fretboardConfig,string,fret),source,destination,15*fretboardConfig.markerScale,options),
+        showNoteMovement:(source,destination,options)=>drawFretboardMovement(markerGroup,(string,fret)=>getMarkerPosition(fretboardConfig,string,fret),source,destination,15*fretboardConfig.markerScale,{textRotation:fretboardConfig.markerTextRotation,...options}),
         positionAt,
         showTapMarker: (string, fret) => {
             const selector = `.marker[data-string="${string}"][data-fret="${fret}"]`;

@@ -44,7 +44,8 @@ function paintBoard(){
     board?.clearMarkers();
     if(!hear&&store.settings.limitDistance&&previousQuestion)board?.showNoteMovement(previousQuestion,position,{
         className:'drill-note-movement',originClass:'drill-previous-note',
-        label:'Previous question note, arrow to current question note'
+        originText:getNoteName(previousQuestion.midi%12),
+        label:`Previous question note ${getNoteName(previousQuestion.midi%12)}, arrow to current question note`
     });
     if(hear&&reference)board?.setMarker(reference.string,reference.fret,{text:getNoteName(reference.midi%12),color:'#333',borderColor:'#111',textColor:'#fff'});
     if(!hear||solved)board?.setMarker(position.string,position.fret,{text:solved?getNoteName(position.midi%12):'',color:solved?'#32CD32':'#333',borderColor:'#111',textColor:solved?'#111':'#fff'});
