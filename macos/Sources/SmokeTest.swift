@@ -124,7 +124,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
         }
         if([...document.querySelectorAll('.degree-counting-answer')].map(e=>e.textContent).join('')!==answers.join(''))throw Error('Missing completed pattern');
         game.advance();if(document.querySelectorAll('.degree-counting-answer').length!==4||[...document.querySelectorAll('.degree-counting-answer')].some(e=>e.textContent!=='?'))throw Error('Pattern did not clear');
-        const body=document.createElement('div');game.renderSettings(body);const select=body.querySelector('select');if(select.value!=='patterns')throw Error('Mode not saved');
+        const body=document.createElement('div');game.renderSettings(body);const select=body.querySelector('select[aria-label="Degree counting mode"]');if(select.value!=='patterns')throw Error('Mode not saved');
         const textarea=body.querySelector('textarea');textarea.value='1 4 5\n5 3 1';textarea.dispatchEvent(new Event('change'));if(game.configuration.get().customPatterns.length!==2)throw Error('Custom patterns not saved');
         localStorage.setItem('fretboard-gauntlet-settings',JSON.stringify({sequence:[{game:'scale-degree-counting',seconds:60}]}));
         picker.value='gauntlet';picker.dispatchEvent(new Event('change',{bubbles:true}));
