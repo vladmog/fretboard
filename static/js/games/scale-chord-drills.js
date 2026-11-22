@@ -1,3 +1,4 @@
+import {renderCircleLayoutSetting} from './circle-layout.js';
 import {createChordDrillVoice} from './chord-drill-voice.js';
 import {chordRootInput} from './chord-root-input.js';
 import {sameSpelling} from '../core/note-drag.js';
@@ -95,7 +96,7 @@ function round(){
  const workspace=el('div','','scale-chord-drill-workspace');
  root.append(counter,prompt);
  if(rootPending){
-  rootControl=chordRootInput(store.settings.rootInput==='spelling',answerRoot);
+  rootControl=chordRootInput(store.settings.rootInput==='spelling',answerRoot,store.settings);
   root.append(el('p','Chord root first','scale-chord-root-stage'));workspace.append(rootControl.element);
  }
  workspace.append(answers);
@@ -131,6 +132,7 @@ function renderSettings(body){
  for(const [value,name]of Object.entries(CHORD_SIZES)){const o=el('option',name);o.value=value;select.append(o);}
  select.value=String(store.settings.size);label.append(select);body.append(label);
  const changed=()=>{store.save();if(active){setAwaitingAdvance(false);round();}else renderTitlePage();};
+ renderCircleLayoutSetting(body,store.settings,()=>store.save(),()=>rootControl?.updateLayout());
  select.addEventListener('change',()=>{store.settings.size=Number(select.value);changed();});
  const rootLabel=el('label','Include scale root and answer chord root first','game-setting-label'),rootToggle=el('input');rootToggle.type='checkbox';rootToggle.checked=store.settings.askRoot;rootLabel.prepend(rootToggle);body.append(rootLabel);
  rootToggle.addEventListener('change',()=>{store.settings.askRoot=rootToggle.checked;changed();renderSettings(body);});

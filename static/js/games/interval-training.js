@@ -1,3 +1,4 @@
+import {registerCircleLayout,renderCircleLayoutSetting,circleSlot} from './circle-layout.js';
 import {retireQuestionView} from './question-view.js';
 import {renderChordSizes,chordSizeName,selectedChordSize} from './scale-chord-settings.js';
 import { readGameSettings, writeGameSettings } from './settings-context.js';
@@ -417,7 +418,7 @@ function createIntervalTrainingGame(config) {
             if (!GameSession.isAwaitingAdvance()) return false;
             GameSession.setAwaitingAdvance(false); nextQuestion(); return true;
         });
-        api.referenceCross.update(settings.showReferenceCross, settings.freeReferenceCross, MusicTheory.getNoteIndex(q.scaleRoot));
+        api.referenceCross.update(settings.showReferenceCross, settings.freeReferenceCross, circleSlot(MusicTheory.getNoteIndex(q.scaleRoot),settings));
     }
 
     function paintScaleChordCircle() {
@@ -722,6 +723,7 @@ function createIntervalTrainingGame(config) {
 
         container.appendChild(svg);
 
+        registerCircleLayout(svg,noteGroups,center,settings);
         return { noteGroups, questionGroup, svg, center, size };
     }
 
@@ -823,6 +825,7 @@ function createIntervalTrainingGame(config) {
 
     function renderSettings(modalBody) {
         modalBody.innerHTML = '';
+        renderCircleLayoutSetting(modalBody,settings,saveSettings,updateReferenceCross);
         renderAnnouncementOrder(modalBody, settings, saveSettings);
         const strictLabel=document.createElement('label');strictLabel.className='game-setting-label';
         const strictToggle=document.createElement('input');strictToggle.type='checkbox';strictToggle.checked=settings.strictAccidentals===true;

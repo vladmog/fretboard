@@ -1,3 +1,4 @@
+import {circleAngle,renderCircleLayoutSetting} from './circle-layout.js';
 import {degreePatternQuestions,sanitizeDegreeSettings} from '../core/degree-patterns.js';
 import {renderDegreePatternSettings} from './degree-pattern-settings.js';
 import {createIntervalVoice} from './interval-voice.js';
@@ -73,7 +74,7 @@ function paintCircle(){
         if(store.settings.showColors&&degree){const colors=getIntervalColor(String(degree));node.style.background=degree===1?'#000':colors.fill;node.style.borderColor=colors.border;node.style.color=degree===1?'#fff':colors.text;}
         const accepted=question.answers.slice(0,index).includes(letter);
         if(accepted||feedback?.pitch===pitch){const correct=accepted||feedback.correct;node.style.background=correct?'#32CD32':'#ed5353';node.style.borderColor=correct?'#167326':'#a31515';node.style.color='#111';}
-        const angle=(pitch*30-90)*Math.PI/180;node.style.left=`${50+39*Math.cos(angle)}%`;node.style.top=`${50+39*Math.sin(angle)}%`;
+        const angle=circleAngle(pitch,store.settings);node.style.left=`${50+39*Math.cos(angle)}%`;node.style.top=`${50+39*Math.sin(angle)}%`;
         if(natural[pitch]){node.type='button';node.setAttribute('aria-label',natural[pitch]);node.addEventListener('click',()=>{if(solved)advance();else answer(pitch);});}
         else node.setAttribute('aria-hidden','true');
         circle.append(node);
@@ -85,6 +86,7 @@ export default {configuration,continueRound:round,startRound(){loadSettings();co
 function renderSettings(body){
     body.replaceChildren();
     sanitizeDegreeSettings(store.settings);
+    renderCircleLayoutSetting(body,store.settings,()=>store.save(),paintCircle);
     renderDegreePatternSettings(body,store.settings,()=>store.save(),()=>{renderTitlePage();renderSettings(body);});
     for(const [key,title] of [['showColors','Show colors'],['showLabels','Show note labels'],['showDegrees','Show degree labels']]){
         const label=el('label','','note-region-limit-toggle'),input=el('input');input.type='checkbox';input.checked=store.settings[key];

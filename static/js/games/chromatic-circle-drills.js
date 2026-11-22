@@ -1,3 +1,4 @@
+import {registerCircleLayout,renderCircleLayoutSetting,circleSlot} from './circle-layout.js';
 import { readGameSettings, writeGameSettings } from './settings-context.js';
 import { beginObservedRound } from './round-observer.js';
 import { routeNextRound } from './round-routing.js';
@@ -293,6 +294,7 @@ export default (function() {
 
         container.appendChild(svg);
 
+        registerCircleLayout(svg,noteGroups,center,settings);
         return { noteGroups, questionGroup, svg, center, size };
     }
 
@@ -357,6 +359,7 @@ export default (function() {
 
     function renderSettings(modalBody) {
         modalBody.innerHTML = '';
+        renderCircleLayoutSetting(modalBody,settings,saveSettings);
 
         // Game Mode
         const modeGroup = document.createElement('div');

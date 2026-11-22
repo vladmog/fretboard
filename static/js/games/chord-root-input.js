@@ -1,14 +1,15 @@
+import {circleSlot} from './circle-layout.js';
 import {NATURAL_PITCHES,angularDelta,dragAccidental,spelledNatural} from '../core/note-drag.js';
 const CHROMATIC=['C','C♯ / D♭','D','D♯ / E♭','E','F','F♯ / G♭','G','G♯ / A♭','A','A♯ / B♭','B'];
-export function chordRootInput(strict,onAnswer){
+export function chordRootInput(strict,onAnswer,settings={}){
  const host=document.createElement('div');host.className='chord-root-input';
  const hint=document.createElement('p');hint.textContent=strict?'Tap a natural note. Drag clockwise to sharpen, counterclockwise to flatten. Each 30° step is one accidental; two steps makes a double.':'Choose the chord root, or play it on your instrument.';
  const circle=document.createElement('div');circle.className='chord-root-circle';circle.setAttribute('aria-label','Chord root');
  const preview=document.createElement('output');preview.className='chord-root-preview';preview.textContent='?';preview.setAttribute('aria-live','polite');circle.append(preview);
- let disposed=false;
+ let disposed=false;const placements=[];
  const add=(pitch,label,letter)=>{
   const b=document.createElement('button');b.type='button';b.className='chord-root-note';b.textContent=label;b.setAttribute('aria-label',label);b.dataset.pitch=pitch;
-  const place=p=>{const a=(p*30-90)*Math.PI/180;b.style.left=`${50+39*Math.cos(a)}%`;b.style.top=`${50+39*Math.sin(a)}%`;};place(pitch);
+  const place=p=>{const a=((circleSlot(pitch,settings)+(p-pitch))*30-90)*Math.PI/180;b.style.left=`${50+39*Math.cos(a)}%`;b.style.top=`${50+39*Math.sin(a)}%`;};place(pitch);placements.push(()=>place(pitch));
   if(!strict)b.addEventListener('click',()=>{if(!disposed)onAnswer(pitch);});
   else{
    let gesture=null;
@@ -29,5 +30,5 @@ export function chordRootInput(strict,onAnswer){
  if(strict)for(const [letter,pitch]of Object.entries(NATURAL_PITCHES))add(pitch,letter,letter);
  else CHROMATIC.forEach((label,pitch)=>add(pitch,label));
  host.append(hint,circle);
- return {element:host,destroy(){disposed=true;host.remove();}};
+ return {element:host,updateLayout(){placements.forEach(place=>place());},destroy(){disposed=true;host.remove();}};
 }

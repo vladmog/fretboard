@@ -1,3 +1,4 @@
+import {registerCircleLayout,renderCircleLayoutSetting,circleSlot} from './circle-layout.js';
 import {repeatMatrixQuestion} from './matrix-repeat.js';
 import { beginObservedRound } from './round-observer.js';
 import { routeNextRound } from './round-routing.js';
@@ -350,6 +351,7 @@ export function createMatrixGame(config) {
         }
 
         container.appendChild(svg);
+        registerCircleLayout(svg,nodeGroups,center,settings);
         return { svg, nodeGroups };
     }
 
@@ -483,6 +485,7 @@ export function createMatrixGame(config) {
 
     function renderSettings(modalBody) {
         modalBody.innerHTML = '';
+        renderCircleLayoutSetting(modalBody,settings,saveSettings);
 
         addSelectSetting(modalBody, 'Matrix Size',
             MATRIX_SIZES.map(n => ({ value: n, text: `${n}x${n}` })),

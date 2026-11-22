@@ -1,3 +1,4 @@
+import {circleAngle,renderCircleLayoutSetting} from './circle-layout.js';
 import {createFretboardInversions,renderInversionSettings} from './fretboard-inversions.js';
 import {sanitizeInversionSettings} from '../core/fretboard-inversions.js';
 import {hearPlayCandidates} from '../core/hear-play-target.js';
@@ -60,7 +61,7 @@ function paintCircle(){
     for(let pitch=0;pitch<12;pitch++){
         const isAnswer=solved&&pitch===position.midi%12;
         const b=el('button',(store.settings.showLabels||isAnswer)?names[pitch].replace(' / ','\n'):'','fret-identify-note');b.type='button';
-        const angle=(pitch*30-90)*Math.PI/180;
+        const angle=circleAngle(pitch,store.settings);
         b.style.left=`${50+39*Math.cos(angle)}%`;b.style.top=`${50+39*Math.sin(angle)}%`;
         b.style.background=isAnswer?'#32CD32':pitch%2?'#777':'#000';
         if(isAnswer){b.style.borderColor='#167326';b.style.color='#111';}
@@ -128,6 +129,7 @@ function renderSettings(body){
         select.addEventListener('change',()=>{store.settings.mode=select.value;store.save();renderTitlePage();renderSettings(body);});label.append(select);body.append(label);
         if(isInversions()){renderInversionSettings(body,store.settings,()=>{store.save();inversionGame.refreshSettings();},instrument,()=>renderSettings(body));return;}
     }
+    renderCircleLayoutSetting(body,store.settings,()=>store.save(),paintCircle);
     if(hear){
         for(const [key,title,max,min] of [['maxFrets','Maximum fret distance',15,1],['maxStrings','Maximum string distance',5,0]]){
             const label=el('label',title+' ','note-region-distance'),input=el('input');input.type='number';input.min=String(min);input.max=String(max);input.value=String(store.settings[key]);input.setAttribute('aria-label',title);
