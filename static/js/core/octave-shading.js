@@ -1,6 +1,9 @@
 import {STRING_MIDI_BASES} from './music-theory.js';
 // One shade per octave measured from the selected root, shared by guitar and bass.
-export function pitchGray(midi,root=0){return Math.max(80,Math.min(240,80+(Math.floor((midi-root)/12)-2)*40));}
+export function pitchColor(midi,root=0){
+    const octave=Math.floor((midi-root)/12);
+    return octave%2===0 ? [206,200,189] : [232,228,219];
+}
 export function fretAtPosition(position,fretPositions,frets){
     let fret=1;
     while(fret<frets&&position>fretPositions[fret])fret++;
@@ -16,8 +19,8 @@ export function drawOctaveShading(group,{midiBases=STRING_MIDI_BASES,frets,paddi
         const row=Math.max(0,Math.min(midiBases.length-1,Math.round((y+.5-10)/stringSpacing)));
         const base=midiBases[isVertical?row:midiBases.length-1-row];
         for(let x=0;x<width;x++){
-            const gray=pitchGray(base+offsets[x],root),i=(y*width+x)*4;
-            pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=gray;pixels.data[i+3]=255;
+            const color=pitchColor(base+offsets[x],root),i=(y*width+x)*4;
+            pixels.data[i]=color[0];pixels.data[i+1]=color[1];pixels.data[i+2]=color[2];pixels.data[i+3]=255;
         }
     }
     context.putImageData(pixels,0,0);
