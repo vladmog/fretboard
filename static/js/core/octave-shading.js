@@ -2,7 +2,7 @@ import {STRING_MIDI_BASES} from './music-theory.js';
 // One shade per octave measured from the selected root, shared by guitar and bass.
 export function pitchColor(midi,root=0){
     const octave=Math.floor((midi-root)/12);
-    return octave%2===0 ? [206,200,189] : [232,228,219];
+    return octave%2===0 ? [203,203,203] : [231,231,231];
 }
 export function fretAtPosition(position,fretPositions,frets){
     let fret=1;

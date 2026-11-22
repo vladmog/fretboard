@@ -32,8 +32,8 @@ test('root-relative bands change at each selected root',()=>{
  assert.notDeepEqual(pitchColor(62,2),pitchColor(61,2));
 });
 
-test('B1 warm alternates the exact preview palette every octave',()=>{
- assert.deepEqual(pitchColor(48),[206,200,189]);
- assert.deepEqual(pitchColor(60),[232,228,219]);
+test('B1 neutral alternates the exact preview palette every octave',()=>{
+ assert.deepEqual(pitchColor(48),[203,203,203]);
+ assert.deepEqual(pitchColor(60),[231,231,231]);
  assert.deepEqual(pitchColor(72),pitchColor(48));
 });
