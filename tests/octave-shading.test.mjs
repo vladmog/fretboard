@@ -1,14 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pitchGray,interpolatedOpenPitch} from '../static/js/core/octave-shading.js';
-test('pitch shading interpolates between strings and keeps identical pitches the same shade',()=>{
- const guitar=[40,45,50,55,59,64],bass=[28,33,38,43];
- assert.equal(interpolatedOpenPitch(guitar,1.5),47.5);
- assert.equal(interpolatedOpenPitch(guitar,3.5),57);
- assert.equal(interpolatedOpenPitch(guitar,0)+12,interpolatedOpenPitch(bass,2)+14);
- assert.equal(pitchGray(52),pitchGray(interpolatedOpenPitch(guitar,2)+2));
- assert.ok(pitchGray(60)-pitchGray(48)>=40);
- assert.ok(Math.abs(interpolatedOpenPitch(guitar,.999)-interpolatedOpenPitch(guitar,1.001))<.02);
- assert.equal(interpolatedOpenPitch(guitar,-1),40);
- assert.equal(interpolatedOpenPitch(guitar,9),64);
+import {pitchGray,fretAtPosition} from '../static/js/core/octave-shading.js';
+test('octave steps follow whole fret cells and actual string pitches',()=>{
+ const positions=Array.from({length:16},(_,i)=>i*20);
+ assert.equal(fretAtPosition(1,positions,15),1);
+ assert.equal(fretAtPosition(20,positions,15),1);
+ assert.equal(fretAtPosition(21,positions,15),2);
+ assert.equal(fretAtPosition(299,positions,15),15);
+ // A string: B at fret 2, C at fret 3. Entire cells share one shade.
+ assert.equal(pitchGray(45+fretAtPosition(21,positions,15)),pitchGray(47));
+ assert.equal(pitchGray(45+fretAtPosition(39,positions,15)),pitchGray(47));
+ assert.equal(pitchGray(45+fretAtPosition(41,positions,15)),pitchGray(48));
+ assert.equal(pitchGray(48)-pitchGray(47),40);
+});
+
+test('each C-through-B octave has one shade, with a clear step at C',()=>{
+ for(let octave=1;octave<=5;octave++){
+  const c=(octave+1)*12;
+  for(let semitone=0;semitone<12;semitone++)assert.equal(pitchGray(c+semitone),pitchGray(c));
+  if(octave>1)assert.equal(pitchGray(c)-pitchGray(c-1),40);
+ }
 });
