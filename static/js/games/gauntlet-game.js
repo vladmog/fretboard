@@ -57,9 +57,9 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
         if (!active) return;
         const now=clock();
         const elapsed=Math.max(0,(now-lastTick)/1000); lastTick=now;
-        if (!hiddenPause() && !settingsOpen) row().played=Math.min(row().seconds,row().played+(document.hidden?Math.min(2,elapsed):elapsed));
-        if (remaining) remaining.textContent=`${hiddenPause() || settingsOpen ? 'Paused · ' : ''}${durationText(Math.ceil(row().seconds-row().played))}`;
-        if (row().played>=row().seconds) nextSegment();
+        if (!hiddenPause() && !settingsOpen) row().played=Math.min(testing?Infinity:row().seconds,row().played+(document.hidden?Math.min(2,elapsed):elapsed));
+        if (remaining) remaining.textContent=`${hiddenPause() || settingsOpen ? 'Paused · ' : ''}${testing ? `Untimed · ${durationText(row().played)}` : durationText(Math.ceil(row().seconds-row().played))}`;
+        if (!testing && row().played>=row().seconds) nextSegment();
     }
     function visibility() { lastTick=clock(); }
     // Opening settings pauses the clock instead of consuming practice time.
@@ -75,7 +75,7 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
         current=games[item.game];
         restoreConfiguration=enterGameConfiguration(current,item.settings);
         observeRounds(event => {
-            if (!active || hiddenPause() || settingsOpen || row().played+(clock()-lastTick)/1000>=row().seconds) return;
+            if (!active || hiddenPause() || settingsOpen || (!testing && row().played+(clock()-lastTick)/1000>=row().seconds)) return;
             if (event.type==='presented') row().presented++;
             else { row().answered++; if(event.correct) row().correct++; }
         });
@@ -83,7 +83,7 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
         const started=current.startRound();
         if (started===false || row().presented===0) { row().unavailable=true; nextSegment(); return; }
         status.replaceChildren(el('span',`${testing?'Test':`${index+1}/${plan.length}`} · ${item.name || getNames()[item.game]}`));
-        remaining=el('strong',durationText(item.seconds));
+        remaining=el('strong',testing?'Untimed · 0:00':durationText(item.seconds));
         status.append(remaining,button(testing?'Back to editor':'End',()=>{tick(); if(active) finish();}));
     }
     function start(testStep) {
@@ -215,7 +215,7 @@ export function createGauntletGame(games, getNames, clock = () => performance.no
     }
     function renderTitlePage() {
         cleanup();store.load();
-        const root=el('div','','gauntlet-page');root.append(el('h1','Gauntlet'),el('p','Choose the order and minutes for each game. Use Test to try one step directly. Each entry has its own Settings button; repeated games can use different configurations. The timer switches games automatically and pauses while game settings are open or the app is hidden without locked-screen practice.'));
+        const root=el('div','','gauntlet-page');root.append(el('h1','Gauntlet'),el('p','Choose the order and minutes for each game. Use Test to practice one step without a time limit until you return to the editor. Each entry has its own Settings button; repeated games can use different configurations. The timer switches games automatically and pauses while game settings are open or the app is hidden without locked-screen practice.'));
         root.append(button('Start gauntlet',start));editor(root);
         if(store.settings.lastReport.length) root.append(button('Last results',()=>renderReport(store.settings.lastReport)));
         content().replaceChildren(root);

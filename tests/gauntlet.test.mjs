@@ -88,7 +88,11 @@ test('Test runs only the selected step with its settings and returns without rep
  const saved=JSON.parse(app.data.get('fretboard-gauntlet-settings'));saved.lastReport=[{game:'a',correct:3}];app.data.set('fretboard-gauntlet-settings',JSON.stringify(saved));
  app.game.renderTitlePage();const before=JSON.parse(app.data.get('fretboard-gauntlet-settings')||'{}');
  app.find(app.content,'Test')[1].events.click();assert.deepEqual(app.starts,['b']);assert.deepEqual(modes,['second']);
- app.advance(6000);assert.deepEqual(settings,{mode:'normal'});assert.deepEqual(app.starts,['b']);
+ app.advance(3600000);assert.deepEqual(settings,{mode:'second'});assert.deepEqual(app.starts,['b']);
+ app.game.handleNoteKey(0);app.game.advance();app.game.handleNoteKey(0);
+ assert.equal(app.find(app.panel,'Untimed · 60:00').length,1);
+ app.find(app.panel,'Back to editor').at(-1).events.click();
+ assert.deepEqual(settings,{mode:'normal'});
  assert.equal(app.find(app.content,'Start gauntlet').length,1);assert.deepEqual(app.report(),before.lastReport||[]);
  assert.deepEqual(JSON.parse(app.data.get('fretboard-gauntlet-settings')).sequence,before.sequence);
  app.find(app.content,'Test')[1].events.click();app.find(app.panel,'Back to editor').at(-1).events.click();
