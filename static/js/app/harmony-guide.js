@@ -14,13 +14,14 @@ export function getHarmonicFunction(scaleType, degree) {
     };
 }
 
-export function annotateChordButton(button, scaleType, chord) {
+export function annotateChordButton(button, scaleType, chord, useEmojis = false) {
     const info = getHarmonicFunction(scaleType, chord.degree);
     if (!info) return;
     button.classList.add('has-function');
     const badge = document.createElement('span');
     badge.className = `function-badge function-${info.family}`;
-    badge.textContent = info.short;
+    badge.textContent = useEmojis ? (info.emoji ?? info.short) : info.short;
+    badge.classList.toggle('function-emoji', useEmojis && Boolean(info.emoji));
     badge.title = `${info.degreeName} · ${info.name}. ${info.qualification}`;
     button.title = `${chord.numeral}: ${info.degreeName} · ${info.name}. ${info.qualification}`;
     button.setAttribute('aria-label', `${chord.symbol} ${chord.numeral}, ${info.degreeName}, ${info.name}`);

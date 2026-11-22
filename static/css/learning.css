@@ -3,6 +3,7 @@
 .scale-chord-item.has-function .numeral { width: 2.75rem; }
 .scale-chord-item.has-function .chord-name { min-width: 0; overflow-wrap: anywhere; }
 .function-badge { margin-left: auto; flex-shrink: 0; padding: 0.125rem 0.25rem; border: 1px solid #555; color: #111; font-size: 0.625rem; line-height: 1.2; }
+.function-badge.function-emoji { font-size: 1rem; line-height: 1.2; background: transparent; border-color: transparent; }
 .function-tonic { background: #ff9c9c; }
 .function-predominant { background: #8bd9e7; }
 .function-dominant { background: #88dca2; }

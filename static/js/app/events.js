@@ -10,7 +10,7 @@ import { restoreProgressionKey } from './chord-key.js';
 import * as MusicTheory from '../core/music-theory.js';
 import * as ChordProgressions from '../core/progressions.js';
 import * as Sound from './instrument-sound.js';
-import { getProgressionKey, getResolvedFavorites, isFindMode, saveInversionScrubbing, saveOctaveShading, saveTapAction, saveNoteNames, saveInstrument, saveFavorites, state } from './state.js';
+import { getProgressionKey, getResolvedFavorites, isFindMode, saveInversionScrubbing, saveHarmonicFunctionEmojis, saveOctaveShading, saveTapAction, saveNoteNames, saveInstrument, saveFavorites, state } from './state.js';
 import { updateDisplay, updateRelToggleVisibility } from './display.js';
 import { addChordToList, clearChordList, renderChordList, renderScaleChords } from './chord-list.js';
 import { addFindResultToChordList, clearFindMarkers, renderFindScaleChords } from './find-mode.js';
@@ -21,6 +21,9 @@ import { setMode, updateTypeDropdown } from './controls.js';
  * Initialize event listeners
  */
 export function initEventListeners({ onInstrumentChange } = {}) {
+    const functionToggle=document.getElementById('harmonic-function-emojis');
+    functionToggle.checked=state.harmonicFunctionEmojis;
+    functionToggle.addEventListener('change',()=>{state.harmonicFunctionEmojis=functionToggle.checked;saveHarmonicFunctionEmojis();renderScaleChords();});
     const octaveToggle=document.getElementById('octave-shading');
     octaveToggle.checked=state.octaveShading;
     octaveToggle.addEventListener('change',()=>{state.octaveShading=octaveToggle.checked;saveOctaveShading();onInstrumentChange?.();});

@@ -1,9 +1,9 @@
 {
   "degrees": ["Tonic", "Supertonic", "Mediant", "Subdominant", "Dominant", "Submediant", "Leading tone"],
   "families": {
-    "tonic": {"short": "T", "name": "Tonic", "meaning": "Home and resolution; iii and vi can prolong tonic, depending on context."},
-    "predominant": {"short": "PD", "name": "Predominant", "meaning": "Motion away from home, often preparing the dominant. Also called the subdominant family."},
-    "dominant": {"short": "D", "name": "Dominant", "meaning": "Tension and a tendency to resolve to tonic."},
+    "tonic": {"short": "T", "emoji": "🏠", "name": "Tonic", "meaning": "Home and resolution; iii and vi can prolong tonic, depending on context."},
+    "predominant": {"short": "PD", "emoji": "🚗", "name": "Predominant", "meaning": "Motion away from home, often preparing the dominant. Also called the subdominant family."},
+    "dominant": {"short": "D", "emoji": "😬", "name": "Dominant", "meaning": "Tension and a tendency to resolve to tonic."},
     "context": {"short": "—", "name": "Context dependent", "meaning": "Its role depends on the surrounding progression."}
   },
   "scales": {

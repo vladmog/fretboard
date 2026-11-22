@@ -14,6 +14,7 @@ export const state = {
     fretboardTapAction: 'rotate',
     inversionScrubbing: true,
     octaveShading: false,
+    harmonicFunctionEmojis: false,
     instrument: 'guitar',  // 'guitar' or 'bass'
     mode: 'scale',          // 'scale', 'chord', 'interval', 'caged', 'modes', 'prog', 'f.chord', 'f.scale', or 'games'
     root: 'C',
@@ -207,4 +208,12 @@ export function loadOctaveShading(){
 }
 export function saveOctaveShading(){
     try {localStorage.setItem('fretboard-octave-shading',String(state.octaveShading));}catch {}
+}
+
+export function loadHarmonicFunctionEmojis(){
+    try {state.harmonicFunctionEmojis=localStorage.getItem('fretboard-harmonic-function-emojis')==='true';}
+    catch {state.harmonicFunctionEmojis=false;}
+}
+export function saveHarmonicFunctionEmojis(){
+    try {localStorage.setItem('fretboard-harmonic-function-emojis',String(state.harmonicFunctionEmojis));}catch {}
 }

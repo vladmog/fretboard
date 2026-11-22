@@ -196,7 +196,7 @@ function renderScaleChordsContent() {
             btn.classList.add('selected');
         }
         btn.innerHTML = `<span class="chord-name">${chord.symbol}</span><span class="numeral">${chord.numeral}</span>`;
-        annotateChordButton(btn, chordScaleType, chord);
+        annotateChordButton(btn, chordScaleType, chord, state.harmonicFunctionEmojis);
         btn.addEventListener('click', () => {
             let playback=null;
             if (state.activeScaleChord && state.activeScaleChord.root === chord.root && state.activeScaleChord.type === chord.type) {
