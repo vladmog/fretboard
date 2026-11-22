@@ -1,12 +1,12 @@
 import {STRING_MIDI_BASES} from './music-theory.js';
-// One fixed shade per scientific octave (C through B), shared by guitar and bass.
-export function pitchGray(midi){return Math.max(80,Math.min(240,80+(Math.floor(midi/12)-2)*40));}
+// One shade per octave measured from the selected root, shared by guitar and bass.
+export function pitchGray(midi,root=0){return Math.max(80,Math.min(240,80+(Math.floor((midi-root)/12)-2)*40));}
 export function fretAtPosition(position,fretPositions,frets){
     let fret=1;
     while(fret<frets&&position>fretPositions[fret])fret++;
     return fret;
 }
-export function drawOctaveShading(group,{midiBases=STRING_MIDI_BASES,frets,padding,stringSpacing,totalLength,fretPositions,isVertical}){
+export function drawOctaveShading(group,{midiBases=STRING_MIDI_BASES,frets,padding,stringSpacing,totalLength,fretPositions,isVertical,root=0}){
     // A single texture avoids strip seams; each string/fret cell takes its actual note’s octave shade.
     const width=Math.ceil(totalLength),height=Math.ceil((midiBases.length-1)*stringSpacing+20);
     const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
@@ -16,7 +16,7 @@ export function drawOctaveShading(group,{midiBases=STRING_MIDI_BASES,frets,paddi
         const row=Math.max(0,Math.min(midiBases.length-1,Math.round((y+.5-10)/stringSpacing)));
         const base=midiBases[isVertical?row:midiBases.length-1-row];
         for(let x=0;x<width;x++){
-            const gray=pitchGray(base+offsets[x]),i=(y*width+x)*4;
+            const gray=pitchGray(base+offsets[x],root),i=(y*width+x)*4;
             pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=gray;pixels.data[i+3]=255;
         }
     }

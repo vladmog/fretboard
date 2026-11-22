@@ -82,6 +82,7 @@ export function displayScale(scale) {
         }
     }
 
+    state.fretboard.setOctaveRoot?.(MusicTheory.getNoteIndex(displayScale.root));
     const positions = getNotesOnActiveFretboard(
         displayScale.noteToDegree,
         15,
@@ -149,6 +150,7 @@ function displayScaleChord(chord, scale, parentRoot) {
 
     // Choose between scale degrees and chord intervals for labels
     const useScaleDegrees = state.showScaleDegrees;
+    state.fretboard.setOctaveRoot?.(MusicTheory.getNoteIndex(useScaleDegrees ? scale.root : chord.root));
     const chordNoteToDegree = useScaleDegrees
         ? (() => {
             const merged = {};
@@ -348,6 +350,7 @@ function displayCaged(root, shapeName) {
 
     state.fretboard.clearMarkers();
 
+    state.fretboard.setOctaveRoot?.(MusicTheory.getNoteIndex(root));
     const chord = MusicTheory.buildChord(root, state.chordType);
 
     // Determine parent scale type for background markers
@@ -446,6 +449,7 @@ function displayMode(parentRoot, modeName) {
     const mode = MusicTheory.MODES[modeName];
     const modeRoot = MusicTheory.getModeRoot(parentRoot, modeName);
     const scale = MusicTheory.buildScale(modeRoot, mode.scaleType);
+    state.fretboard.setOctaveRoot?.(MusicTheory.getNoteIndex(modeRoot));
 
     state.fretboard.clearMarkers();
 
@@ -692,6 +696,7 @@ export function updateInfoPanel(info) {
  * Update display based on current state
  */
 export function updateDisplay() {
+    state.fretboard?.setOctaveRoot?.(MusicTheory.getNoteIndex(state.root));
     const result = preserveScrollPosition(document.getElementById('triad-shapes'), updateDisplayContent);
     syncMainFretboardGestures();
     return result;

@@ -21,3 +21,13 @@ test('each C-through-B octave has one shade, with a clear step at C',()=>{
   if(octave>1)assert.equal(pitchGray(c)-pitchGray(c-1),40);
  }
 });
+
+test('root-relative bands change at each selected root',()=>{
+ for(let root=0;root<12;root++){
+  const start=48+root;
+  for(let offset=0;offset<12;offset++)assert.equal(pitchGray(start+offset,root),pitchGray(start,root));
+  assert.equal(pitchGray(start,root)-pitchGray(start-1,root),40);
+ }
+ assert.equal(pitchGray(60,2),pitchGray(61,2));
+ assert.equal(pitchGray(62,2)-pitchGray(61,2),40);
+});

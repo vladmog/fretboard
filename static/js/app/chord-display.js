@@ -22,6 +22,7 @@ export function renderChordFretboard(chord, refresh) {
     );
 
     const context = getChordScaleContext(chord, state.chordReferenceKey, state.mode === 'chord' && state.chordScaleDegrees, state.chordReferenceScale);
+    state.fretboard.setOctaveRoot?.(MusicTheory.getNoteIndex(context?.scale.root ?? chord.root));
     drawChordScaleBackground(state.fretboard, context, positions, getInstrumentTuning(), state.showNoteNames);
     for (const pos of positions) {
         const colors = getMarkerColor(pos.label);

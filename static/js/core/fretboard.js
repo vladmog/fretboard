@@ -200,7 +200,14 @@ export function createFretboard(container, config = {}) {
         bgGroup.appendChild(bg);
     }
 
-    if(config.octaveShading)drawOctaveShading(bgGroup,{midiBases:config.midiBases,frets,padding,stringSpacing,totalLength,fretPositions,isVertical});
+    let shadingRoot=null;
+    function setOctaveRoot(root=0){
+        if(!config.octaveShading||root===shadingRoot)return;
+        shadingRoot=root;
+        bgGroup.querySelector('.octave-shading')?.remove();
+        drawOctaveShading(bgGroup,{midiBases:config.midiBases,frets,padding,stringSpacing,totalLength,fretPositions,isVertical,root});
+    }
+    setOctaveRoot(config.octaveRoot??0);
 
     // Draw nut
     if (isVertical) {
@@ -446,6 +453,7 @@ export function createFretboard(container, config = {}) {
             }
         },
         setMarker: (string, fret, options) => setMarker(fretboardConfig, string, fret, options),
+        setOctaveRoot,
         clearMarkers: () => clearMarkers(fretboardConfig),
         highlightString: string => {
             const first = getMarkerPosition(fretboardConfig, string, 0);
