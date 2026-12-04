@@ -292,3 +292,12 @@ test('changed center interval moves on the old grid before the whole chart recen
  const rootBefore=from.find(p=>p.label==='1'),rootMid=halfway.find(p=>p.label==='1');
  assert.equal(rootMid.x,rootBefore.x);assert.equal(rootMid.y,rootBefore.y);
 });
+
+test('shape map pitch retains octaves across repeated pans',async()=>{
+ const {shapeMapPitch}=await import('../static/js/core/triad-shape-map.js');
+ assert.equal(shapeMapPitch(60,2,-2),72);
+ assert.equal(shapeMapPitch(60,-2,2),48);
+ assert.equal(shapeMapPitch(72,2,-2),84);
+ assert.equal(shapeMapPitch(84,-2,2),72);
+ assert.equal(shapeMapPitch(60,-1,-1),64);
+});

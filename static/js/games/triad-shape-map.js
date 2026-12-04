@@ -1,8 +1,10 @@
-import {triadShapeMap,triadMapLayout,triadMapCenter,interpolateTriadLayout,triadAnchorTransition,morphTriadAnchor,triadUnionOutline,morphTriadQuality,morphTriadQualityNotes,chartAnchorAfterQuality,qualityAnchorShift,translateTriadLayout,TRIAD_MAP_TYPES} from '../core/triad-shape-map.js';
-import {CHORD_TYPES,getIntervalColor} from '../core/music-theory.js';
+import * as Sound from '../core/sound.js';
+import {shapeMapPitch,triadShapeMap,triadMapLayout,triadMapCenter,interpolateTriadLayout,triadAnchorTransition,morphTriadAnchor,triadUnionOutline,morphTriadQuality,morphTriadQualityNotes,chartAnchorAfterQuality,qualityAnchorShift,translateTriadLayout,TRIAD_MAP_TYPES} from '../core/triad-shape-map.js';
+import {CHORD_TYPES,INTERVALS,getNoteName,getIntervalColor} from '../core/music-theory.js';
 import {createSettingsStore} from './storage.js';
 import {setAwaitingAdvance} from './session.js';
 const store=createSettingsStore('fretboard-triad-shape-map-settings',{type:'maj',anchor:2,showCenterShape:false,limitFiveFrets:true,strategy:'complete'},s=>{if(!TRIAD_MAP_TYPES.includes(s.type))s.type='maj';if(!Number.isInteger(s.anchor)||s.anchor<0)s.anchor=2;s.anchor=chartAnchorAfterQuality(s.type,s.anchor);s.limitFiveFrets=s.limitFiveFrets!==false;s.showCenterShape=s.showCenterShape===true;delete s.merged;s.strategy=s.strategy==='current'?'current':'complete';});
+let anchorPitch=null;
 let animationFrame=0,changeQuality=null,changeCenter=null,activeView=0;
 const ns='http://www.w3.org/2000/svg';
 const el=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;n.className=cls;return n;};
@@ -64,6 +66,7 @@ function selector(){
  select.dataset.qualitySelector='true';select.value=store.settings.type;select.addEventListener('change',()=>{if(changeQuality)changeQuality(select.value);else{store.settings.type=select.value;store.save();renderTitlePage();}});label.append(select);return label;
 }
 function renderTitlePage(initialMode=0){
+ anchorPitch??=60+INTERVALS[CHORD_TYPES[store.settings.type].intervals[store.settings.anchor]];
  cancelAnimationFrame(animationFrame);animationFrame=0;
  setAwaitingAdvance(false);store.load();
  const root=el('section','','triad-map');
@@ -131,6 +134,7 @@ function renderTitlePage(initialMode=0){
   displaced.left=-halfWidth;displaced.width=halfWidth*2;
   const shiftedCenter=toCenter.map(p=>({...p,x:p.x+dx}));
   function finish(){
+   anchorPitch+=INTERVALS[nextGroup.anchor]-INTERVALS[oldGroup.anchor];
    store.settings.type=type;store.settings.anchor=nextAnchor;store.save();group=nextGroup;layouts=nextLayouts;
    document.querySelectorAll('[data-quality-selector]').forEach(s=>s.value=type);
    document.querySelectorAll('[data-anchor-selector]').forEach(select=>{
@@ -177,6 +181,7 @@ function renderTitlePage(initialMode=0){
    }
    stage.replaceChildren(svg);
   },()=>{
+   anchorPitch=shapeMapPitch(anchorPitch,move.fret,move.string);
    group=nextGroup;layouts=nextLayouts;store.settings.anchor=move.next;store.save();
    document.querySelectorAll('[data-anchor-selector]').forEach(s=>s.value=move.next);
    draw(layouts[mode],mode===0?1:0);busy=false;syncViews();
@@ -193,6 +198,8 @@ function renderTitlePage(initialMode=0){
    suppressClick=true;
    const next=CHORD_TYPES[store.settings.type].intervals.indexOf(selected.dataset.noteLabel);
    const fret=Number(selected.dataset.noteFret),string=Number(selected.dataset.noteString);
+   const pitch=shapeMapPitch(anchorPitch,fret,string);
+   if(Number.isFinite(pitch))Sound.playNote(getNoteName(((pitch%12)+12)%12),Math.floor(pitch/12)-1).catch(error=>console.warn('Chart note playback failed',error));
    if(next>=0&&Number.isFinite(fret)&&Number.isFinite(string)&&(fret!==0||string!==0||next!==store.settings.anchor))changeAnchor(0,{next,fret,string});
   }
  });
@@ -223,4 +230,4 @@ function centerShapeToggle(){
  label.append(input,document.createTextNode(' Show center inversion shape'));return label;
 }
 function renderSettings(body){body.replaceChildren(selector(),anchorSelector(),centerShapeToggle(),strategySelector(),limitToggle(),el('p',store.settings.strategy==='complete'?'Every-tone mode scans all selected strings and stops at the first complete span. The five-fret cutoff is suspended.':'The five-fret cutoff applies only to the top-right and bottom-left three-string boxes.','settings-hint'),el('p','A movable reference for fourths tuning. Standard guitar shapes crossing G–B need adjustment.','settings-hint'));}
-export default {renderTitlePage,renderSettings,cleanup(){changeQuality=null;changeCenter=null;activeView=0;cancelAnimationFrame(animationFrame);animationFrame=0;setAwaitingAdvance(false);}};
+export default {renderTitlePage,renderSettings,cleanup(){anchorPitch=null;changeQuality=null;changeCenter=null;activeView=0;cancelAnimationFrame(animationFrame);animationFrame=0;setAwaitingAdvance(false);}};

@@ -231,3 +231,6 @@ export function translateTriadLayout(layout,dx){
  if(layout.renderPositions)result.renderPositions=layout.renderPositions.map(p=>({...p,x:p.x+dx}));
  return result;
 }
+
+// Uniform fourths: one fret raises a semitone; one diagram row down lowers five.
+export function shapeMapPitch(anchorPitch,fret,string){return anchorPitch+fret-5*string;}
