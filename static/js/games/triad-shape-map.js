@@ -12,11 +12,12 @@ function mixColor(a,b,t){
  const aa=rgb(a),bb=rgb(b);return '#'+aa.map((v,i)=>Math.round(v+(bb[i]-v)*t).toString(16).padStart(2,'0')).join('');
 }
 function marker(parent,p,x,y,center=false){
+ if(center&&!store.settings.showCenterShape&&!p.anchor)return;
  const palette=label=>center&&!p.anchor?{fill:'#fff',border:'#555',text:'#111'}:getIntervalColor(label);
  const target=palette(p.label),source=palette(p.fromLabel||p.label),t=p.colorProgress??1;
  const color=Object.fromEntries(['fill','border','text'].map(k=>[k,mixColor(source[k],target[k],t)]));
  const circle=svgEl('circle',{cx:x,cy:y,r:center&&p.anchor?14:12,fill:color.fill,stroke:color.border,'stroke-width':p.anchor?3:2});
- const g=svgEl('g',{opacity:p.alpha??1});g.append(circle);
+ const g=svgEl('g',{opacity:p.alpha??1,'data-note-label':p.label,'data-note-fret':p.fret,'data-note-string':p.string});g.style.cursor='pointer';g.append(circle);
  const text=(label,opacity)=>{const n=svgEl('text',{x,y,opacity,class:'triad-map-tone-text'},label.replaceAll('b','♭').replaceAll('#','♯'));n.style.fill=color.text;g.append(n);};
  if(p.fromLabel&&p.fromLabel!==p.label){text(p.fromLabel,1-t);text(p.label,t);}else text(p.label,1);
  parent.append(g);
@@ -45,7 +46,7 @@ function diagram(group,layout,centerOpacity=1){
  grids.append(svgEl('path',{d:outline,fill:'none',stroke:'#aaa','stroke-width':1}));
  for(const p of layout.renderPositions||visibleMarkers.values())marker(markers,p,p.x,p.y);
  const center=svgEl('g',{opacity:centerOpacity});svg.append(center);
- for(const p of store.settings.showCenterShape?triadMapCenter(store.settings.type,group.anchor):[]){
+ for(const p of triadMapCenter(store.settings.type,group.anchor)){
   const x=p.fret*layout.fretStep,y=p.string*layout.stringStep;
   marker(center,p,x,y,true);
  }
@@ -142,7 +143,7 @@ function renderTitlePage(initialMode=0){
    frame.tiles.forEach((tile,i)=>{tile.gridX=oldLayouts[mode].tiles[i].positions.find(p=>p.anchor).x;});
    const svg=diagram(oldGroup,frame,0);
    // Fret lines stay on the original lattice during the note-change phase.
-   if(mode===0&&store.settings.showCenterShape)for(const p of morphTriadQualityNotes(fromCenter,shiftedCenter,t))marker(svg,p,p.x,p.y,true);
+   if(mode===0)for(const p of morphTriadQualityNotes(fromCenter,shiftedCenter,t))marker(svg,p,p.x,p.y,true);
    stage.replaceChildren(svg);
   },()=>{
    if(!dx){finish();return;}
@@ -151,7 +152,7 @@ function renderTitlePage(initialMode=0){
     frame.left=displaced.left+(nextLayouts[mode].left-displaced.left)*t;
     frame.width=displaced.width+(nextLayouts[mode].width-displaced.width)*t;
     const svg=diagram(oldGroup,frame,0);
-    if(mode===0&&store.settings.showCenterShape)for(const p of toCenter)marker(svg,p,p.x+dx*(1-t),p.y,true);
+    if(mode===0)for(const p of toCenter)marker(svg,p,p.x+dx*(1-t),p.y,true);
     stage.replaceChildren(svg);
    },finish,360);
   });
@@ -161,15 +162,15 @@ function renderTitlePage(initialMode=0){
   if(busy||index===store.settings.anchor){document.querySelectorAll('[data-anchor-selector]').forEach(s=>s.value=store.settings.anchor);return;}
   changeAnchor(index-store.settings.anchor);
  };
- function changeAnchor(direction){
+ function changeAnchor(direction,destination=null){
   if(busy)return;busy=true;syncViews();
   const oldGroup=group,oldLayouts=layouts;
-  const move=triadAnchorTransition(store.settings.type,store.settings.anchor,direction);
+  const move=destination||triadAnchorTransition(store.settings.type,store.settings.anchor,direction);
   const nextGroup=triadShapeMap(store.settings.type,store.settings.strategy)[move.next],nextLayouts=makeLayouts(nextGroup);
   animateFrame(t=>{
    const frame=morphTriadAnchor(oldLayouts[mode],nextLayouts[mode],move,t);
    const svg=diagram(oldGroup,frame,0);
-   if(mode===0&&store.settings.showCenterShape){
+   if(mode===0){
     const centerMorph=morphTriadAnchor({tiles:[{positions:triadMapCenter(store.settings.type,oldGroup.anchor).map(p=>({...p,x:p.fret*frame.fretStep,y:p.string*frame.stringStep}))}],fretStep:frame.fretStep,stringStep:frame.stringStep},
      {tiles:[{positions:triadMapCenter(store.settings.type,nextGroup.anchor).map(p=>({...p,x:p.fret*frame.fretStep,y:p.string*frame.stringStep}))}]},move,t);
     for(const p of centerMorph.tiles[0].positions)marker(svg,p,p.x,p.y,true);
@@ -183,11 +184,17 @@ function renderTitlePage(initialMode=0){
  }
 
  let pointer=null,suppressClick=false;
- stage.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;suppressClick=false;if(busy)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};stage.setPointerCapture(e.pointerId);});
+ stage.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;suppressClick=false;if(busy)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY,marker:e.target.closest('[data-note-label]')};stage.setPointerCapture(e.pointerId);});
  stage.addEventListener('pointerup',e=>{
-  if(!pointer||pointer.id!==e.pointerId)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer=null;
+  if(!pointer||pointer.id!==e.pointerId)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y,selected=pointer.marker;pointer=null;
   if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.3){suppressClick=true;changeAnchor(dx<0?1:-1);}
   else if(Math.hypot(dx,dy)>12)suppressClick=true;
+  else if(selected){
+   suppressClick=true;
+   const next=CHORD_TYPES[store.settings.type].intervals.indexOf(selected.dataset.noteLabel);
+   const fret=Number(selected.dataset.noteFret),string=Number(selected.dataset.noteString);
+   if(next>=0&&Number.isFinite(fret)&&Number.isFinite(string)&&(fret!==0||string!==0||next!==store.settings.anchor))changeAnchor(0,{next,fret,string});
+  }
  });
  stage.addEventListener('pointercancel',()=>{pointer=null;suppressClick=true;});
  stage.addEventListener('click',()=>{if(suppressClick){suppressClick=false;return;}advance();});
