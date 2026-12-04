@@ -94,7 +94,7 @@ export function triadMapCenter(type,anchorLabel){
  });
 }
 // Fixed anchors first, then actual chord-tone offsets and bounds. One shared grid throughout.
-export function triadMapLayout(shapes,limitFiveFrets=false,merged=false){
+export function triadMapLayout(shapes,limitFiveFrets=false,merged=false,octavesOnly=false){
  const fretStep=32,stringStep=32,pad=16;
  const tiles=shapes.map((shape,i)=>{
   const [fret,string]=TRIAD_MAP_ANCHORS[i];
@@ -106,6 +106,17 @@ export function triadMapLayout(shapes,limitFiveFrets=false,merged=false){
   const notes=shape.positions.filter(p=>!limited||Math.abs(p.fret)<=5);
   if(shape.strategy!=='complete'&&shape.stringCount===3&&shape.vertical===-shape.horizontal){
    notes.push({fret:2*shape.horizontal,string:2*shape.vertical,label:shape.anchorLabel,anchor:false,octave:true});
+  }
+  if(octavesOnly&&shape.stringCount===3&&shape.vertical===-shape.horizontal){
+   notes.length=0;
+   // Include every chord tone in the inclusive 3-by-3 octave rectangle.
+   const labels=shapes.flatMap(s=>s.positions.map(p=>p.label));
+   for(let row=0;row<=2;row++)for(let col=0;col<=2;col++){
+    const fret=col*shape.horizontal,string=row*shape.vertical;
+    const pitch=((INTERVALS[shape.anchorLabel]+fret-5*string)%12+12)%12;
+    const label=labels.find(label=>INTERVALS[label]%12===pitch);
+    if(label)notes.push({fret,string,label,anchor:row===0&&col===0,octave:row===2&&col===2});
+   }
   }
   const positions=notes.map(p=>({...p,x:ox+p.fret*fretStep,y:oy+p.string*stringStep}));
   const minX=Math.min(...positions.map(p=>p.x));

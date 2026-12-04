@@ -301,3 +301,27 @@ test('shape map pitch retains octaves across repeated pans',async()=>{
  assert.equal(shapeMapPitch(84,-2,2),72);
  assert.equal(shapeMapPitch(60,-1,-1),64);
 });
+
+test('octave grid includes all enclosed chord tones in only the two diagonal boxes',async()=>{
+ const awaitTheory=await import('../static/js/core/music-theory.js');
+ const {TRIAD_MAP_TYPES,triadShapeMap,triadMapLayout}=await import('../static/js/core/triad-shape-map.js');
+ for(const type of TRIAD_MAP_TYPES)for(const group of triadShapeMap(type,'complete')){
+  const full=triadMapLayout(group.shapes,false,false),limited=triadMapLayout(group.shapes,false,false,true);
+  limited.tiles.forEach((tile,i)=>{
+   if(i===1||i===6){
+    const {INTERVALS,CHORD_TYPES}=awaitTheory;
+    const expected=[];
+    for(let row=0;row<=2;row++)for(let col=0;col<=2;col++){
+     const fret=col*tile.horizontal,string=row*tile.vertical;
+     const pitch=((INTERVALS[group.anchor]+fret-5*string)%12+12)%12;
+     const label=CHORD_TYPES[type].intervals.find(l=>INTERVALS[l]%12===pitch);
+     if(label)expected.push([fret,string,label]);
+    }
+    assert.deepEqual(tile.positions.map(p=>[p.fret,p.string,p.label]),expected);
+    const a=tile.positions.find(p=>p.anchor),b=tile.positions.find(p=>p.octave);
+    assert.equal(Math.abs(b.fret-a.fret-5*(b.string-a.string)),12);
+    assert.equal(tile.span,2);
+   }else assert.deepEqual(tile,full.tiles[i]);
+  });
+ }
+});

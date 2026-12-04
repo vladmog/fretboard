@@ -3,7 +3,7 @@ import {shapeMapPitch,triadShapeMap,triadMapLayout,triadMapCenter,interpolateTri
 import {CHORD_TYPES,INTERVALS,getNoteName,getIntervalColor} from '../core/music-theory.js';
 import {createSettingsStore} from './storage.js';
 import {setAwaitingAdvance} from './session.js';
-const store=createSettingsStore('fretboard-triad-shape-map-settings',{type:'maj',anchor:2,showCenterShape:false,limitFiveFrets:true,strategy:'complete'},s=>{if(!TRIAD_MAP_TYPES.includes(s.type))s.type='maj';if(!Number.isInteger(s.anchor)||s.anchor<0)s.anchor=2;s.anchor=chartAnchorAfterQuality(s.type,s.anchor);s.limitFiveFrets=s.limitFiveFrets!==false;s.showCenterShape=s.showCenterShape===true;delete s.merged;s.strategy=s.strategy==='current'?'current':'complete';});
+const store=createSettingsStore('fretboard-triad-shape-map-settings',{type:'maj',anchor:2,showCenterShape:false,octavesOnly:true,limitFiveFrets:true,strategy:'complete'},s=>{if(!TRIAD_MAP_TYPES.includes(s.type))s.type='maj';if(!Number.isInteger(s.anchor)||s.anchor<0)s.anchor=2;s.anchor=chartAnchorAfterQuality(s.type,s.anchor);s.limitFiveFrets=s.limitFiveFrets!==false;s.showCenterShape=s.showCenterShape===true;s.octavesOnly=s.octavesOnly!==false;delete s.merged;s.strategy=s.strategy==='current'?'current':'complete';});
 let anchorPitch=null;
 let animationFrame=0,changeQuality=null,changeCenter=null,activeView=0;
 const ns='http://www.w3.org/2000/svg';
@@ -75,10 +75,10 @@ function renderTitlePage(initialMode=0){
  const stage=el('div','','triad-map-stage');
  stage.tabIndex=0;stage.setAttribute('role','button');stage.setAttribute('aria-label','Tap to change arrangement. Swipe left or right to change center note.');
  let group=triadShapeMap(store.settings.type,store.settings.strategy)[store.settings.anchor];
- const mergedBounds=TRIAD_MAP_TYPES.flatMap(type=>triadShapeMap(type,store.settings.strategy).map(g=>triadMapLayout(g.shapes,store.settings.limitFiveFrets,'all')));
+ const mergedBounds=TRIAD_MAP_TYPES.flatMap(type=>triadShapeMap(type,store.settings.strategy).map(g=>triadMapLayout(g.shapes,store.settings.limitFiveFrets,'all',store.settings.octavesOnly)));
  const mergedWidth=Math.max(...mergedBounds.map(l=>l.width)),mergedHeight=Math.max(...mergedBounds.map(l=>l.height));
  const makeLayouts=g=>[false,true,'horizontal','all'].map(mode=>{
-  const layout=triadMapLayout(g.shapes,store.settings.limitFiveFrets,mode);
+  const layout=triadMapLayout(g.shapes,store.settings.limitFiveFrets,mode,store.settings.octavesOnly);
   return mode==='all'?{...layout,left:-mergedWidth/2,top:-mergedHeight/2,width:mergedWidth,height:mergedHeight}:layout;
  });
  let layouts=makeLayouts(group);
@@ -229,5 +229,10 @@ function centerShapeToggle(){
  input.addEventListener('change',()=>{store.settings.showCenterShape=input.checked;store.save();renderTitlePage(activeView);});
  label.append(input,document.createTextNode(' Show center inversion shape'));return label;
 }
-function renderSettings(body){body.replaceChildren(selector(),anchorSelector(),centerShapeToggle(),strategySelector(),limitToggle(),el('p',store.settings.strategy==='complete'?'Every-tone mode scans all selected strings and stops at the first complete span. The five-fret cutoff is suspended.':'The five-fret cutoff applies only to the top-right and bottom-left three-string boxes.','settings-hint'),el('p','A movable reference for fourths tuning. Standard guitar shapes crossing G–B need adjustment.','settings-hint'));}
+function octaveToggle(){
+ const label=el('label','','game-setting-label'),input=el('input');input.type='checkbox';input.checked=store.settings.octavesOnly;
+ input.addEventListener('change',()=>{store.settings.octavesOnly=input.checked;store.save();renderTitlePage(activeView);});
+ label.append(input,document.createTextNode(' Use octave grid in top-right / bottom-left three-string boxes'));return label;
+}
+function renderSettings(body){body.replaceChildren(selector(),anchorSelector(),centerShapeToggle(),octaveToggle(),strategySelector(),limitToggle(),el('p',store.settings.strategy==='complete'?'Every-tone mode scans all selected strings and stops at the first complete span. The five-fret cutoff is suspended.':'The five-fret cutoff applies only to the top-right and bottom-left three-string boxes.','settings-hint'),el('p','A movable reference for fourths tuning. Standard guitar shapes crossing G–B need adjustment.','settings-hint'));}
 export default {renderTitlePage,renderSettings,cleanup(){anchorPitch=null;changeQuality=null;changeCenter=null;activeView=0;cancelAnimationFrame(animationFrame);animationFrame=0;setAwaitingAdvance(false);}};
