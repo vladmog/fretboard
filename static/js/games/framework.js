@@ -69,7 +69,7 @@ export const Games = (function() {
         'ear-training': 'Ear Training',
         'chromatic-circle-drills': 'Chromatic Circle Drills',
         'fretboard-drills': 'Fretboard Drills',
-        'triad-shape-map': 'Triad Shape Map',
+        'triad-shape-map': 'Chord Shape Map',
         'scale-degree-counting': 'Scale Degree Counting',
         'interval-id': 'Interval ID',
         'note-id': 'Note ID',

@@ -1,11 +1,25 @@
 import {CHORD_TYPES,INTERVALS} from './music-theory.js';
-export const TRIAD_MAP_TYPES=Object.keys(CHORD_TYPES).filter(key=>CHORD_TYPES[key].intervals.length===3 && ['maj','min','dim','aug'].includes(key));
+export const TRIAD_MAP_TYPES=['maj','min','dim','aug','maj7','min7','7','dim7','min7b5','minmaj7','augmaj7'];
 /** Diagram strings run high to low from top to bottom; fret numbers increase rightward. */
-export function triadMapShape(type,anchorLabel,stringCount,vertical,horizontal){
+export function triadMapShape(type,anchorLabel,stringCount,vertical,horizontal,strategy='current'){
  const chord=CHORD_TYPES[type];
  if(!TRIAD_MAP_TYPES.includes(type)||!chord.intervals.includes(anchorLabel)||![2,3].includes(stringCount)||![-1,1].includes(vertical)||![-1,1].includes(horizontal))throw new Error('Invalid shape map request');
  const anchor={fret:0,string:0,label:anchorLabel,anchor:true};
  const anchorPitch=INTERVALS[anchorLabel];
+ if(strategy==='complete'){
+  const positions=[],found=new Set();
+  for(let step=0;step<=12;step++){
+   const fret=step===0?0:step*horizontal;
+   for(let row=0;row<stringCount;row++){
+    const string=row===0?0:row*vertical,pitch=((anchorPitch+fret-5*string)%12+12)%12;
+    const label=chord.intervals.find(l=>INTERVALS[l]%12===pitch);
+    if(label){positions.push({fret,string,label,anchor:step===0&&row===0});found.add(label);}
+   }
+   if(found.size===chord.intervals.length)return {positions,span:step,distance:positions.reduce((n,p)=>n+Math.abs(p.fret),0),anchorLabel,stringCount,vertical,horizontal,strategy};
+  }
+  throw new Error('Complete chord span not found');
+ }
+
  // Two-string boxes are bounded by the first chord tone on the anchor string,
  // not by the smallest three-note fingering. Include every tone in that rectangle.
  if(stringCount===2){
@@ -33,23 +47,24 @@ export function triadMapShape(type,anchorLabel,stringCount,vertical,horizontal){
   return result;
  });
  const candidates=[];
- for(const a of choices[0])for(const b of choices[1]){
-  const positions=[anchor,a,b];
-  if(new Set(positions.map(p=>p.string)).size!==stringCount)continue;
+ function collect(index,positions){
+  if(index<choices.length){for(const note of choices[index])collect(index+1,[...positions,note]);return;}
+  if(new Set(positions.map(p=>p.string)).size!==stringCount)return;
   const span=Math.max(...positions.map(p=>p.fret))-Math.min(...positions.map(p=>p.fret));
-  const distance=Math.abs(a.fret)+Math.abs(b.fret);
+  const distance=positions.reduce((n,p)=>n+Math.abs(p.fret),0);
   candidates.push({positions,span,distance});
  }
+ collect(0,[anchor]);
  candidates.sort((a,b)=>a.span-b.span||a.distance-b.distance);
  if(!candidates.length)throw new Error('No triad shape found');
  return {...candidates[0],anchorLabel,stringCount,vertical,horizontal};
 }
-export function triadShapeMap(type){
+export function triadShapeMap(type,strategy='current'){
  return CHORD_TYPES[type].intervals.map(anchor=>({anchor,shapes:[
-  triadMapShape(type,anchor,3,-1,-1),triadMapShape(type,anchor,3,-1,1),
-  triadMapShape(type,anchor,2,-1,-1),triadMapShape(type,anchor,2,-1,1),
-  triadMapShape(type,anchor,2,1,-1),triadMapShape(type,anchor,2,1,1),
-  triadMapShape(type,anchor,3,1,-1),triadMapShape(type,anchor,3,1,1)
+  triadMapShape(type,anchor,3,-1,-1,strategy),triadMapShape(type,anchor,3,-1,1,strategy),
+  triadMapShape(type,anchor,2,-1,-1,strategy),triadMapShape(type,anchor,2,-1,1,strategy),
+  triadMapShape(type,anchor,2,1,-1,strategy),triadMapShape(type,anchor,2,1,1,strategy),
+  triadMapShape(type,anchor,3,1,-1,strategy),triadMapShape(type,anchor,3,1,1,strategy)
  ]}));
 }
 
@@ -60,6 +75,17 @@ export function triadMapCenter(type,anchorLabel){
  const labels=CHORD_TYPES[type]?.intervals;
  if(!TRIAD_MAP_TYPES.includes(type)||!labels.includes(anchorLabel))throw new Error('Invalid center request');
  const index=labels.indexOf(anchorLabel),pitch=INTERVALS[anchorLabel];
+ if(labels.length===4){
+  const others=labels.filter(l=>l!==anchorLabel),candidates=[];
+  const wrap=n=>((n+6)%12+12)%12-6;
+  for(const rows of [[-1,0,1],[-1,1,0],[0,-1,1],[0,1,-1],[1,-1,0],[1,0,-1]]){
+   const notes=[{label:anchorLabel,fret:0,string:0,anchor:true},...others.map((label,i)=>({label,fret:wrap(INTERVALS[label]-pitch+5*rows[i]),string:rows[i],anchor:false}))];
+   candidates.push(notes);
+  }
+  candidates.sort((a,b)=>Math.max(...a.map(p=>Math.abs(p.fret)))-Math.max(...b.map(p=>Math.abs(p.fret)))||a.reduce((n,p)=>n+Math.abs(p.fret),0)-b.reduce((n,p)=>n+Math.abs(p.fret),0));
+  return candidates[0];
+ }
+
  return [-1,0,1].map(string=>{
   const label=string===0?anchorLabel:labels[(index+(string<0?1:2))%3];
   const delta=INTERVALS[label]-pitch+5*string;
@@ -76,9 +102,9 @@ export function triadMapLayout(shapes,limitFiveFrets=false,merged=false){
   const oy=merged==='horizontal'||merged==='all'?0:merged?(shape.vertical<0?-32:32):string*stringStep;
   // In this diagram thinner strings run upward: up two/right two is +12;
   // down two/left two is -12. Keep the quiz's three-tone shapes unchanged.
-  const limited=limitFiveFrets&&shape.stringCount===3&&shape.vertical===-shape.horizontal;
+  const limited=shape.strategy!=='complete'&&limitFiveFrets&&shape.stringCount===3&&shape.vertical===-shape.horizontal;
   const notes=shape.positions.filter(p=>!limited||Math.abs(p.fret)<=5);
-  if(shape.stringCount===3&&shape.vertical===-shape.horizontal){
+  if(shape.strategy!=='complete'&&shape.stringCount===3&&shape.vertical===-shape.horizontal){
    notes.push({fret:2*shape.horizontal,string:2*shape.vertical,label:shape.anchorLabel,anchor:false,octave:true});
   }
   const positions=notes.map(p=>({...p,x:ox+p.fret*fretStep,y:oy+p.string*stringStep}));
@@ -160,13 +186,23 @@ export function morphTriadQualityNotes(from,to,t){
  if(t>=1)return to.map(p=>({...p,alpha:1}));
  const family=label=>label.replace(/[b#]/g,''),remaining=new Set(to),notes=[];
  for(const p of from){
-  const candidates=[...remaining].filter(q=>family(q.label)===family(p.label)&&q.string===p.string&&q.anchor===p.anchor);
+  const candidates=[...remaining].filter(q=>family(q.label)===family(p.label)&&q.string===p.string);
   candidates.sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x));const q=candidates[0];
   if(q){remaining.delete(q);notes.push({...q,x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,alpha:1,fromLabel:p.label,colorProgress:t});}
   else notes.push({...p,alpha:1-t});
  }
  for(const q of remaining)notes.push({...q,alpha:t});
  return notes.filter(p=>p.alpha>0);
+}
+export function triadVisibleNoteGroups(layout){
+ const groups=new Map();
+ for(const tile of layout.tiles){
+  const anchor=tile.positions.find(p=>p.anchor),id=`${anchor.x}:${anchor.y}`;
+  if(!groups.has(id))groups.set(id,new Map());
+  const notes=groups.get(id);
+  for(const p of tile.positions){const key=`${p.label}:${p.x}:${p.y}`;if(!notes.has(key)||p.anchor)notes.set(key,p);}
+ }
+ return new Map([...groups].map(([id,notes])=>[id,[...notes.values()]]));
 }
 export function morphTriadQuality(from,to,t){
  const result={...from};
@@ -175,5 +211,23 @@ export function morphTriadQuality(from,to,t){
   const b=to.tiles[i],tile={...a};
   for(const k of ['left','right','top','bottom'])tile[k]=a[k]+(b[k]-a[k])*t;
   tile.positions=morphTriadQualityNotes(a.positions,b.positions,t);return tile;
- });return result;
+ });
+ // Overlapping boxes are one visual board. Match their shared markers once,
+ // otherwise a box can fade in a note that another box is already sliding.
+ const before=[...triadVisibleNoteGroups(from).values()],after=[...triadVisibleNoteGroups(to).values()];
+ result.renderPositions=before.flatMap((notes,i)=>morphTriadQualityNotes(notes,after[i]||[],t));
+ return result;
+}
+
+export function chartAnchorAfterQuality(type,index){return index<CHORD_TYPES[type].intervals.length?index:0;}
+
+export function qualityAnchorShift(oldLabel,newLabel){
+ if(oldLabel.replace(/[b#]/g,'')!==newLabel.replace(/[b#]/g,''))return 0;
+ return INTERVALS[newLabel]-INTERVALS[oldLabel];
+}
+export function translateTriadLayout(layout,dx){
+ const result={...layout,tiles:layout.tiles.map(tile=>({...tile,left:tile.left+dx,right:tile.right+dx,
+  positions:tile.positions.map(p=>({...p,x:p.x+dx})),gridX:tile.positions.find(p=>p.anchor).x+dx}))};
+ if(layout.renderPositions)result.renderPositions=layout.renderPositions.map(p=>({...p,x:p.x+dx}));
+ return result;
 }

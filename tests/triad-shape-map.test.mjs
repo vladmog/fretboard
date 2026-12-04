@@ -201,3 +201,94 @@ test('quality changes retain degree identity and morph fifths instead of removin
   for(const [t,expected]of [[0,a],[1,b]])morphTriadQuality(a,b,t).tiles.forEach((tile,i)=>assert.deepEqual(norm(tile.positions),norm(expected.tiles[i].positions)));
  }
 });
+
+test('seventh charts support every chord tone as center and produce correct pitches',async()=>{
+ const {triadMapCenter,triadAnchorTransition,chartAnchorAfterQuality}=await import('../static/js/core/triad-shape-map.js');
+ const seventh={maj7:{'1':0,'3':4,'5':7,'7':11},min7:{'1':0,'b3':3,'5':7,'b7':10},'7':{'1':0,'3':4,'5':7,'b7':10},dim7:{'1':0,'b3':3,'b5':6,'bb7':9},min7b5:{'1':0,'b3':3,'b5':6,'b7':10},minmaj7:{'1':0,'b3':3,'5':7,'7':11},augmaj7:{'1':0,'3':4,'#5':8,'7':11}};
+ for(const [type,tones] of Object.entries(seventh)){
+  const groups=triadShapeMap(type);assert.equal(groups.length,4);
+  groups.forEach((g,index)=>{
+   assert.equal(g.shapes.length,8);
+   const center=triadMapCenter(type,g.anchor);assert.equal(center.length,4);
+   for(const positions of [center,...g.shapes.map(s=>s.positions)])for(const p of positions)assert.equal(((tones[g.anchor]+p.fret-5*p.string)%12+12)%12,tones[p.label]);
+   for(const shape of g.shapes.filter(s=>s.stringCount===3))assert.deepEqual(new Set(shape.positions.map(p=>p.label)),new Set(Object.keys(tones)));
+   assert.equal(triadAnchorTransition(type,index,1).next,(index+1)%4);
+  });
+ }
+ assert.equal(chartAnchorAfterQuality('maj',3),0);assert.equal(chartAnchorAfterQuality('min',3),0);
+ assert.equal(chartAnchorAfterQuality('maj7',3),3);assert.equal(chartAnchorAfterQuality('dim',2),2);
+});
+
+test('seventh-centered quality transition fades seventh out and ends on triad root',async()=>{
+ const {triadMapLayout,morphTriadQuality,chartAnchorAfterQuality}=await import('../static/js/core/triad-shape-map.js');
+ for(const type of ['maj7','min7','7','dim7','min7b5','minmaj7','augmaj7'])for(const target of ['maj','min','dim','aug']){
+  const from=triadMapLayout(triadShapeMap(type)[3].shapes,true,'all');
+  const to=triadMapLayout(triadShapeMap(target)[chartAnchorAfterQuality(target,3)].shapes,true,'all');
+  const mid=morphTriadQuality(from,to,.5),end=morphTriadQuality(from,to,1);
+  for(const tile of mid.tiles)for(const p of tile.positions.filter(p=>p.label.endsWith('7')))assert.equal(p.alpha,.5);
+  for(const tile of end.tiles){assert.ok(tile.positions.every(p=>!p.label.endsWith('7')));assert.equal(tile.positions.find(p=>p.anchor).label,'1');}
+ }
+});
+
+test('complete strategy stops at earliest all-tone span and includes every enclosed note',async()=>{
+ const {TRIAD_MAP_TYPES,triadMapLayout}=await import('../static/js/core/triad-shape-map.js');
+ const {CHORD_TYPES,INTERVALS}=await import('../static/js/core/music-theory.js');
+ for(const type of TRIAD_MAP_TYPES)for(const group of triadShapeMap(type,'complete')){
+  const labels=CHORD_TYPES[type].intervals;
+  for(const s of group.shapes){
+   const scan=span=>{const ps=[];for(let step=0;step<=span;step++)for(let row=0;row<s.stringCount;row++){
+    const f=step?step*s.horizontal:0,r=row?row*s.vertical:0,pitch=((INTERVALS[group.anchor]+f-5*r)%12+12)%12;
+    const label=labels.find(l=>INTERVALS[l]===pitch);if(label)ps.push([label,f,r]);
+   }return ps;};
+   const expected=scan(s.span);
+   assert.deepEqual(s.positions.map(p=>[p.label,p.fret,p.string]),expected);
+   assert.equal(new Set(expected.map(p=>p[0])).size,labels.length);
+   if(s.span>0)assert.ok(new Set(scan(s.span-1).map(p=>p[0])).size<labels.length);
+  }
+  const limited=triadMapLayout(group.shapes,true),full=triadMapLayout(group.shapes,false);
+  assert.deepEqual(limited,full);
+ }
+});
+
+test('combined quality morphs match shared markers once across all overlapping boxes',async()=>{
+ const {TRIAD_MAP_TYPES,triadMapLayout,morphTriadQuality,triadVisibleNoteGroups,morphTriadQualityNotes}=await import('../static/js/core/triad-shape-map.js');
+ const keys=notes=>notes.map(p=>`${p.label}:${p.x}:${p.y}`).sort();
+ for(const strategy of ['current','complete'])for(const from of TRIAD_MAP_TYPES)for(const to of TRIAD_MAP_TYPES){
+  const oldGroups=triadShapeMap(from,strategy),newGroups=triadShapeMap(to,strategy);
+  for(let anchor=0;anchor<Math.min(oldGroups.length,newGroups.length);anchor++){
+   const a=triadMapLayout(oldGroups[anchor].shapes,true,'all'),b=triadMapLayout(newGroups[anchor].shapes,true,'all');
+   const before=[...triadVisibleNoteGroups(a).values()].flat(),after=[...triadVisibleNoteGroups(b).values()].flat();
+   assert.deepEqual(keys(morphTriadQuality(a,b,0).renderPositions),keys(before));
+   assert.deepEqual(keys(morphTriadQuality(a,b,1).renderPositions),keys(after));
+   const mid=morphTriadQuality(a,b,.5).renderPositions;
+   assert.deepEqual(mid,morphTriadQualityNotes(before,after,.5));
+   const destinations=mid.filter(p=>p.fromLabel).map(p=>`${p.label}:${p.fret}:${p.string}`);
+   assert.equal(new Set(destinations).size,destinations.length,'no destination may be both a moving and ghost marker');
+  }
+ }
+});
+
+test('changed center interval moves on the old grid before the whole chart recenters',async()=>{
+ const {triadMapLayout,triadMapCenter,morphTriadQuality,morphTriadQualityNotes,qualityAnchorShift,translateTriadLayout}=await import('../static/js/core/triad-shape-map.js');
+ assert.equal(qualityAnchorShift('3','b3'),-1);assert.equal(qualityAnchorShift('b3','3'),1);
+ assert.equal(qualityAnchorShift('5','#5'),1);assert.equal(qualityAnchorShift('7','b7'),-1);
+ assert.equal(qualityAnchorShift('1','1'),0);assert.equal(qualityAnchorShift('b7','1'),0);
+ for(const mode of [false,true,'horizontal','all']){
+  const a=triadMapLayout(triadShapeMap('maj','complete')[1].shapes,true,mode);
+  const b=triadMapLayout(triadShapeMap('min','complete')[1].shapes,true,mode);
+  const shifted=translateTriadLayout(b,-32),mid=morphTriadQuality(a,shifted,.5);
+  a.tiles.forEach((tile,i)=>{
+   const before=tile.positions.find(p=>p.anchor),after=shifted.tiles[i].positions.find(p=>p.anchor);
+   assert.equal(after.x,before.x-32);
+   assert.equal(mid.tiles[i].positions.find(p=>p.anchor).x,before.x-16);
+  });
+  const panMid=translateTriadLayout(b,-16),panEnd=translateTriadLayout(b,0);
+  panMid.tiles.forEach((tile,i)=>tile.positions.forEach((p,j)=>{assert.equal(p.x,b.tiles[i].positions[j].x-16);assert.equal(p.y,b.tiles[i].positions[j].y);}));
+  assert.deepEqual(panEnd.tiles.map(t=>t.positions),b.tiles.map(t=>t.positions));
+ }
+ const points=(type,label)=>triadMapCenter(type,label).map(p=>({...p,x:p.fret*32,y:p.string*32}));
+ const from=points('maj','3'),to=points('min','b3').map(p=>({...p,x:p.x-32}));
+ const halfway=morphTriadQualityNotes(from,to,.5);
+ const rootBefore=from.find(p=>p.label==='1'),rootMid=halfway.find(p=>p.label==='1');
+ assert.equal(rootMid.x,rootBefore.x);assert.equal(rootMid.y,rootBefore.y);
+});
