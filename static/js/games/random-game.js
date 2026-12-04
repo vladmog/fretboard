@@ -4,7 +4,7 @@ import { setAwaitingAdvance } from './session.js';
 import * as Voice from './voice.js';
 
 export function createRandomGame(games, getNames, random = Math.random) {
-    const ids = Object.keys(games);
+    const ids = Object.keys(games).filter(id => games[id].startRound);
     const store = createSettingsStore('fretboard-random-settings', { included: [...ids] }, settings => {
         settings.included = Array.isArray(settings.included)
             ? settings.included.filter(id => ids.includes(id)) : [...ids];

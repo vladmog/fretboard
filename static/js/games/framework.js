@@ -1,3 +1,4 @@
+import TriadShapeMap from './triad-shape-map.js';
 import ScaleChordDrills from './scale-chord-drills.js';
 import { createRandomGame } from './random-game.js';
 import { versionLabel } from '../app/version.js';
@@ -37,6 +38,7 @@ export const Games = (function() {
         'ear-training': EarTraining,
         'chromatic-circle-drills': ChromaticCircleDrills,
         'fretboard-drills': FretboardDrills,
+        'triad-shape-map': TriadShapeMap,
         'scale-degree-counting': ScaleDegreeCounting,
         'interval-id': IntervalId,
         'note-id': NoteId,
@@ -67,6 +69,7 @@ export const Games = (function() {
         'ear-training': 'Ear Training',
         'chromatic-circle-drills': 'Chromatic Circle Drills',
         'fretboard-drills': 'Fretboard Drills',
+        'triad-shape-map': 'Triad Shape Map',
         'scale-degree-counting': 'Scale Degree Counting',
         'interval-id': 'Interval ID',
         'note-id': 'Note ID',

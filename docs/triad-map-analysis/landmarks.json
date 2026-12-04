@@ -1,0 +1,12 @@
+{
+  "source": "1-Photo-1.jpg (1280 x 889)",
+  "method": "Manually digitized glyph centers from the supplied photograph; not automated OCR. Approximate uncertainty +/- 3 px. Ambiguous repeated glyphs in outer three-string tiles are flagged; anchors are selected by the inward-facing corner consistently across groups.",
+  "slots": ["three-upper-left", "three-upper-right", "two-upper-left", "two-upper-right", "two-lower-left", "two-lower-right", "three-lower-left", "three-lower-right"],
+  "nominalGrid": [[-1,-4],[1,-4],[-4,-1],[4,-1],[-4,1],[4,1],[-1,4],[1,4]],
+  "groups": [
+    {"anchor":"1","center":[236,476],"centralTones":[{"degree":"3","xy":[217,457]},{"degree":"1","xy":[236,476]},{"degree":"5","xy":[236,493]}],"copies":[[217,409],[253,406],[151,459],[303,458],[152,491],[303,491],[219,542],[254,543]]},
+    {"anchor":"3","center":[638,474],"centralTones":[{"degree":"5","xy":[604,457]},{"degree":"3","xy":[638,474]},{"degree":"1","xy":[654,491]}],"copies":[[621,406],[655,407],[569,458],[707,459],[569,491],[707,491],[620,539],[655,540]]},
+    {"anchor":"5","center":[1038,476],"centralTones":[{"degree":"1","xy":[1038,457]},{"degree":"5","xy":[1038,476]},{"degree":"3","xy":[1070,493]}],"copies":[[1020,406],[1056,406],[970,458],[1103,458],[970,491],[1103,491],[1021,542],[1055,542]]}
+  ],
+  "caveats": ["Some glyphs in outer three-string boxes are ambiguous or repeated. These measurements establish anchor layout, not a verified transcription of every note.","Root-centered left two-string anchors are about one paper grid step farther left than the corresponding anchors in the other groups.","Do not interpret the whitespace between separate boxes as playable frets/strings without confirmation."]
+}
