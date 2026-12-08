@@ -1,3 +1,4 @@
+import TriadShapeMap from './triad-shape-map.js';
 import ScaleChordDrills from './scale-chord-drills.js';
 import {playSuccess} from '../core/sound.js';
 import { createGauntletGame } from './gauntlet-game.js';
@@ -44,6 +45,7 @@ export const Games = (function() {
         'chromatic-circle-drills': ChromaticCircleDrills,
         'fretboard-drills': FretboardDrills,
         'hear-play': HearPlay,
+        'triad-shape-map': TriadShapeMap,
         'scale-degree-counting': ScaleDegreeCounting,
         'interval-id': IntervalId,
         'note-id': NoteId,
@@ -80,6 +82,7 @@ export const Games = (function() {
         'fretboard-drills': 'Fretboard Drills',
         'hear-play': 'Hear It, Play It',
         'scale-degree-counting': 'Degree Counting',
+        'triad-shape-map': 'Chord Shape Map',
         'interval-id': 'Interval ID',
         'note-id': 'Note ID',
         'interval-locator': 'Interval Locator',

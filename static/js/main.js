@@ -1,5 +1,4 @@
 import { versionLabel } from './app/version.js';
-import { initInstrumentInput } from './app/instrument-input.js';
 import { initSoundSettings } from './app/sound-settings.js';
 import { initDisclosureMotion } from './app/disclosure-motion.js';
 import { initSongs } from './app/songs-ui.js';
@@ -106,7 +105,10 @@ async function init() {
     updateDisplay();
 
     initDisclosureMotion();
-    initInstrumentInput();
+    if (globalThis.webkit?.messageHandlers?.instrument) {
+        const {initInstrumentInput}=await import('./app/instrument-input.js');
+        initInstrumentInput();
+    }
 
     // Handle resize
     window.addEventListener('resize', () => {

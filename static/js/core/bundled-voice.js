@@ -1,5 +1,6 @@
 import {compilePrompt} from './prompt-clips.js';
-const catalog=await fetch(new URL('../../data/voice-faye.json',import.meta.url)).then(r=>r.ok?r.json():{}).catch(()=>({}));
+const nativeHost=!!globalThis.webkit?.messageHandlers?.instrument;
+const catalog=nativeHost ? await fetch(new URL('../../data/voice-faye.json',import.meta.url)).then(r=>r.ok?r.json():{}).catch(()=>({})) : {};
 export const hasBundledVoice=()=>typeof Audio!=='undefined' && Object.keys(catalog.entries||{}).length>0;
 export const bundledPrompt=text=>compilePrompt(text,catalog.entries||{});
 // WebKit's media loader cannot reliably read custom app URL schemes. Fetch

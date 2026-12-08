@@ -161,12 +161,20 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
                     input.checked=input.closest('label').textContent.includes('Degree Counting');
                     input.dispatchEvent(new Event('change'));
                 }
-                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.139')) throw new Error('Displayed version is stale');
+                if(!document.querySelector('#game-settings-voice .app-version')?.textContent.includes('1.1.140')) throw new Error('Displayed version is stale');
                 if(!document.querySelector('.voice-settings-voice select')?.selectedOptions[0]?.textContent.includes('Faye'))throw new Error('Bundled Faye is not the default voice');
                 document.getElementById('game-settings-close').click();
             }
             const text=document.getElementById('game-content').textContent;
             if (!text.trim()) throw new Error('Empty game: '+option.value);
+            if(option.value==='triad-shape-map'){
+                if(!document.querySelector('.triad-map-diagram [data-note-label]'))throw new Error('Chord shape map is empty');
+                const quality=document.querySelector('[data-quality-selector]');
+                quality.value='min';quality.dispatchEvent(new Event('change'));
+                await new Promise(resolve=>setTimeout(resolve,1200));
+                if(!document.querySelector('.triad-map-diagram [data-note-label]'))throw new Error('Chord shape map quality update failed');
+                games.push({id:option.value,referenceChart:true});continue;
+            }
             const start=[...document.querySelectorAll('#game-content button')].find(b=>/^Start/.test(b.textContent));
             if (!start) throw new Error('No start control: '+option.value);
             start.click();
@@ -356,7 +364,7 @@ func runSmokeTest(_ host: WebHost, window: NSWindow) {
         await new Promise(resolve=>setTimeout(resolve,6300));
         const scaleReport=JSON.parse(localStorage.getItem('fretboard-gauntlet-settings')).lastReport;
         if(scaleReport.length!==2 || scaleReport[1].game!=='scale-chord-drills' || scaleReport[1].correct!==1 || scaleReport[0].game!=='scale-chord-builder' || scaleReport[0].correct!==1 || scaleReport[0].answered!==1 || scaleReport[0].unavailable)throw new Error('Scale chord Gauntlet scoring failed');
-        if(games.some(g=>!g.started||!g.answered||!g.advanced||!g.consumedPluck)) errors.push('Some games did not start or accept an answer');
+        if(games.some(g=>!g.referenceChart&&(!g.started||!g.answered||!g.advanced||!g.consumedPluck))) errors.push('Some games did not start or accept an answer');
         const {bundledPrompt,playBundledVoice}=await import('./static/js/core/bundled-voice.js');
         const promptClips=bundledPrompt('C sharp. Major third.');
         if(promptClips?.length!==2)throw new Error('Bundled musical prompt did not resolve');

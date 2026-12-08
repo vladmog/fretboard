@@ -1,9 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 const originalFetch=globalThis.fetch;
+const originalWebkit=globalThis.webkit;
+globalThis.webkit={messageHandlers:{instrument:{postMessage(){}}}};
 globalThis.fetch=async()=>({ok:true,json:async()=>({entries:{c:'000.m4a','major third':'054.m4a'}})});
 const {playBundledVoice,cancelBundledVoice,bundledPrompt}=await import('../static/js/core/bundled-voice.js');
 globalThis.fetch=originalFetch;
+globalThis.webkit=originalWebkit;
 test('recorded speech sequences clips, applies balance, and cancels stale callbacks',async()=>{
  const original={fetch:globalThis.fetch,Audio:globalThis.Audio,setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout};
  globalThis.fetch=async()=>({ok:true,blob:async()=>new Blob(['test'],{type:'audio/mp4'})});

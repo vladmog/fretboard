@@ -1508,3 +1508,44 @@ html.amoled-on #games-panel {
     #games-panel .chord-drill-voice button { min-height:36px;padding:6px 10px;font-size:12px; }
     .chord-drill-voice p { font-size:11px;max-height:28px;overflow:auto;margin:4px 0 0; }
 }
+
+/* Shared fret/string spacing across one viewport-fitted reference chart. */
+.triad-map { position:absolute; inset:0; padding:16px 16px 60px; display:flex; flex-direction:column; box-sizing:border-box; overflow:hidden; }
+.triad-map header { display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap; flex:none; }
+.triad-map h1 { font-size:20px; margin:0; }
+.triad-map header label { margin:0; }
+.triad-map-legend { text-align:center; font-size:12px; margin:8px 0; flex:none; }
+.triad-map-stage { flex:1; min-height:0; min-width:0; }
+.triad-map-diagram { width:100%; height:100%; display:block; }
+.triad-map-string { stroke:#888; stroke-width:1; }.triad-map-fret { stroke:#ddd; stroke-width:1; }
+.triad-map-anchor { fill:#111; stroke:#111; }.triad-map-tone { fill:#fff; stroke:#555; }
+.triad-map-anchor-text,.triad-map-tone-text { font-size:18px; text-anchor:middle; dominant-baseline:central; font-weight:600; }
+.triad-map-anchor-text { fill:#fff; }.triad-map-tone-text { fill:#111; }
+@media(max-width:600px){ .triad-map { padding:50px 8px 58px; }.triad-map h1 { font-size:17px; }.triad-map header { gap:8px; }.triad-map header select { max-width:130px; } }
+@media(max-height:500px){ .triad-map { padding:8px 80px 8px; }.triad-map h1 { display:none; }.triad-map-legend { margin:4px 0; font-size:10px; } }
+
+.triad-map-stage { touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+.triad-map-stage:focus-visible { outline:2px solid #555; outline-offset:2px; }
+
+.triad-map-views { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 16px; border:0; margin:8px 0; padding:0; flex:none; }
+.triad-map-views legend { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.triad-map-views label { display:flex; align-items:center; gap:5px; cursor:pointer; font-size:13px; min-height:28px; }
+.triad-map-views input { margin:0; accent-color:#111; }
+
+/* The map is absolute, so it must reserve its own safe area and Back row. */
+@media (max-width: 768px), (max-height: 500px) {
+    .triad-map {
+        padding:calc(env(safe-area-inset-top, 0px) + 60px)
+            max(12px, env(safe-area-inset-right, 0px))
+            calc(env(safe-area-inset-bottom, 0px) + 58px)
+            max(12px, env(safe-area-inset-left, 0px));
+    }
+    .triad-map header { gap:8px 12px; }
+    .triad-map h1 { display:none; }
+    .triad-map header label { flex:1; min-width:0; max-width:220px; }
+    .triad-map header select { width:100%; max-width:none; min-height:36px; }
+    .triad-map-views { gap:4px 12px; margin:6px 0; }
+}
+@media (max-height:500px) {
+    .triad-map { padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 8px); }
+}

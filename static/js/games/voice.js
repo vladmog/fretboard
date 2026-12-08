@@ -255,7 +255,7 @@ export function renderVoiceSettings(container) {
     const renderVoiceSelect = () => {
         loadVoices();
         const ranked = voices.filter(v => !NOVELTY.test(v.name)).sort((a, b) => voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name));
-        const options = [['', 'Faye — bundled, offline']]
+        const options = [['', hasBundledVoice() ? 'Faye — bundled, offline' : 'Default browser voice']]
             .concat(ranked.map(v => [v.voiceURI, `${v.name} — ${v.lang}`]));
         voiceSelectHolder.innerHTML = '';
         voiceSelectHolder.appendChild(makeSelect(options, settings.bundledVoice ? '' : (settings.voiceURI || ''), (val) => {
@@ -269,7 +269,9 @@ export function renderVoiceSettings(container) {
 
     const hint = document.createElement('p');
     hint.className = 'voice-settings-hint';
-    hint.textContent = 'Faye is included with the app. Uncommon prompts use the installed system voice. No voice download is needed.';
+    hint.textContent = hasBundledVoice()
+        ? 'Faye is included with the app. Uncommon prompts use the installed system voice. No voice download is needed.'
+        : 'Uses your browser’s available voices. No bundled voice recordings are downloaded.';
     group.appendChild(hint);
 
     container.appendChild(group);

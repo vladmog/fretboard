@@ -112,3 +112,12 @@ Open `ios/Fretboard.xcodeproj` in Xcode. The iPhone app shares the web interface
 and native pitch detector, with touch-friendly audio controls and USB/iRig input.
 See [iPhone installation and iRig HD X setup](ios/README.md). Hardware input must
 be verified on a real iPhone; simulator checks cover the interface and games.
+
+## Shared web and iOS releases
+
+The iOS project bundles the shared source from this repository on each build.
+GitHub Pages publishes `main`. Its `_config.yml` excludes the native projects,
+audio-interface entry point, Faye recordings, and recording catalog. Those files
+remain in source control for native builds but are not part of the website.
+Browser speech uses system/browser voices and never fetches the native catalog.
+Audio-interface initialization requires the native host bridge.

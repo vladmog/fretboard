@@ -1,0 +1,10 @@
+# GitHub Pages publishes shared browser assets only. Native packages retain Faye.
+exclude:
+  - ios
+  - macos
+  - tests
+  - scripts
+  - docs
+  - static/audio/faye
+  - static/data/voice-faye.json
+  - static/js/app/instrument-input.js
