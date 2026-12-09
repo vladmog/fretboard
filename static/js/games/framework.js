@@ -1,3 +1,4 @@
+import IntervalCounting from './interval-counting.js';
 import TriadShapeMap from './triad-shape-map.js';
 import ScaleChordDrills from './scale-chord-drills.js';
 import {playSuccess} from '../core/sound.js';
@@ -47,6 +48,7 @@ export const Games = (function() {
         'hear-play': HearPlay,
         'triad-shape-map': TriadShapeMap,
         'scale-degree-counting': ScaleDegreeCounting,
+        'interval-counting': IntervalCounting,
         'interval-id': IntervalId,
         'note-id': NoteId,
         'interval-locator': IntervalLocator,
@@ -82,6 +84,7 @@ export const Games = (function() {
         'fretboard-drills': 'Fretboard Drills',
         'hear-play': 'Hear It, Play It',
         'scale-degree-counting': 'Degree Counting',
+        'interval-counting': 'Interval Counting',
         'triad-shape-map': 'Chord Shape Map',
         'interval-id': 'Interval ID',
         'note-id': 'Note ID',

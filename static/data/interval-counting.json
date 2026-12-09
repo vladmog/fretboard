@@ -1,0 +1,46 @@
+[
+  {
+    "label": "b2",
+    "name": "minor second"
+  },
+  {
+    "label": "2",
+    "name": "major second"
+  },
+  {
+    "label": "b3",
+    "name": "minor third"
+  },
+  {
+    "label": "3",
+    "name": "major third"
+  },
+  {
+    "label": "4",
+    "name": "perfect fourth"
+  },
+  {
+    "label": "b5",
+    "name": "tritone"
+  },
+  {
+    "label": "5",
+    "name": "perfect fifth"
+  },
+  {
+    "label": "b6",
+    "name": "minor sixth"
+  },
+  {
+    "label": "6",
+    "name": "major sixth"
+  },
+  {
+    "label": "b7",
+    "name": "minor seventh"
+  },
+  {
+    "label": "7",
+    "name": "major seventh"
+  }
+]
